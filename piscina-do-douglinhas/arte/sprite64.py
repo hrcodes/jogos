@@ -95,7 +95,7 @@ def put_m(G, y, x, s):
     put(G, y, 64 - x - len(s), s[::-1])
 
 
-def face_details(G, cap=False):
+def face_details(G, cap=False, expr='feliz'):
     # olhos sorrindo (arco fino)
     for y in range(20, 28):
         for x in list(range(14, 26)) + list(range(38, 50)):
@@ -113,6 +113,23 @@ def face_details(G, cap=False):
     put_m(G, 20, 18, "bbbbb")
     put_m(G, 21, 16, "bbbbbbb")
     put_m(G, 22, 15, "bb")
+    if expr == 'susto':
+        for y in range(18, 29):
+            for x in list(range(14, 26)) + list(range(38, 50)):
+                if G[y][x] in 'ebo':
+                    G[y][x] = 's'
+        put_m(G, 20, 21, "eeee")       # sobrancelha de preocupação:
+        put_m(G, 21, 17, "eeee")       # ponta de dentro levantada
+        put_m(G, 22, 17, "oooooo")
+        put_m(G, 23, 16, "owwwwwwo")
+        put_m(G, 24, 16, "owwweewo")
+        put_m(G, 25, 16, "owwweewo")
+        put_m(G, 26, 16, "owwwwwwo")
+        put_m(G, 27, 17, "oooooo")
+        # gota de suor
+        for y, row in [(8, "  o  "), (9, " oco "), (10, " oco "), (11, "occco"),
+                       (12, "ocwco"), (13, "occco"), (14, " ooo ")]:
+            put(G, y, 54, row)
     # dentes com divisão sutil
     for x in (26, 29, 32, 35, 38):
         if G[30][x] == 'w':
@@ -136,12 +153,12 @@ def hair_details(G):
                 G[y][x] = 'D'
 
 
-def build(g32, cap=False):
+def build(g32, cap=False, expr='feliz'):
     G = thin_outline(up2(g32))
     lighter_beard(G, 26, 42)
     if not cap:
         hair_details(G)
-    face_details(G, cap)
+    face_details(G, cap, expr)
     return G
 
 

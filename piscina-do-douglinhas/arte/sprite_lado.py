@@ -32,10 +32,10 @@ STAGES = [
 ]
 
 
-def head_rows(stage):
+def head_rows(stage, expr='feliz'):
     g = s32.completo(touca=stage.get('touca', False), oculos=stage.get('oculos', False),
                      boias=False, patinho=False, pe=False)
-    G = s64.build(g, cap=stage.get('touca', False))
+    G = s64.build(g, cap=stage.get('touca', False), expr=expr)
     return [r[:] for r in G[:46]]
 
 
@@ -174,6 +174,7 @@ def figure(stage, head, legs, arms, bob=0, crouch=0, lean=0, foot=None, arm_over
 
 def frames(stage):
     head = head_rows(stage)
+    susto = head_rows(stage, 'susto')
     out = {}
     out['parado1'] = figure(stage, head, ((6, -4), (-6, -4)), ((-6, 12), (6, 12)))
     out['parado2'] = figure(stage, head, ((6, -4), (-6, -4)), ((-6, 16), (6, 16)), bob=1)
@@ -187,8 +188,8 @@ def frames(stage):
             ((36 * sw, kf), (-36 * sw, kb)),
             ((-35 * sw, 75), (35 * sw, 75)),
             bob=-2 * abs(math.cos(2 * math.pi * t)) + 1, lean=2)
-    out['pulo'] = figure(stage, head, ((60, -95), (15, -70)), ((115, 30), (-120, 20)), bob=-4)
-    out['queda'] = figure(stage, head, ((20, -25), (-15, -35)), ((95, 20), (-95, -20)))
+    out['pulo'] = figure(stage, susto, ((60, -95), (15, -70)), ((115, 30), (-120, 20)), bob=-4)
+    out['queda'] = figure(stage, susto, ((20, -25), (-15, -35)), ((95, 20), (-95, -20)))
     out['abaixar'] = figure(stage, head, ((85, -150), (70, -140)), ((30, 80), (10, 90)), crouch=17, lean=5)
     out['mergulho'] = figure(stage, head, ((0, 0), (4, 0)), ((125, 35), (150, 10)), foot=150)
     out['dano'] = figure(stage, head, ((25, -60), (-20, -40)), ((110, -30), (-120, 30)), lean=-3)
