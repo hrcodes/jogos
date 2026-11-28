@@ -1,0 +1,26 @@
+# Jogos
+
+Espaço global de jogos do Helder. Cada jogo tem a sua pasta na raiz; jogos de um tema
+específico ficam numa subpasta do tema (`<tema>/<jogo>/`).
+
+```
+<jogo>/            # index.html + assets do jogo
+<tema>/<jogo>/     # jogos agrupados por tema
+```
+
+Jogos de apresentação (ex.: CBM) continuam no repo `apresentacoes`, junto da aula.
+
+## Publicação (público)
+
+Esta pasta é o repositório **público** [hrcodes/jogos](https://github.com/hrcodes/jogos),
+publicado pelo GitHub Pages em **https://hrcodes.github.io/jogos/**.
+Tudo o que entra aqui fica público; não coloque dado pessoal nem segredo.
+
+- Cada `index.html` vira um link: `https://hrcodes.github.io/jogos/<caminho da pasta>/`.
+- A página inicial (`index.html` na raiz) lista os jogos; acrescente um card ao publicar um novo.
+
+## Jogos
+
+| Jogo | Pasta | Status |
+|---|---|---|
+| Piscina do Douglinhas | `piscina-do-douglinhas/` | em definição |

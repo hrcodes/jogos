@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jogos</title>
+<meta name="description" content="Jogos do Helder.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#06263d;--panel:#0d3a5a;--ink:#eef8ff;--muted:#a7c7dd;--accent:#4fd1ff;--sun:#ffd166}
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(79,209,255,.18),transparent 70%),var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;padding:56px 16px}
+main{max-width:880px;margin:0 auto}
+h1{font-family:Fredoka,system-ui,sans-serif;font-size:clamp(40px,7vw,64px);color:var(--sun);line-height:1.05}
+p.m{color:var(--muted);margin-top:10px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:40px}
+a.card{display:block;text-decoration:none;color:inherit;background:var(--panel);border:1px solid rgba(167,199,221,.25);border-radius:16px;padding:22px;transition:transform .2s,border-color .2s,box-shadow .2s}
+a.card:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 0 30px rgba(79,209,255,.2)}
+.card .i{font-size:34px}.card b{display:block;font-family:Fredoka,system-ui,sans-serif;font-size:26px;margin:8px 0 4px}
+.card span{color:var(--muted);font-size:15px;line-height:1.45}
+</style>
+</head>
+<body>
+<main>
+  <h1>Jogos</h1>
+  <p class="m">Jogos para jogar no navegador.</p>
+  <div class="grid">
+    <a class="card" href="piscina-do-douglinhas/"><span class="i">🏊</span><b>Piscina do Douglinhas</b><span>Em breve.</span></a>
+  </div>
+</main>
+</body>
+</html>
