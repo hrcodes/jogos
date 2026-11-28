@@ -144,24 +144,43 @@ def sunga():
     return g
 
 
-def completo():
+def completo(touca=True, oculos=True, boias=True, patinho=True, pe=True):
     g = sunga()
-    # touca
+    if touca:
+        _touca(g)
+    if oculos:
+        _oculos(g)
+    if boias:
+        _boias(g)
+    if patinho:
+        _patinho(g)
+    if pe:
+        _pe(g)
+    return g
+
+
+def _touca(g):
     for y in range(2, 12):
         g[y] = ['y' if c in 'hHd' else c for c in g[y]]
     for y in range(12, 15):
         g[y] = ['Y' if c == 'd' else c for c in g[y]]
     put(g, 3, 13, "ww")
-    # óculos na testa
+
+
+def _oculos(g):
     put(g, 8, 6, "Y" * 20)
     put(g, 5, 7, "o" * 18)
     put(g, 4, 9, "oooo"); put(g, 4, 19, "oooo")
     put(g, 5, 9, "occo"); put(g, 5, 19, "occo")
     put(g, 6, 9, "oooo"); put(g, 6, 19, "oooo")
-    # boias de braço
+
+
+def _boias(g):
     for y, s_ in [(27, " ooo "), (28, "oqqqo"), (29, "qwqqq"), (30, "qqqqq"), (31, "oQQQo")]:
         put(g, y, 3, s_); put(g, y, 24, s_)
-    # boia de patinho na cintura, cabeça na frente
+
+
+def _patinho(g):
     put(g, 33, 5, "oyyyyyyyyyyyyyyyyyyyyyo")
     put(g, 34, 4, "oyyyyyyyyyyyyyyyyyyyyyyyo")
     put(g, 35, 4, "oYyyyyyyyyyyyyyyyyyyyyyYo")
@@ -169,11 +188,12 @@ def completo():
     put(g, 37, 6, "ooooooooooooooooooooo")
     put(g, 28, 14, "oooo"); put(g, 29, 13, "oyyyyo"); put(g, 30, 13, "oyeyyo")
     put(g, 31, 13, "oyyqqqo"); put(g, 32, 13, "oyyyyo")
-    # pés de pato
+
+
+def _pe(g):
     for y, h in [(45, "......offfffo..."), (46, "....offFfFffo..."),
                  (47, "..offFfFfFffo..."), (48, "..ooooooooooo...")]:
         g[y] = mirror(h)
-    return g
 
 
 def render(g, scale):

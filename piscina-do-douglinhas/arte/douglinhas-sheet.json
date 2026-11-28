@@ -1,0 +1,23 @@
+{
+ "cell": [
+  96,
+  104
+ ],
+ "ground": 101,
+ "frames": [
+  "parado1",
+  "parado2",
+  "correr1",
+  "correr2",
+  "correr3",
+  "correr4",
+  "correr5",
+  "correr6",
+  "pulo",
+  "queda",
+  "abaixar",
+  "mergulho",
+  "dano"
+ ],
+ "stages": 6
+}
