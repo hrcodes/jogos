@@ -217,8 +217,23 @@ if __name__ == '__main__':
         for c, n in enumerate(names):
             sheet.alpha_composite(to_img(fr[n]), (c * CW, r * CH))
     sheet.save(out / 'douglinhas-sheet.png')
+    def bbox(cv):
+        ys = [y for y, r in enumerate(cv.px) if any(c != '.' for c in r)]
+        xs = [x for x in range(cv.w) if any(cv.px[y][x] != '.' for y in range(cv.h))]
+        return [min(xs), min(ys), max(xs) + 1, max(ys) + 1]
     (out / 'douglinhas-sheet.json').write_text(json.dumps(
-        {'cell': [CW, CH], 'ground': GROUND, 'frames': names, 'stages': len(STAGES)}, indent=1))
+        {'cell': [CW, CH], 'ground': GROUND, 'axis': CX, 'frames': names, 'stages': len(STAGES),
+         'bbox': {n: bbox(all_frames[0][n]) for n in names}}, indent=1))
+
+    # frente: casual + 6 estágios (tela inicial e tela de recompensa)
+    fronts = [s64.build(s32.casual())] + [
+        s64.build(s32.completo(**{k: st.get(k, False) for k in ('touca', 'oculos', 'boias', 'patinho', 'pe')}),
+                  cap=st.get('touca', False)) for st in STAGES]
+    fw, fh = 64, 100
+    front = Image.new('RGBA', (fw * len(fronts), fh), (0, 0, 0, 0))
+    for i, G in enumerate(fronts):
+        front.alpha_composite(s64.render(G, 1), (i * fw, fh - len(G)))
+    front.save(out / 'douglinhas-frente.png')
 
     # prévia: estágio 0 com todas as poses (x3) + os 6 estágios correndo (x2)
     pick = ['parado1', 'correr1', 'correr2', 'correr3', 'correr4', 'pulo', 'queda', 'abaixar', 'mergulho', 'dano']

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#06263d">
+<title>Piscina do Douglinhas</title>
+<meta name="description" content="Atravesse a sprint e leve o Douglinhas até a piscina.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; height: 100%; background: #06263d; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #game { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  #controls { display: none; }
+  body.touch #controls { display: block; }
+  .pad { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 12px; }
+  .pad.left { left: max(14px, env(safe-area-inset-left)); }
+  .pad.right { right: max(14px, env(safe-area-inset-right)); }
+  .pad button { width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55);
+    background: rgba(255,255,255,.18); color: #fff; font: 22px/1 system-ui, sans-serif;
+    touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .pad button.big { width: 78px; height: 78px; font-size: 26px; }
+  .pad button.on { background: rgba(255,209,102,.55); }
+  #girar { display: none; position: fixed; top: 10px; left: 0; right: 0; text-align: center;
+    color: #9de6fa; font: 12px system-ui, sans-serif; }
+  @media (orientation: portrait) { body.touch #girar { display: block; } }
+</style>
+</head>
+<body>
+<canvas id="game" width="640" height="360"></canvas>
+<div id="girar">Gire o celular para jogar maior ↻</div>
+<div id="controls">
+  <div class="pad left">
+    <button data-k="left" aria-label="Voltar">◀</button>
+    <button data-k="right" aria-label="Avançar">▶</button>
+  </div>
+  <div class="pad right">
+    <button data-k="down" aria-label="Abaixar">▼</button>
+    <button data-k="jump" class="big" aria-label="Pular">▲</button>
+  </div>
+</div>
+<script src="src/logic.js"></script>
+<script src="src/levels.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
