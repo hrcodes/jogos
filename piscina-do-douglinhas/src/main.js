@@ -20,7 +20,7 @@
   const ctx = canvas.getContext('2d');
   function resize() {
     const s = Math.min(innerWidth / C.W, innerHeight / C.H);
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);   // teto: tela 3x pesa no celular
     canvas.style.width = Math.floor(C.W * s) + 'px';
     canvas.style.height = Math.floor(C.H * s) + 'px';
     canvas.width = Math.round(C.W * s * dpr);
@@ -103,7 +103,7 @@
 
   // ---------- progresso ----------
   let progress;
-  try { progress = Logic.parseProgress(localStorage.getItem('pdd-progresso')); } catch (_) { progress = Logic.newProgress(); }
+  try { progress = Logic.parseProgress(localStorage.getItem('pdd-progresso'), PHASES.length); } catch (_) { progress = Logic.newProgress(); }
   function saveProgress() { try { localStorage.setItem('pdd-progresso', JSON.stringify(progress)); } catch (_) { /* ok */ } }
 
   // ---------- controles ----------
@@ -113,7 +113,12 @@
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
     ArrowUp: 'jump', KeyW: 'jump', Space: 'jump', ArrowDown: 'down', KeyS: 'down',
   };
-  function press(k) { if (k === 'jump' && !keys.jump) jumpBuffer = 0.12; keys[k] = true; }
+  function press(k) { if (k === 'jump' && !keys.jump && S.mode === 'play') jumpBuffer = 0.12; keys[k] = true; }
+  function releaseAll() {
+    for (const k in keys) keys[k] = false;
+    jumpBuffer = 0;
+    document.querySelectorAll('[data-k].on').forEach(b => b.classList.remove('on'));
+  }
   addEventListener('keydown', e => {
     audio();
     const k = KEYMAP[e.code];
@@ -124,8 +129,8 @@
     else if (e.code === 'KeyM') toggleMute();
   });
   addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
-  addEventListener('blur', () => { for (const k in keys) keys[k] = false; if (S.mode === 'play') S.mode = 'pause'; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && S.mode === 'play') S.mode = 'pause'; });
+  addEventListener('blur', () => { releaseAll(); if (S.mode === 'play') S.mode = 'pause'; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); if (S.mode === 'play') S.mode = 'pause'; } });
 
   const isTouch = ('ontouchstart' in window) || matchMedia('(pointer: coarse)').matches;
   if (isTouch) document.body.classList.add('touch');
@@ -169,8 +174,9 @@
     S.cam = cp ? cp.x - 140 : 0;
     S.p = Logic.createPlayer(S.cam + 130);
     S.st = { sp: cp ? cp.sp : 0, checkpoint: cp };
+    if (cp) S.p.inv = 1.2;               // fôlego para reagir ao voltar do commit
     S.mode = 'play'; S.cut = null; S.parts = []; S.toasts = []; S.banner = 2.2;
-    for (const k in keys) keys[k] = false;
+    releaseAll();
   }
   function goTitle() { S.mode = 'title'; S.cut = null; }
   function togglePause() {
@@ -223,8 +229,11 @@
   // Cena final: salva-vidas barra, entrega a peça do traje, (fase 5) pulo na piscina.
   function startCutscene() {
     S.mode = 'cut';
-    S.cut = { t: 0, from: S.p.x, cam0: S.cam, gave: false, splash: false, final: phase().id === PHASES.length };
-    for (const k in keys) keys[k] = false;
+    const p = S.p;                        // pousa: pode ter cruzado a linha no ar
+    p.h = C.PH; p.y = C.GROUND - C.PH; p.vy = 0; p.onGround = true; p.ducking = false; p.hurtT = 0; p.inv = 0;
+    for (const e of S.ents) if (e.type === 'deploy' || e.type === 'chamado') e.alive = false;
+    S.cut = { t: 0, from: p.x, cam0: S.cam, gave: false, splash: false, final: phase().id === PHASES.length };
+    releaseAll();
   }
   function updateCut(dt) {
     const c = S.cut, p = S.p, end = phase().end;

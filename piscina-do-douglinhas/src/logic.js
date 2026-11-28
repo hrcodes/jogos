@@ -15,6 +15,8 @@
     COYOTE: 0.09,                       // pulo tolerante após sair da borda
   };
 
+  const EDGE = 6;                       // tolerância de quina: pousa se o pé estava até 6 px abaixo do topo
+
   const overlap = (a, b) =>
     a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
@@ -71,7 +73,7 @@
     if (p.vy >= 0) {
       for (const s of solids) {
         const horiz = p.x + p.w > s.x + 2 && p.x < s.x + s.w - 2;
-        if (horiz && prevBottom <= s.y + 1 && bottom >= s.y) {
+        if (horiz && prevBottom <= s.y + EDGE && bottom >= s.y) {
           p.y = s.y - p.h; landed = true; break;
         }
       }
@@ -139,13 +141,14 @@
       if (!e.alive) continue;
       e.t += dt;
       if (e.type === 'chamado') {
-        if (e.state === 'idle' && p.x + p.w > e.x - (e.trigger || 210)) e.state = 'fall';
+        const reach = (e.trigger || 210) * Math.max(1, (p.vx || C.SCROLL) / C.SCROLL);
+        if (e.state === 'idle' && p.x + p.w > e.x - reach) e.state = 'fall';
         if (e.state === 'fall') {
           e.vy = Math.min(e.vy + 1500 * dt, 900); e.y += e.vy * dt;
           if (e.y + e.h >= C.GROUND) { e.y = C.GROUND - e.h; e.state = 'landed'; e.t = 0; }
         } else if (e.state === 'landed' && e.t > 0.45) e.alive = false;
       } else if (e.type === 'deploy') {
-        if (e.state === 'idle' && e.x < camX + C.W + 40) e.state = 'fly';
+        if (e.state === 'idle' && e.x < camX + C.W + 40) { e.state = 'fly'; e.x = Math.max(e.x, camX + C.W + 10); }
         if (e.state === 'fly') e.x -= (e.speed || 250) * dt;
         if (e.x + e.w < camX - 60) e.alive = false;
       }
@@ -162,7 +165,7 @@
     if (!e.alive) return false;
     if (e.type === 'pr') {
       const body = { x: e.x + 3, y: e.y + 8, w: e.w - 6, h: e.h - 8 };
-      return overlap(p, body) && p.y + p.h > e.y + 6;
+      return overlap(p, body) && p.y + p.h > e.y + EDGE + 2;
     }
     if (e.type === 'chamado') return e.state === 'fall' && overlap(p, { x: e.x + 3, y: e.y + 3, w: e.w - 6, h: e.h - 6 });
     if (e.type === 'deploy') return e.state === 'fly' && overlap(p, { x: e.x + 6, y: e.y + 3, w: e.w - 10, h: e.h - 6 });
@@ -197,10 +200,16 @@
     return pr;
   }
 
-  function parseProgress(raw) {
+  function parseProgress(raw, totalPhases) {
     try {
       const o = JSON.parse(raw);
-      if (o && Number.isInteger(o.unlocked) && o.unlocked >= 1 && typeof o.best === 'object' && o.best) return o;
+      if (o && Number.isInteger(o.unlocked) && o.unlocked >= 1) {
+        const best = {};
+        if (o.best && typeof o.best === 'object' && !Array.isArray(o.best)) {
+          for (const [k, v] of Object.entries(o.best)) if (Number.isFinite(v) && v >= 0) best[k] = v;
+        }
+        return { unlocked: Math.min(o.unlocked, totalPhases || o.unlocked), best };
+      }
     } catch (_) { /* vazio ou corrompido */ }
     return newProgress();
   }
