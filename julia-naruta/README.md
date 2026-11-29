@@ -33,7 +33,6 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 - Plano da fase 1 aprovado: lamen dá +1 vida até 5; ponte que desaba (acelerar) e
   chuva de kunais em ritmo (frear); modos Fácil, Normal e Impossível desde já.
 - Tocar na Julia na tela inicial abre o easter egg com a foto dela.
-- 2026-11-29: cabelo da Julia dividido no meio (a testa aparece), não franja.
 - Fase 2 (2026-11-29): a Julia corre sobre a água deixando rastro; desvia de peixes e
   tubarões que cruzam a tela, troncos boiando e pássaros (abaixar). Tudo continua na
   vertical (celular em pé), câmera de cima. Fases destravam como na Piscina do Douglinhas.
