@@ -19,7 +19,7 @@
     COLLAPSE: 1.3,                        // ponte desaba a 1,3× a velocidade base (▲ escapa)
     KUNAI_V: 260, BIRD_V: 110, STAR_V: 250,
     // chefona Yorukage (arena: a tela para; distâncias em "ay" = quanto à frente da Julia)
-    BOSS_AY: 300, BOSS_HP: 6, BOSS_INTRO: 1.6, BOSS_MOVE: 115, BOSS_INV: 1.3,
+    BOSS_AY: 300, BOSS_HP: 6, BOSS_INTRO: 1.6, BOSS_MOVE: 115, BOSS_INV: 1.3,   // BOSS_INV: piscando, acerto não conta
     SHOT_V: 330, SHOT_CD: 0.6, SHOT_MAX: 2,          // shuriken da Julia
     YSHOT_V: 255,                                      // shuriken da Yorukage
   };
@@ -27,12 +27,13 @@
   /* Modos: speed = velocidade do caminho; foe = velocidade dos inimigos; inv = tempo
    * piscando depois de um golpe; items = lamens no caminho. */
   const MODES = {
-    // na luta: dodge/block = chance de a Yorukage sumir na fumaça / defender; fire = s entre ataques
-    facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true, dodge: 0.35, block: 0.25, fire: 1.7, rage: 1 },
-    normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true, dodge: 0.4, block: 0.3, fire: 1.4, rage: 2 },
+    // na luta: dodge = chance de a Yorukage sumir na fumaça; block = defender com a kunai (desligado,
+    // decisão do Helder 2026-11-29: tirar o TINK; fumaça e o piscar de 1,3 s ficam); fire = s entre ataques
+    facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true, dodge: 0.35, block: 0, fire: 1.7, rage: 1 },
+    normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true, dodge: 0.4, block: 0, fire: 1.4, rage: 2 },
     // Impossível: bem mais rápido, galhos mais estreitos, chuva mais apertada e obstáculos extras
     impossivel: { id: 'impossivel', name: 'IMPOSSIVEL', speed: 1.4, foe: 1.65, inv: 0.45, lives: 3, items: false,
-      hard: true, narrow: 22, rain: 0.82, dodge: 0.45, block: 0.35, fire: 1.15, rage: 3 },
+      hard: true, narrow: 22, rain: 0.82, dodge: 0.45, block: 0, fire: 1.15, rage: 3 },
   };
 
   const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
@@ -193,9 +194,9 @@
     for (const s of W.shots) {
       if (s.dead) continue;
       s.x += s.vx * dt; s.ay += s.vay * dt;
-      if (s.own === 'j' && b.tele === 0 && Math.abs(s.x - b.x) < 20 && Math.abs(s.ay - C.BOSS_AY) < 30) {
+      // piscando depois de um acerto: a shuriken passa direto (não conta, sem TINK)
+      if (s.own === 'j' && b.tele === 0 && b.hurtT === 0 && Math.abs(s.x - b.x) < 20 && Math.abs(s.ay - C.BOSS_AY) < 30) {
         s.dead = true;
-        if (b.hurtT > 0) { out.push({ kind: 'boss-block', x: s.x }); continue; }   // piscando: não conta
         b.hp -= 1; b.hurtT = C.BOSS_INV;
         out.push({ kind: 'boss-hit', hp: b.hp });
         if (b.hp <= 0) { b.dead = true; W.done = true; W.shots = []; out.push({ kind: 'boss-win' }); return; }

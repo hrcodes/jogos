@@ -59,8 +59,9 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   kunais, shurikens alta/baixa/alta), segunda ponte (mais curta).
 - **Chefona Yorukage:** a tela para numa arena no alto da árvore. Ela anda de um lado
   para o outro e atira shurikens roxas (ergue a mão brilhando antes); às vezes some na
-  fumaça e reaparece em outro lugar, às vezes defende com a kunai ("TINK!"). Depois de
-  levar um acerto fica piscando ~1,3 s (não conta) e pode fugir para o outro lado.
+  fumaça e reaparece em outro lugar. Depois de levar um acerto fica piscando 1,3 s (a
+  shuriken passa direto, não conta) e pode fugir para o outro lado na fumaça.
+  Sem defesa com kunai/"TINK!" (o Helder achou que ela defendia demais, 2026-11-29).
   A Julia atira para cima com **ATIRA** (o ABAIXA vira ATIRA; X/Shift no teclado),
   2 shurikens na tela por vez. **6 acertos** vencem → VITÓRIA! com medalha do modo
   (bronze/prata/ouro, guardada no navegador). Música própria da luta.
@@ -74,11 +75,11 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 
 Modos (`Logic.MODES`), escolhidos na tela inicial e salvos no navegador:
 
-| Modo | Velocidade | Inimigos | Pisca após golpe | Lamen | Extra | Yorukage (desvia / defende / ataque) | Medalha |
+| Modo | Velocidade | Inimigos | Pisca após golpe | Lamen | Extra | Yorukage (some na fumaça / ataque) | Medalha |
 |---|---|---|---|---|---|---|---|
-| Fácil | 1,00× | 1,00× | 1,1 s | sim | — | 35% / 25% / mirada, alterna com leque a partir de 4 de vida, a cada 1,7 s | bronze |
-| Normal | 1,12× | 1,18× | 0,9 s | sim | — | 40% / 30% / leque a partir de 4, leque + mirada com 2, a cada 1,4 s | prata |
-| Impossível | 1,40× | 1,65× | 0,5 s | não | +31 obstáculos, galhos 44 px mais estreitos, chuva mais apertada | 45% / 35% / sempre leque, + mirada a partir de 4, a cada 1,15 s | ouro |
+| Fácil | 1,00× | 1,00× | 1,1 s | sim | — | 35% / mirada, alterna com leque a partir de 4 de vida, a cada 1,7 s | bronze |
+| Normal | 1,12× | 1,18× | 0,9 s | sim | — | 40% / leque a partir de 4, leque + mirada com 2, a cada 1,4 s | prata |
+| Impossível | 1,40× | 1,65× | 0,5 s | não | +31 obstáculos, galhos 44 px mais estreitos, chuva mais apertada | 45% / sempre leque, + mirada a partir de 4, a cada 1,15 s | ouro |
 
 O Impossível é "bem difícil, mas não impossível": o robô dos testes zera sem dano.
 

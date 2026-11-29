@@ -344,12 +344,21 @@ test('arena: ABAIXA vira atirar; shuriken da Julia sobe e acerta a Yorukage', ()
   assert.ok(W.boss.hp < 6);
 });
 
-test('Yorukage: depois de um acerto fica piscando e o próximo não conta', () => {
+test('Yorukage: piscando 1,3 s depois de um acerto, a shuriken passa direto (sem TINK)', () => {
   const W = toArena(arena());
   W.mode = Object.assign({}, F, { dodge: 0, block: 0 });
   W.boss.vx = 0; W.boss.x = W.p.x; W.boss.cd = 99; W.boss.t = -99;
-  const out = run(W, 1.6, Object.assign({}, idle, { shoot: true }));
+  const out = run(W, 1.6, V => { V.boss.tele = 0; V.boss.x = V.p.x; return Object.assign({}, idle, { shoot: true }); });
   assert.strictEqual(out.filter(o => o.kind === 'boss-hit').length, 1);
+  assert.ok(!out.some(o => o.kind === 'boss-block'), 'sem TINK');
+});
+
+test('Yorukage não defende com a kunai em nenhum modo (só some na fumaça)', () => {
+  for (const m of Object.keys(L.MODES)) assert.strictEqual(L.MODES[m].block, 0);
+  const W = toArena(arena()); W.boss.cd = 999;
+  const out = run(W, 15, V => { if (V.boss.tele === 0) V.boss.x = V.p.x; return Object.assign({}, idle, { shoot: true }); });
+  assert.ok(!out.some(o => o.kind === 'boss-block'));
+  assert.ok(out.some(o => o.kind === 'boss-tele'));
 });
 
 test('Yorukage: 6 acertos vencem a luta (fim da fase)', () => {
@@ -362,7 +371,7 @@ test('Yorukage: 6 acertos vencem a luta (fim da fase)', () => {
   assert.ok(W.done);
 });
 
-test('Yorukage desvia na fumaça e defende com a kunai', () => {
+test('Yorukage desvia na fumaça (e a defesa com kunai ainda funciona se ligada)', () => {
   const W = toArena(arena());
   W.mode = Object.assign({}, F, { dodge: 0.5, block: 0.5 });
   W.boss.cd = 999;
