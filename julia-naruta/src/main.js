@@ -160,7 +160,7 @@
   const keys = { left: false, right: false, up: false, down: false, duck: false };
   let jumpBuffer = 0, shootBuffer = 0, duckHold = 0, tapAny = false;
   const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
-    ArrowDown: 'down', KeyS: 'down', ShiftLeft: 'duck', ShiftRight: 'duck', KeyC: 'duck', KeyX: 'duck', KeyZ: 'duck' };
+    ArrowDown: 'down', KeyS: 'down', ControlLeft: 'duck', ControlRight: 'duck', KeyC: 'duck', KeyX: 'duck', KeyZ: 'duck' };
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('jogando')) return;
     if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; if (KEYMAP[e.code] === 'duck' && !e.repeat) { shootBuffer = 0.15; duckHold = 0.5; } e.preventDefault(); }
@@ -171,6 +171,10 @@
     if (e.code === 'KeyM') toggleMute();
   });
   addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
+  // Ctrl abaixa/atira: com WASD, Ctrl+W fecharia a aba; durante a partida o navegador pergunta antes
+  addEventListener('beforeunload', e => {
+    if (state === 'play' || state === 'pause' || state === 'dead') { e.preventDefault(); e.returnValue = ''; }
+  });
   function releaseAll() {
     for (const k in keys) keys[k] = false;
     document.querySelectorAll('#controls button.on').forEach(b => b.classList.remove('on'));

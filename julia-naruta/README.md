@@ -41,7 +41,7 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   eles (alguns galhos ficam mais à esquerda ou à direita: ajeite-se no ar). Lá embaixo,
   o chão da floresta na névoa. Cair no vão (ou da ponte) tira 1 vida e volta para o
   pergaminho, ou para o início se ainda não pegou o pergaminho (decisão do Helder).
-- Controles: setas/WASD (◀ ▶ lados, ▲ acelera, ▼ freia), espaço pula, Shift/C/X abaixa
+- Controles: setas/WASD (◀ ▶ lados, ▲ acelera, ▼ freia), espaço pula, Ctrl/C/X abaixa
   (na luta: atira), P pausa, M som, Esc na queda/pausa volta ao menu. No celular: cruz de setas à esquerda, PULA e ABAIXA à direita.
 - Obstáculos:
   - **Tronco:** caído no caminho; pule (ou passe pelo vão).
@@ -63,7 +63,7 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   shuriken passa direto, não conta) e pode fugir para o outro lado na fumaça.
   Defesa com kunai ("TINK!") só no Impossível (o Helder achou que ela defendia demais
   nos outros modos, 2026-11-29).
-  A Julia atira para cima com **ATIRA** (o ABAIXA vira ATIRA; X/Shift no teclado),
+  A Julia atira para cima com **ATIRA** (o ABAIXA vira ATIRA; Ctrl/X no teclado),
   2 shurikens na tela por vez. **6 acertos** vencem → VITÓRIA! com medalha do modo
   (bronze/prata/ouro, guardada no navegador). Música própria da luta.
 - Trilha 8-bit original (escala japonesa de 5 notas), gerada no código; acelera na ponte.
