@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const L = require('../src/logic.js');
 const { PHASES } = require('../src/levels.js');
+const { playPhase } = require('./robot.js');
 
 const { C } = L;
 const DT = 1 / 120;
@@ -125,18 +126,109 @@ test('café acaba depois do tempo', () => {
   assert.equal(L.scrollSpeed(p), C.SCROLL);
 });
 
-test('Chamado cai quando o jogador chega perto e só machuca enquanto cai', () => {
-  const [t] = L.buildLevel({ entities: [{ type: 'chamado', x: 600 }] });
+test('Bug cai do céu quando o jogador chega perto, depois anda na direção dele', () => {
+  const [b] = L.buildLevel({ entities: [{ type: 'bug', x: 600 }] });
   const p = L.createPlayer(100);
-  L.stepEntities([t], DT, 0, p);
-  assert.equal(t.state, 'idle');
-  p.x = 600 - 200;
-  L.stepEntities([t], DT, 0, p);
-  assert.equal(t.state, 'fall');
-  for (let i = 0; i < 200 && t.state === 'fall'; i++) L.stepEntities([t], DT, 0, p);
-  assert.equal(t.state, 'landed');
-  p.x = t.x;
-  assert.equal(L.hits(p, t), false);
+  L.stepEntities([b], DT, 0, p);
+  assert.equal(b.state, 'idle');
+  p.x = 600 - 190;
+  L.stepEntities([b], DT, 0, p);
+  assert.equal(b.state, 'fall');
+  for (let i = 0; i < 200 && b.state === 'fall'; i++) L.stepEntities([b], DT, 0, p);
+  assert.equal(b.state, 'walk');
+  assert.equal(b.y + b.h, C.GROUND);
+  const x0 = b.x;
+  for (let i = 0; i < 60; i++) L.stepEntities([b], DT, 0, p);
+  assert.ok(b.x < x0, 'anda para a esquerda');
+  p.x = b.x; p.y = C.GROUND - p.h;
+  assert.equal(L.hits(p, b), true, 'andando também machuca');
+});
+
+test('Bug pousa em cima da caixa e dá meia-volta quando bate em outra', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'pr', x: 300 }, { type: 'bug', x: 305 }, { type: 'pr', x: 200 }] });
+  const bug = ents.find(e => e.type === 'bug'), box = ents[0];
+  bug.state = 'fall';
+  const far = L.createPlayer(-9999);
+  for (let i = 0; i < 200 && bug.state === 'fall'; i++) L.stepEntities(ents, DT, 0, far);
+  assert.equal(bug.y + bug.h, box.y, 'pousou na caixa');
+  for (let i = 0; i < 240; i++) L.stepEntities(ents, DT, 0, far);
+  assert.equal(bug.y + bug.h, C.GROUND, 'caiu da beirada para o chão');
+  for (let i = 0; i < 240; i++) L.stepEntities(ents, DT, 0, far);
+  assert.ok(bug.x >= 244 && bug.x + bug.w <= 300, `vai e volta entre as caixas sem atravessar (x=${bug.x})`);
+});
+
+test('pisar no Bug mata, quica e dá 1 SP', () => {
+  const [b] = L.buildLevel({ entities: [{ type: 'bug', x: 200 }] });
+  b.state = 'walk'; b.y = C.GROUND - b.h;
+  const p = L.createPlayer(205);
+  p.onGround = false; p.vy = 400; p.y = b.y + 6 - p.h;
+  const st = { sp: 0 };
+  const out = L.interact(p, [b], st);
+  assert.ok(out.some(o => o.kind === 'stomp'));
+  assert.equal(b.state, 'squashed');
+  assert.ok(p.vy < 0, 'quicou');
+  assert.equal(st.sp, 1);
+  assert.equal(p.lives, C.LIVES);
+});
+
+test('Deploy baixo: abaixado bate, tem que pular', () => {
+  const r = L.spawn({ type: 'deploy', x: 100, low: true });
+  r.state = 'fly';
+  const p = L.createPlayer(100);
+  r.x = p.x;
+  run(p, 1, { ...idle, down: true });
+  assert.equal(L.hits(p, r), true, 'abaixado bate');
+  p.y = C.GROUND - p.h - 40;
+  assert.equal(L.hits(p, r), false, 'no ar passa');
+});
+
+test('Reunião-e-mail puxa o jogador para ele, mas segurar para frente vence o puxão', () => {
+  const [m] = L.buildLevel({ entities: [{ type: 'email', x: 300 }] });
+  const p = L.createPlayer(330);           // logo depois do e-mail
+  const env = L.envFor(p, [m]);
+  assert.ok(env.pull < 0, 'puxa para trás');
+  const before = L.createPlayer(200);
+  assert.ok(L.envFor(before, [m]).pull > 0, 'puxa para frente');
+  // pior caso: colado e com sono, segurando para frente ainda avança
+  const worst = C.SCROLL + C.MOVE * C.SLEEPY_MOVE - C.PULL;
+  assert.ok(worst > 0, `velocidade no pior caso ${worst}`);
+  assert.equal(L.envFor(L.createPlayer(1000), [m]).pull, 0, 'longe não puxa');
+});
+
+test('Daily de 1 hora: dentro da zona o pulo é mais baixo', () => {
+  const zone = L.spawn({ type: 'daily', x: 0, len: 500 });
+  const p = L.createPlayer(100);
+  const env = L.envFor(p, [zone]);
+  assert.equal(env.sleepy, true);
+  let minY = p.y;
+  for (let i = 0; i < 120; i++) {
+    L.stepPlayer(p, { ...idle, jump: true, jumpPressed: i === 0 }, DT, [], -1000, env);
+    minY = Math.min(minY, p.y);
+  }
+  const h = (C.GROUND - C.PH) - minY;
+  assert.ok(h > 88 && h < 110, `altura com sono ${h}: passa 2 caixas só por pouco`);
+  assert.equal(L.envFor(L.createPlayer(600), [zone]).sleepy, false);
+});
+
+test('Code review atira comentários no padrão L/H e para quando você passa', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'review', x: 500, pattern: 'LH' }] });
+  const p = L.createPlayer(100);
+  for (let i = 0; i < 120 * 2.1; i++) L.stepEntities(ents, DT, 0, p);
+  const shots = ents.filter(e => e.type === 'comment');
+  assert.ok(shots.length >= 2, `${shots.length} comentários`);
+  assert.ok(shots[0].y > shots[1].y, 'primeiro baixo, depois alto');
+  assert.ok(shots[0].x < 500 - 26, 'voam para a esquerda');
+  p.x = 480;                                 // chegou no monitor
+  const n = ents.length;
+  for (let i = 0; i < 240; i++) L.stepEntities(ents, DT, 0, p);
+  assert.equal(ents.length, n, 'parou de atirar');
+  // comentário alto: abaixado passa; baixo: pulando passa
+  const hi = L.spawn({ type: 'comment', x: 100, y: C.GROUND - 84 }), lo = L.spawn({ type: 'comment', x: 100, y: C.GROUND - 22 });
+  const q = L.createPlayer(100);
+  assert.equal(L.hits(q, hi), true);
+  run(q, 1, { ...idle, down: true });
+  assert.equal(L.hits(q, hi), false);
+  assert.equal(L.hits(q, lo), true);
 });
 
 test('jogador não sai pela esquerda da tela', () => {
@@ -175,44 +267,107 @@ test('traje: fase N começa no estágio N-1', () => {
   assert.equal(L.stageForPhase(5), 4);
 });
 
-test('fase 1: dados válidos e todo obstáculo antes da piscina', () => {
-  const ph = PHASES[0];
-  const known = new Set(['pr', 'chamado', 'deploy', 'cafe', 'gartic', 'rollback', 'sp', 'checkpoint']);
-  for (const e of ph.entities) {
-    assert.ok(known.has(e.type), e.type);
-    assert.ok(e.x < ph.end - 200, `${e.type} em ${e.x}`);
-  }
-  assert.equal(ph.entities.filter(e => e.type === 'checkpoint').length, 1);
+const playable = PHASES.filter(ph => !ph.soon);
+const KNOWN = new Set(['pr', 'bug', 'deploy', 'email', 'review', 'daily', 'cafe', 'gartic', 'rollback', 'sp', 'checkpoint']);
+
+test('fases jogáveis: dados válidos, sem Chamado e todo obstáculo antes da piscina', () => {
   assert.equal(PHASES.length, 5);
+  assert.ok(playable.length >= 2);
+  for (const ph of playable) {
+    for (const e of ph.entities) {
+      assert.ok(KNOWN.has(e.type), `fase ${ph.id}: ${e.type}`);
+      assert.ok(e.x + (e.len || 0) < ph.end - 200, `fase ${ph.id}: ${e.type} em ${e.x}`);
+    }
+    assert.equal(ph.entities.filter(e => e.type === 'checkpoint').length, 1, `fase ${ph.id}`);
+  }
 });
 
-test('fase 1 dá para zerar: um robô simples pulando/abaixando chega ao fim sem morrer', () => {
-  const ph = PHASES[0];
-  const ents = L.buildLevel(ph);
-  const p = L.createPlayer(120);
-  const st = { sp: 0, checkpoint: null };
-  let camX = 0, dead = false, held = 0;
-  for (let i = 0; i < 120 * 90 && p.x < ph.end; i++) {
-    const solids = L.solidsOf(ents);
-    // robô: olha o que vem pela frente
-    const ahead = ents.filter(e => e.alive && e.x + e.w > p.x && e.x < p.x + 160);
-    const rocket = ents.find(e => e.alive && e.type === 'deploy' && e.state === 'fly' && e.x < p.x + 260 && e.x + e.w > p.x - 10);
-    const box = ahead.find(e => e.type === 'pr' && e.x - (p.x + p.w) < 40 && e.x > p.x);
-    const ticket = ents.find(e => e.alive && e.type === 'chamado' && e.state === 'fall' && e.x < p.x + 120 && e.x + e.w > p.x - 30);
-    let input = { ...idle };
-    if (rocket) input.down = true;
-    else if (box) { if (p.onGround) held = 30; }
-    if (ticket && !rocket) input.dir = ticket.x > p.x ? -1 : 1;
-    if (held > 0) { input.jump = true; input.jumpPressed = held === 30; held--; }
-    L.stepPlayer(p, input, DT, solids, camX);
-    L.stepEntities(ents, DT, camX, p);
-    const out = L.interact(p, ents, st);
-    if (out.some(o => o.result === 'dead')) { dead = true; break; }
-    camX += L.scrollSpeed(p) * DT;
+for (const ph of playable) {
+  for (const fromCheckpoint of [false, true]) {
+    test(`fase ${ph.id}${fromCheckpoint ? ' (voltando do commit)' : ''} dá para zerar: robô com 1/4 s de reação chega sem levar dano`, () => {
+      const r = playPhase(ph, { fromCheckpoint });
+      assert.equal(r.dead, false, `morreu em x=${Math.round(r.x)}`);
+      assert.equal(r.hits, 0, `levou dano: ${r.hitAt.join(' ')}`);
+      assert.ok(r.x >= ph.end, `parou em ${Math.round(r.x)}`);
+    });
   }
-  assert.equal(dead, false, `morreu em x=${Math.round(p.x)}`);
-  assert.ok(p.x >= ph.end, `parou em ${Math.round(p.x)}`);
-  assert.ok(st.sp > 0);
+}
+
+test('nenhuma zona (len) atravessa o checkpoint — sumiria ao voltar do commit', () => {
+  for (const ph of playable) {
+    const cp = ph.entities.find(e => e.type === 'checkpoint').x;
+    for (const e of ph.entities) if (e.len) assert.ok(e.x + e.len < cp || e.x > cp, `fase ${ph.id}: ${e.type} em ${e.x}`);
+  }
+});
+
+test('fase 1 não é mais passeio: só correndo e pulando caixa, morre', () => {
+  const ph = PHASES[0];
+  const W = { p: L.createPlayer(120, ph.speed), ents: L.buildLevel(ph), st: { sp: 0, checkpoint: null }, cam: 0 };
+  let held = 0, dead = false;
+  for (let i = 0; i < 120 * 90 && W.p.x < ph.end && !dead; i++) {
+    const box = W.ents.find(e => e.alive && e.type === 'pr' && e.x > W.p.x && e.x - (W.p.x + W.p.w) < 40);
+    if (box && W.p.onGround) held = 30;
+    const input = { ...idle, jump: held > 0, jumpPressed: held === 30 };
+    if (held > 0) held--;
+    dead = L.stepWorld(W, input, DT).out.some(o => o.result === 'dead');
+  }
+  assert.equal(dead, true);
+});
+
+// ---- regressões da revisão da entrega 2 (2026-11-28) ----
+
+test('regressão: pisar no bug ao lado de uma caixa não toma dano da caixa no mesmo quadro', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'pr', x: 160 }, { type: 'bug', x: 200 }] });
+  const [box, b] = ents;
+  b.state = 'walk'; b.y = C.GROUND - b.h;
+  const p = L.createPlayer(185);              // encosta na lateral da caixa e em cima do bug
+  p.onGround = false; p.vy = 300; p.y = b.y + 4 - p.h;
+  const W = { p, ents, st: { sp: 0, checkpoint: null }, cam: 0 };
+  const { out } = L.stepWorld(W, idle, DT);
+  assert.ok(out.some(o => o.kind === 'stomp'), 'pisou');
+  assert.ok(!out.some(o => o.kind === 'damage'), 'sem dano');
+  assert.equal(p.lives, C.LIVES);
+  assert.ok(L.hits(p, box) === false || p.vy < 0);
+});
+
+test('regressão: bug que pousa encostado numa caixa não a atravessa', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'pr', x: 200 }, { type: 'bug', x: 225 }] });
+  const b = ents[1];
+  b.state = 'fall'; b.y = C.GROUND - b.h - 1;     // centro fora da caixa, corpo já encostado nela
+  b.x = 225; b.dir = -1;
+  const far = L.createPlayer(-9999);
+  for (let i = 0; i < 240; i++) L.stepEntities(ents, DT, 0, far);
+  assert.ok(b.x >= 200 + 44 - 20, `não atravessou (x=${b.x})`);
+});
+
+test('regressão: jogador parado não fica preso dentro do e-mail', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'email', x: 400, amp: 0 }] });
+  ents[0].baseY = -500;                         // fora de alcance: só o ímã importa
+  const W = { p: L.createPlayer(200), ents, st: { sp: 0, checkpoint: null }, cam: 100 };
+  for (let i = 0; i < 120 * 6; i++) L.stepWorld(W, idle, DT);
+  assert.ok(W.p.x > 400 + 280, `passou do e-mail (x=${Math.round(W.p.x)})`);
+});
+
+test('regressão: ímã não faz o bug cair mais cedo', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'bug', x: 1000 }] });
+  const p = L.createPlayer(1000 - 200 - C.PW - 60);
+  p.pull = 200; p.vx = L.scrollSpeed(p) + p.pull;
+  L.stepEntities(ents, DT, 0, p);
+  assert.equal(ents[0].state, 'idle');
+});
+
+test('regressão: review que já está na tela ao voltar do commit espera antes de atirar', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'review', x: 500 }] });
+  L.stepEntities(ents, DT, 0, L.createPlayer(100));
+  assert.equal(ents.length, 1);
+});
+
+test('mortos saem da lista com o tempo (celular)', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'sp', x: 50, value: 1 }, { type: 'pr', x: 5000 }] });
+  ents[0].alive = false;
+  const W = { p: L.createPlayer(100), ents, st: { sp: 0, checkpoint: null }, cam: 0 };
+  for (let i = 0; i < 121; i++) L.stepWorld(W, idle, DT);
+  assert.equal(W.ents.length, 1);
 });
 
 // ---- regressões da revisão (2026-11-28) ----
@@ -227,12 +382,12 @@ test('regressão: pousa na quina da caixa mesmo chegando uns pixels abaixo do to
   assert.equal(L.hits(p, box), false, 'sem dano');
 });
 
-test('regressão: Chamado dispara mais cedo quando o jogador está rápido (café + avançar)', () => {
-  const [t] = L.buildLevel({ entities: [{ type: 'chamado', x: 1000 }] });
+test('regressão: Bug dispara mais cedo quando o jogador está rápido (café + avançar)', () => {
+  const [t] = L.buildLevel({ entities: [{ type: 'bug', x: 1000 }] });
   const p = L.createPlayer(0);
   L.collect(p, { type: 'cafe' }, { sp: 0 });
   p.vx = L.scrollSpeed(p) + C.MOVE;
-  p.x = 1000 - 300;                     // devagar não dispararia ainda (gatilho 210)
+  p.x = 1000 - 300;                     // devagar não dispararia ainda (gatilho 200)
   L.stepEntities([t], DT, 0, p);
   assert.equal(t.state, 'fall');
 });

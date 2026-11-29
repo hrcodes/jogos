@@ -87,6 +87,7 @@
     dead: [[392, 0.16], [330, 0.16], [262, 0.34]],
     win: [[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.12], [784, 0.1], [1047, 0.35]],
     click: [[660, 0.04]],
+    stomp: [[300, 0.06, 'square', 120], [880, 0.08]],
   };
   function sfx(name) {
     if (muted) return;
@@ -172,7 +173,8 @@
     S.stage = Logic.stageForPhase(ph.id);
     S.ents = Logic.buildLevel(ph, cp ? cp.x + 1 : 0);
     S.cam = cp ? cp.x - 140 : 0;
-    S.p = Logic.createPlayer(S.cam + 130);
+    S.p = Logic.createPlayer(S.cam + 130, ph.speed);
+    if (!cp || !S.tips) S.tips = new Set();   // avisos não repetem ao voltar do commit
     S.st = { sp: cp ? cp.sp : 0, checkpoint: cp };
     if (cp) S.p.inv = 1.2;               // fôlego para reagir ao voltar do commit
     S.mode = 'play'; S.cut = null; S.parts = []; S.toasts = []; S.banner = 2.2;
@@ -198,20 +200,31 @@
 
   // ---------- atualização ----------
   const PRIZE_TEXT = { cafe: 'Café! Corre!', gartic: 'Gartic: escudo!', rollback: 'Rollback: +1 vida' };
+  // aviso na primeira vez que cada coisa aparece na tela
+  const TIPS = {
+    bug: ['Bug caindo do céu! Pise nele.', '#7CFC9A'],
+    email: ['Reunião que podia ser um e-mail!', '#ffd166'],
+    review: ['Code review: 47 comentários!', '#ff7aa2'],
+    daily: ['Daily de 1 hora... que sono', '#c9b6ff'],
+  };
   function updatePlay(dt) {
     const p = S.p, ph = phase();
     const input = {
       dir: (keys.right ? 1 : 0) - (keys.left ? 1 : 0),
       jump: keys.jump, jumpPressed: jumpBuffer > 0, down: keys.down,
     };
-    const ev = Logic.stepPlayer(p, input, dt, Logic.solidsOf(S.ents), S.cam);
+    const { ev, out } = Logic.stepWorld(S, input, dt);   // mexe em S.p, S.ents, S.st e S.cam
     if (ev.includes('jump')) { jumpBuffer = 0; sfx('jump'); }
     jumpBuffer = Math.max(0, jumpBuffer - dt);
-    S.runT += dt * p.vx / C.SCROLL;
-    Logic.stepEntities(S.ents, dt, S.cam, p);
-    for (const o of Logic.interact(p, S.ents, S.st)) {
+    S.runT += dt * Math.max(0, p.vx) / C.SCROLL;
+    if ((S.t * 120 | 0) % 8 === 0) for (const e of S.ents) {
+      const tip = TIPS[e.type];
+      if (tip && e.alive && !S.tips.has(e.type) && e.x - S.cam < C.W - 60) { S.tips.add(e.type); toast(tip[0], tip[1]); }
+    }
+    for (const o of out) {
       const cx = o.e.x + o.e.w / 2, cy = o.e.y + o.e.h / 2;
-      if (o.kind === 'item') {
+      if (o.kind === 'stomp') { sfx('stomp'); burst(cx, cy, ['#7CFC9A', '#ffffff', '#2b2d42'], 12, 110); }
+      else if (o.kind === 'item') {
         if (o.type === 'sp') { sfx('coin'); burst(cx, cy, ['#ffd166', '#fff'], 8, 80); }
         else { sfx('power'); burst(cx, cy, ['#ffd166', '#4fd1ff', '#ff7aa2', '#7CFC9A'], 16, 120); toast(PRIZE_TEXT[o.type]); }
       } else if (o.kind === 'checkpoint') {
@@ -222,7 +235,6 @@
         if (o.result === 'dead') { S.mode = 'gameover'; return; }
       }
     }
-    S.cam += Logic.scrollSpeed(p) * dt;
     if (p.x >= ph.end) startCutscene();
   }
 
@@ -231,7 +243,8 @@
     S.mode = 'cut';
     const p = S.p;                        // pousa: pode ter cruzado a linha no ar
     p.h = C.PH; p.y = C.GROUND - C.PH; p.vy = 0; p.onGround = true; p.ducking = false; p.hurtT = 0; p.inv = 0;
-    for (const e of S.ents) if (e.type === 'deploy' || e.type === 'chamado') e.alive = false;
+    for (const e of S.ents) if (e.type === 'deploy' || e.type === 'bug' || e.type === 'comment') e.alive = false;
+    p.sleepy = false; p.pull = 0;
     S.cut = { t: 0, from: p.x, cam0: S.cam, gave: false, splash: false, final: phase().id === PHASES.length };
     releaseAll();
   }
@@ -338,7 +351,7 @@
       // quadro da daily
       g.fillStyle = '#9aa0ab'; g.fillRect(262, G - 214, 156, 96);
       g.fillStyle = '#ffffff'; g.fillRect(266, G - 210, 148, 88);
-      text('DAILY 9H', 278, G - 200, 10, '#2563eb', 'left', g);
+      text('DAILY 10H30', 272, G - 200, 10, '#2563eb', 'left', g);
       const post = ['#ffd166', '#ff9ec4', '#9be7ff', '#b6f5a8'];
       for (let i = 0; i < 6; i++) { g.fillStyle = post[i % 4]; g.fillRect(278 + (i % 3) * 42, G - 182 + Math.floor(i / 3) * 28, 28, 22); }
       g.fillStyle = '#9aa0ab'; g.fillRect(262, G - 118, 156, 4);
@@ -358,7 +371,88 @@
       g.fillStyle = '#d7dde5'; g.fillRect(900, G - 70, 30, 70); g.fillStyle = '#7fd3ff'; g.fillRect(902, G - 100, 26, 30);
       g.fillStyle = '#b9c2cf'; g.fillRect(906, G - 44, 18, 4);
     });
-    OFFICE = { far, mid };
+    OFFICE = { far, mid, floor: drawCarpet };
+    SCENES.office = OFFICE;
+    SCENES.meeting = buildMeeting();
+  }
+  const SCENES = {};
+
+  function drawCarpet(cam) {
+    rect(0, C.GROUND, C.W, C.H - C.GROUND, '#66758f');
+    rect(0, C.GROUND, C.W, 2, '#8796b0');
+    ctx.fillStyle = '#5a6882';
+    for (let x = -((cam % 32) + 32) % 32; x < C.W; x += 32) ctx.fillRect(Math.round(x), C.GROUND + 2, 2, C.H);
+  }
+  function drawWood(cam) {
+    rect(0, C.GROUND, C.W, C.H - C.GROUND, '#b07c4f');
+    rect(0, C.GROUND, C.W, 2, '#d09a68');
+    ctx.fillStyle = '#946540';
+    for (let x = -((cam % 48) + 48) % 48; x < C.W; x += 48) ctx.fillRect(Math.round(x), C.GROUND + 2, 2, C.H);
+    rect(0, C.GROUND + 28, C.W, 1, '#946540');
+  }
+
+  // Sala de reunião: TV com a call cheia de câmeras desligadas, mesa comprida, pauta vazia.
+  function buildMeeting() {
+    const far = layer(400, C.GROUND, g => {
+      g.fillStyle = '#dfe7ef'; g.fillRect(0, 0, 400, C.GROUND);
+      g.fillStyle = '#cbd6e2'; g.fillRect(0, 0, 400, 22);
+      g.fillStyle = '#fffbe3'; g.fillRect(60, 8, 70, 6); g.fillRect(260, 8, 70, 6);
+      // TV com a call
+      g.fillStyle = '#1b1d24'; g.fillRect(40, 40, 200, 120);
+      g.fillStyle = '#2c3040'; g.fillRect(46, 46, 188, 98);
+      const tiles = ['#3b4256', '#3b4256', '#4a5a7a', '#3b4256', '#3b4256', '#3b4256'];
+      for (let i = 0; i < 6; i++) {
+        const tx = 52 + (i % 3) * 61, ty = 50 + Math.floor(i / 3) * 46;
+        g.fillStyle = tiles[i]; g.fillRect(tx, ty, 56, 40);
+        if (i === 2) {                       // a única câmera ligada
+          g.fillStyle = '#c98b62'; g.fillRect(tx + 20, ty + 8, 16, 16);
+          g.fillStyle = '#3a2a20'; g.fillRect(tx + 18, ty + 6, 20, 5);
+          g.fillStyle = '#2563eb'; g.fillRect(tx + 14, ty + 26, 28, 14);
+        } else {
+          g.fillStyle = '#5d6782'; g.beginPath(); g.arc(tx + 28, ty + 20, 10, 0, 7); g.fill();
+          g.fillStyle = '#ff5d5d'; g.fillRect(tx + 44, ty + 30, 8, 6);   // microfone mudo
+        }
+      }
+      g.fillStyle = '#ff5d5d'; g.fillRect(118, 148, 44, 10);
+      text('SAIR', 140, 149, 6, '#ffffff', 'center', g);
+      g.fillStyle = '#1b1d24'; g.fillRect(132, 160, 16, 14); g.fillRect(118, 172, 44, 4);
+      // relógio parado
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(320, 80, 16, 0, 7); g.fill();
+      g.strokeStyle = '#5b5f6b'; g.lineWidth = 3; g.stroke();
+      g.fillStyle = '#5b5f6b'; g.fillRect(319, 68, 2, 13); g.fillRect(312, 79, 9, 2);
+    });
+    const mid = layer(900, C.GROUND, g => {
+      const G = C.GROUND;
+      // mesa comprida com cadeiras
+      const table = x => {
+        for (let i = 0; i < 4; i++) {
+          const cx = x + 14 + i * 56;
+          g.fillStyle = '#2f3448'; g.fillRect(cx, G - 86, 30, 40); g.fillRect(cx + 12, G - 46, 6, 40); g.fillRect(cx, G - 8, 30, 4);
+        }
+        g.fillStyle = '#6e4a2e'; g.fillRect(x, G - 56, 240, 10);
+        g.fillStyle = '#563821'; g.fillRect(x + 10, G - 46, 8, 46); g.fillRect(x + 222, G - 46, 8, 46);
+        // notebooks e copos
+        for (const dx of [30, 110, 170]) { g.fillStyle = '#c7ccd6'; g.fillRect(x + dx, G - 60, 26, 4); g.fillStyle = '#9aa0ab'; g.fillRect(x + dx + 4, G - 76, 20, 16); }
+        g.fillStyle = '#ffffff'; g.fillRect(x + 80, G - 66, 6, 10); g.fillRect(x + 150, G - 66, 6, 10);
+      };
+      table(20);
+      // quadro com a pauta vazia
+      g.fillStyle = '#9aa0ab'; g.fillRect(300, G - 220, 150, 100);
+      g.fillStyle = '#ffffff'; g.fillRect(304, G - 216, 142, 92);
+      text('PAUTA:', 314, G - 206, 8, '#1d3557', 'left', g);
+      text('???', 340, G - 178, 16, '#e63946', 'left', g);
+      text('(alinhar)', 314, G - 146, 6, '#5b5f6b', 'left', g);
+      // planta
+      g.fillStyle = '#c96b3c'; g.fillRect(490, G - 24, 22, 24);
+      g.fillStyle = '#3fa34d';
+      for (const [dx, dy, w, h] of [[-6, -50, 12, 28], [6, -62, 12, 40], [16, -48, 12, 26]]) g.fillRect(490 + dx, G + dy, w, h);
+      table(560);
+      // placa da sala
+      g.fillStyle = '#1d3557'; g.fillRect(830, G - 210, 60, 26);
+      text('SALA', 860, G - 205, 6, '#ffffff', 'center', g);
+      text('AQUARIO', 860, G - 195, 6, '#9de6fa', 'center', g);
+    });
+    return { far, mid, floor: drawWood };
   }
 
   function drawTiled(img, factor, cam, y) {
@@ -367,14 +461,11 @@
     for (; x < C.W; x += w) ctx.drawImage(img, Math.round(x), y);
   }
 
-  function drawBackground(cam, endX) {
-    drawTiled(OFFICE.far, 0.25, cam, 0);
-    drawTiled(OFFICE.mid, 0.6, cam, 0);
-    // carpete
-    rect(0, C.GROUND, C.W, C.H - C.GROUND, '#66758f');
-    rect(0, C.GROUND, C.W, 2, '#8796b0');
-    ctx.fillStyle = '#5a6882';
-    for (let x = -((cam % 32) + 32) % 32; x < C.W; x += 32) ctx.fillRect(Math.round(x), C.GROUND + 2, 2, C.H);
+  function drawBackground(cam, endX, scene) {
+    const sc = SCENES[scene] || OFFICE;
+    drawTiled(sc.far, 0.25, cam, 0);
+    drawTiled(sc.mid, 0.6, cam, 0);
+    sc.floor(cam);
     if (endX !== undefined) drawPoolArea(cam, endX);
   }
 
@@ -454,6 +545,32 @@
     ctx.fillStyle = '#1d3557'; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillText(msg, bx + 8, by + 7);
   }
 
+  // ---------- Daily de 1 hora: zona de sono ----------
+  function drawDaily(e) {
+    const x0 = Math.max(-10, e.x - S.cam), x1 = Math.min(C.W + 10, e.x + e.w - S.cam);
+    if (x1 < 0 || x0 > C.W) return;
+    ctx.fillStyle = 'rgba(52,32,110,.28)'; ctx.fillRect(Math.round(x0), 0, Math.round(x1 - x0), C.GROUND);
+    ctx.fillStyle = 'rgba(52,32,110,.18)'; ctx.fillRect(Math.round(x0), C.GROUND, Math.round(x1 - x0), C.H - C.GROUND);
+    // relógio na entrada e na saída
+    for (const [wx, label] of [[e.x, 'DAILY'], [e.x + e.w, 'FIM']]) {
+      const cx = Math.round(wx - S.cam);
+      if (cx < -40 || cx > C.W + 40) continue;
+      rect(cx - 1, 40, 2, C.GROUND - 40, 'rgba(201,182,255,.6)');
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(cx, 60, 16, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#6b4fd1'; ctx.lineWidth = 3; ctx.stroke();
+      const a = S.t * 0.8;                    // ponteiro que não anda nunca
+      ctx.strokeStyle = '#1d3557'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cx, 60); ctx.lineTo(cx + Math.sin(a) * 11, 60 - Math.cos(a) * 11); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx, 60); ctx.lineTo(cx, 52); ctx.stroke();
+      text(label === 'DAILY' ? 'DAILY 1H' : 'FIM', cx, 82, 6, '#e6dcff', 'center');
+    }
+    // zzz boiando
+    for (let i = 0; i < 6; i++) {
+      const zx = e.x + ((i * 137) % Math.max(1, e.w)) - S.cam, zy = 240 - ((i * 53 + S.t * 14) % 130);
+      if (zx > x0 && zx < x1) text('z', zx, zy, 8 + (i % 2) * 2, 'rgba(230,220,255,.55)');
+    }
+  }
+
   // ---------- obstáculos e itens ----------
   function drawEntity(e) {
     const x = Math.round(e.x - S.cam), y = Math.round(e.y);
@@ -469,20 +586,72 @@
         text('PR', x + e.w / 2, y + 16, 10, '#3b2a1a', 'center');
         break;
       }
-      case 'chamado': {
+      case 'bug': {
+        // besouro vermelho de 6 patas; cai se debatendo, anda no chão, achata quando pisado
+        const sq = e.state === 'squashed';
         if (e.state === 'fall') {
           const k = Math.max(0.2, Math.min(1, (e.y + e.h) / C.GROUND));
-          ctx.fillStyle = `rgba(0,0,0,${0.25 * k})`;
-          ctx.beginPath(); ctx.ellipse(x + e.w / 2, C.GROUND + 3, 22 * k, 4 * k, 0, 0, 7); ctx.fill();
+          ctx.fillStyle = `rgba(0,0,0,${0.28 * k})`;
+          ctx.beginPath(); ctx.ellipse(x + e.w / 2, C.GROUND + 3, 20 * k, 4 * k, 0, 0, 7); ctx.fill();
         }
-        if (e.state === 'landed') ctx.globalAlpha = Math.max(0, 1 - e.t / 0.45);
+        if (sq) { ctx.globalAlpha = Math.max(0, 1 - e.t / 0.4); rect(x - 2, y + e.h - 8, e.w + 4, 8, '#2b2d42'); rect(x + 2, y + e.h - 7, e.w - 4, 5, '#e63946'); ctx.globalAlpha = 1; break; }
+        const face = (e.dir || -1) < 0;          // cabeça para onde anda
+        const step = e.state === 'walk' ? ((S.t * 14 | 0) % 2) : ((S.t * 24 | 0) % 2);
+        const bx = x + 4, by = y + 6;
+        // patas
+        ctx.fillStyle = '#1b1b24';
+        for (let i = 0; i < 3; i++) {
+          const lx = bx + 6 + i * 10, up = (i + step) % 2 ? 2 : 0;
+          ctx.fillRect(lx, by + 16 + up, 2, 8 - up); ctx.fillRect(lx + (face ? -2 : 2), by + 22, 3, 2);
+        }
+        // corpo e casco
+        rect(bx, by, 32, 18, '#1b1b24');
+        rect(bx + 1, by + 1, 30, 15, '#e63946');
+        rect(bx + 15, by + 1, 2, 15, '#1b1b24');
+        rect(bx + 3, by + 2, 10, 3, '#ff8a8f');
+        for (const [dx, dy] of [[5, 7], [10, 11], [21, 5], [25, 10]]) rect(bx + dx, by + dy, 3, 3, '#1b1b24');
+        // cabeça, olhos e antenas
+        const hx = face ? bx - 8 : bx + 30;
+        rect(hx, by + 4, 10, 11, '#1b1b24');
+        rect(hx + (face ? 1 : 5), by + 6, 4, 4, '#ffffff'); rect(hx + (face ? 1 : 7), by + 7, 2, 2, '#1b1b24');
+        rect(hx + (face ? 2 : 6), by - 2, 2, 6, '#1b1b24'); rect(hx + (face ? -1 : 8), by - 4, 3, 2, '#1b1b24');
+        text('BUG', bx + 16, by + 6, 6, '#ffffff', 'center');
+        break;
+      }
+      case 'email': {
+        // envelope de convite que flutua e puxa: linhas de ímã quando o jogador está perto
+        const p = S.p, pull = Math.abs(p.pull || 0);
+        if (pull > 25) {
+          ctx.strokeStyle = `rgba(255,209,102,${Math.min(0.8, pull / 200)})`; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+          ctx.lineDashOffset = -S.t * 40 * Math.sign(p.pull);
+          ctx.beginPath(); ctx.moveTo(x + e.w / 2, y + e.h / 2); ctx.lineTo(p.x + p.w / 2 - S.cam, p.y + p.h / 2); ctx.stroke();
+          ctx.setLineDash([]);
+        }
         rect(x, y, e.w, e.h, '#1d3557');
         rect(x + 2, y + 2, e.w - 4, e.h - 4, '#ffffff');
-        rect(x + 2, y + 2, e.w - 4, 12, '#e63946');
-        text('CHAMADO', x + e.w / 2, y + 5, 6, '#ffffff', 'center');
-        rect(x + 6, y + 20, e.w - 12, 2, '#c6cbd4'); rect(x + 6, y + 26, e.w - 20, 2, '#c6cbd4'); rect(x + 6, y + 32, e.w - 16, 2, '#c6cbd4');
-        text('!', x + e.w - 10, y + 22, 10, '#e63946', 'center');
-        ctx.globalAlpha = 1;
+        ctx.strokeStyle = '#9aa0ab'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(x + 3, y + 3); ctx.lineTo(x + e.w / 2, y + e.h / 2 + 2); ctx.lineTo(x + e.w - 3, y + 3); ctx.stroke();
+        ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(x + e.w / 2, y + e.h / 2 + 2, 5, 0, 7); ctx.fill();
+        text('@', x + e.w / 2, y + e.h / 2 - 1, 6, '#ffffff', 'center');
+        // etiqueta "1h" de reunião
+        rect(x + e.w - 12, y - 8, 18, 12, '#ffd166'); text('1h', x + e.w - 3, y - 5, 6, '#1d3557', 'center');
+        break;
+      }
+      case 'review': {
+        // monitor do code review com o contador de comentários
+        rect(x + 20, y + 40, 8, 10, '#3a3d46'); rect(x + 8, y + 50, 32, 6, '#3a3d46');
+        rect(x, y, e.w, 42, '#23262e'); rect(x + 3, y + 3, e.w - 6, 30, '#2b1f3a');
+        text('REVIEW', x + e.w / 2, y + 6, 6, '#ff7aa2', 'center');
+        text(String(e.shots), x + e.w / 2, y + 17, 10, '#ffd166', 'center');
+        const blink = (S.t * 3 | 0) % 2;
+        rect(x + e.w - 8, y + 36, 4, 3, blink ? '#ff5d5d' : '#7a2f2a');
+        break;
+      }
+      case 'comment': {
+        ctx.fillStyle = '#ffffff'; rr(ctx, x, y, e.w, e.h, 4); ctx.fill();
+        ctx.strokeStyle = '#1d3557'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(x + e.w - 8, y + e.h - 1); ctx.lineTo(x + e.w, y + e.h + 5); ctx.lineTo(x + e.w - 14, y + e.h - 1); ctx.fill();
+        text('nit:', x + e.w / 2, y + 5, 6, '#e63946', 'center');
         break;
       }
       case 'deploy': {
@@ -581,6 +750,14 @@
     }
     ctx.drawImage(sheet, FR[f] * CELL_W, S.stage * CELL_H, CELL_W, CELL_H,
       Math.round(cx - CELL_AXIS), Math.round(by - CELL_GROUND), CELL_W, CELL_H);
+    if (p.sleepy && S.mode === 'play') {
+      for (let i = 0; i < 3; i++) {
+        const u = (S.t * 0.9 + i / 3) % 1;
+        ctx.globalAlpha = 1 - u;
+        text('z', cx + 10 + u * 18 + i * 2, by - p.h - 8 - u * 26, 6 + i * 2, '#e6dcff');
+      }
+      ctx.globalAlpha = 1;
+    }
     if (p.shield) {
       const cs = ['#ff5d5d', '#ffd166', '#7CFC9A', '#4fd1ff'];
       ctx.lineWidth = 2; ctx.strokeStyle = cs[(S.t * 8 | 0) % 4]; ctx.globalAlpha = 0.8;
@@ -664,14 +841,15 @@
     const playIdx = PHASES[last].soon ? PHASES.findIndex(p => !p.soon) : last;
     button(300, 244, 160, 30, isTouch ? 'TOQUE PARA JOGAR' : 'ENTER PARA JOGAR', () => startPhase(playIdx), { primary: true });
     if (!isTouch) text('SETAS: andar, pular e abaixar   ESPACO: pular   P: pausa', C.W / 2, 300, 6, '#d6e2f0', 'center');
-    text('Café: corre  ·  Gartic: escudo  ·  Rollback: +1 vida', C.W / 2, 316, 6, '#d6e2f0', 'center');
+    text('Café: corre  ·  Gartic: escudo  ·  Rollback: +1 vida  ·  Pise nos bugs', C.W / 2, 316, 6, '#d6e2f0', 'center');
     button(C.W - 70, 10, 60, 20, muted ? 'SOM: NÃO' : 'SOM: SIM', toggleMute, { small: true });
   }
 
   function drawWorld() {
     const ox = S.shake > 0 ? Math.round((Math.random() - 0.5) * 6) : 0;
     ctx.save(); ctx.translate(ox, 0);
-    drawBackground(S.cam, phase().end);
+    drawBackground(S.cam, phase().end, phase().scene);
+    for (const e of S.ents) if (e.type === 'daily' && e.alive) drawDaily(e);
     for (const e of S.ents) if (e.alive || e.type === 'checkpoint') drawEntity(e);
     drawPlayer();
     for (const q of S.parts) rect(q.x - S.cam, q.y, q.s, q.s, q.c);
