@@ -1,4 +1,7 @@
-/* Robô que joga uma fase pela lógica pura: a cada 1/4 s testa combinações de comando
+/* Também é injetado no navegador por video/scripts/capturar.mjs, com require() → window.Logic:
+ * se precisar de outro require aqui, ajuste lá também.
+ *
+ * Robô que joga uma fase pela lógica pura: a cada 1/4 s testa combinações de comando
  * (agora + logo depois) simulando ~0,8 s à frente e escolhe uma que não leva dano.
  * Fica preso ao comando escolhido por 1/4 s — o "tempo de reação" de uma pessoa.
  * Serve para provar que a fase dá para zerar — sem reflexo humano, mas sem trapaça:
@@ -86,7 +89,7 @@ function playPhase(ph, opts) {
   return { dead, hits, hitAt, x: W.p.x, sp: W.st.sp, t };
 }
 
-module.exports = { playPhase };
+module.exports = { playPhase, choose, inputOf, A_STEPS };
 
 if (require.main === module) {
   const { PHASES } = require('../src/levels.js');

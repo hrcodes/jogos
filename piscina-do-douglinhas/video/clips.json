@@ -1,0 +1,14 @@
+[
+  { "id": "bug",      "fase": 1, "de": 360,  "quadros": 62 },
+  { "id": "deploy",   "fase": 1, "de": 200,  "quadros": 62 },
+  { "id": "email",    "fase": 2, "de": 90,   "quadros": 62 },
+  { "id": "review",   "fase": 2, "de": 200,  "quadros": 62 },
+  { "id": "daily",    "fase": 2, "de": 395,  "quadros": 62 },
+  { "id": "fortify",  "fase": 3, "de": 235,  "quadros": 62 },
+  { "id": "merge",    "fase": 4, "de": 85,   "quadros": 34 },
+  { "id": "card",     "fase": 5, "de": 870,  "quadros": 34 },
+  { "id": "gate",     "fase": 3, "de": 425,  "quadros": 34 },
+  { "id": "cafe",     "fase": 1, "de": 335,  "quadros": 34 },
+  { "id": "chefao",   "fase": 5, "de": 1430, "quadros": 175 },
+  { "id": "mergulho", "fase": 5, "de": 1955, "quadros": 180 }
+]

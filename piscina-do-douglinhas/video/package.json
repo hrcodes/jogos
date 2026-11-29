@@ -1,0 +1,30 @@
+{
+  "name": "piscina-do-douglinhas-video",
+  "private": true,
+  "description": "Vídeo de propaganda (vertical, 30 s) da Piscina do Douglinhas",
+  "license": "UNLICENSED",
+  "scripts": {
+    "musica": "node scripts/musica-wav.cjs",
+    "mapa": "node scripts/capturar.mjs mapa",
+    "capturar": "node scripts/capturar.mjs",
+    "studio": "remotion studio",
+    "render": "remotion render Propaganda saida/propaganda.mp4",
+    "tudo": "npm run musica && npm run capturar && npm run render"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.547",
+    "@remotion/google-fonts": "4.0.547",
+    "@remotion/media": "4.0.547",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.547"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "puppeteer-core": "24.10.0",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}

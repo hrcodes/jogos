@@ -97,6 +97,26 @@
     if (name === 'splash') { noise(a, 0.7, t); return; }
     for (const [f, d, type, f2] of SFX[name]) { tone(a, f, d, type, f2, t); t += d * 0.9; }
   }
+  // música tema (src/musica.js): gerada uma vez e tocada em loop; some com volume, não para
+  let music = null, musicPcm = null;
+  const MUSIC_VOL = 0.45, MUSIC_SR = 22050;
+  // gera as amostras fora do laço (~80 ms no PC), logo depois de carregar, antes do 1º toque
+  function prepareMusic() { if (!musicPcm) musicPcm = Musica.render(Musica.TEMA, MUSIC_SR); }
+  function musicTick() {
+    if (!actx) return;                                   // só depois do primeiro toque/tecla
+    const want = Musica.deveTocar(S.mode, muted);
+    if (!music) {
+      if (!want) return;
+      prepareMusic();
+      const buf = actx.createBuffer(1, musicPcm.length, MUSIC_SR);
+      buf.getChannelData(0).set(musicPcm);
+      const src = actx.createBufferSource(), g = actx.createGain();
+      src.buffer = buf; src.loop = true; g.gain.value = 0;
+      src.connect(g).connect(actx.destination); src.start();
+      music = { g, want: false };
+    }
+    if (music.want !== want) { music.want = want; music.g.gain.setTargetAtTime(want ? MUSIC_VOL : 0, actx.currentTime, 0.08); }
+  }
   function toggleMute() {
     muted = !muted;
     try { localStorage.setItem('pdd-mudo', muted ? '1' : '0'); } catch (_) { /* ok */ }
@@ -143,8 +163,13 @@
     else if (e.code === 'KeyM') toggleMute();
   });
   addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k) keys[k] = false; });
-  addEventListener('blur', () => { releaseAll(); if (S.mode === 'play') S.mode = 'pause'; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); if (S.mode === 'play') S.mode = 'pause'; } });
+  // aba escondida para o laço (e o musicTick dele): cala a música aqui mesmo
+  addEventListener('blur', () => { releaseAll(); if (S.mode === 'play') S.mode = 'pause'; musicTick(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { releaseAll(); if (S.mode === 'play') S.mode = 'pause'; }
+    if (actx) { if (document.hidden) actx.suspend(); else actx.resume(); }
+    musicTick();
+  });
 
   const isTouch = ('ontouchstart' in window) || matchMedia('(pointer: coarse)').matches;
   if (isTouch) document.body.classList.add('touch');
@@ -233,7 +258,7 @@
   };
   function updatePlay(dt) {
     const p = S.p, ph = phase();
-    const input = {
+    const input = S.inputOverride || {                    // inputOverride: só a captura do vídeo (?debug)
       dir: (keys.right ? 1 : 0) - (keys.left ? 1 : 0),
       jump: keys.jump, jumpPressed: jumpBuffer > 0, down: keys.down,
     };
@@ -1408,13 +1433,14 @@
     last = ts; acc += dt;
     while (acc >= STEP) { update(STEP); acc -= STEP; }
     draw();
+    musicTick();
     requestAnimationFrame(frame);
   }
 
   const loaded = Promise.all([sheet, front, photo].map(img => img.decode ? img.decode().catch(() => null) : null));
   const fontReady = document.fonts && document.fonts.load ? Promise.race([
     document.fonts.load(`8px ${FONT}`), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
-  Promise.all([loaded, fontReady]).then(() => { buildOffice(); S.mode = 'title'; });
+  Promise.all([loaded, fontReady]).then(() => { buildOffice(); S.mode = 'title'; setTimeout(prepareMusic, 50); });
   requestAnimationFrame(frame);
-  if (/[?&]debug\b/.test(location.search)) window.__pdd = { S, startPhase, startCutscene, keys };
+  if (/[?&]debug\b/.test(location.search)) window.__pdd = { S, startPhase, startCutscene, keys, update, draw, setMode };
 })();

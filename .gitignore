@@ -4,3 +4,7 @@ desktop.ini
 Thumbs.db
 .claude/
 __pycache__/
+node_modules/
+# vídeo de propaganda: quadros capturados e música gerada (refazer com npm run tudo)
+piscina-do-douglinhas/video/public/gameplay/
+piscina-do-douglinhas/video/public/tema.wav

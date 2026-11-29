@@ -80,8 +80,18 @@ Dificuldade (dentro de cada modo): rolagem mais rápida (fase 2 ainda 6% mais), 
 de um hit, combos (caixa + foguete chegando junto, chuva de bugs, escada de 3 caixas).
 Velocidade por fase: 1 → 1,00; 2 e 3 → 1,06; 4 → 1,08; 5 → 1,15 (a mais difícil).
 
+## Música tema (2026-11-29)
+- `src/musica.js`: "surf de sprint", 8-bit (2 quadradas, triângulo e ruído, como console antigo),
+  128 BPM, 16 compassos = 30 s. Escrita como texto (nota por semicolcheia) e sintetizada no código,
+  sem arquivo de áudio. Toca em loop no menu, jogando e nas cenas; cala pausado, no fim de jogo e
+  com SOM: NÃO. É a mesma do vídeo de propaganda.
+
+## Vídeo de propaganda (2026-11-29)
+`video/`: vertical, 30 s, letreiros + música tema, gameplay real jogado pelo robô.
+Pronto em `video/saida/propaganda.mp4`; como refazer em `video/README.md`.
+
 ## Testes
-`node --test tests/` — lógica pura. `tests/robot.js` é um robô que planeja os
+`node --test tests/` — lógica pura e música (`tests/musica.test.js`). `tests/robot.js` é um robô que planeja os
 comandos simulando ~0,7 s à frente; o teste exige que ele zere cada fase jogável **sem
 levar dano** (prova que é justo) e que um jogador "só pulando caixa" morra na fase 1
 (prova que não é passeio). `node tests/robot.js` mostra o resultado por fase.
