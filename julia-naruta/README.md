@@ -125,6 +125,8 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
 - `index.html` + `src/logic.js` (regras, sem DOM, testado), `src/levels.js` (dados da
   fase), `src/main.js` (desenho, controles, sons, telas). Sem build e sem biblioteca.
 - Tela lógica 360×640 (em pé) que escala para a tela.
+- Cada publicação troca o `?v=` dos scripts no `index.html` (as imagens herdam): sem isso o celular
+  fica até 10 min com a versão velha no cache do GitHub Pages.
 
 ## Arte
 - `arte/sprite_julia.py` → `arte/julia-frente.png` (avatar).

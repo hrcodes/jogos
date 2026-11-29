@@ -136,8 +136,9 @@
   // 1) aquecimento: troncos boiando (alguns andam na correnteza)
   log(450, 180, 200); lamen2(650, 110);
   log(950, 120, 130, 40); log(1200, 240, 130, -40);
+  shark(1350, 240, 160);                                    // primeiro tubarão logo no começo
   // 2) barbatanas cortando a água (pule)
-  fin(1500, 'L'); fin(1750, 'R'); log(1950, 180, 150, 30); fin(2200, 'L');
+  fin(1500, 'L'); fin(1750, 'R'); log(1950, 180, 150, 30); shark(2080, 110, 170); fin(2200, 'L');
   // 3) peixes: alto (abaixe) e rasante (pule)
   fish(2500, 'R', 'high'); fish(2700, 'L', 'low'); fish(2900, 'R', 'high');
   lamen2(3050, 250);

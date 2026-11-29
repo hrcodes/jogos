@@ -6,7 +6,9 @@
   const FONT = '"Press Start 2P", monospace';
   const SW = 64, SH = 104;               // quadro do sprite
 
-  const img = src => { const i = new Image(); i.src = src; return i; };
+  // mesma versão do index.html (?v=...) nas imagens: o celular não fica com arte velha no cache
+  const VER = ((document.currentScript && document.currentScript.src) || '').split('?')[1] || '';
+  const img = src => { const i = new Image(); i.src = VER ? `${src}?${VER}` : src; return i; };
   const SPR = { costas: img('arte/julia-costas.png'), casual: img('arte/julia-frente.png'),
     ninja: img('arte/julia-ninja.png'), yoru: img('arte/yorukage.png'),
     momo: img('arte/momohana.png'), obj2: img('arte/fase2-objetos.png') };
