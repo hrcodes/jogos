@@ -23,4 +23,4 @@ Tudo o que entra aqui fica público; não coloque dado pessoal nem segredo.
 
 | Jogo | Pasta | Status |
 |---|---|---|
-| Piscina do Douglinhas | `piscina-do-douglinhas/` | fases 1 e 2 jogáveis |
+| Piscina do Douglinhas | `piscina-do-douglinhas/` | completo (5 fases) |

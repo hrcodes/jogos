@@ -26,15 +26,20 @@ function clone(W) {
   };
 }
 
-/* Simula a sequência; retorna o quadro do primeiro dano (ou Infinity). */
+/* Simula a sequência; retorna o quadro do primeiro dano (ou Infinity), hotfix pegos e
+ * a distância até o hotfix mais perto (chefão). */
 function simulate(W, a, b) {
   const S = clone(W);
+  let fixes = 0;
   for (let k = 0; k < A_STEPS + B_STEPS; k++) {
     const inp = k < A_STEPS ? inputOf(a, k) : inputOf(b, k - A_STEPS);
     const { out } = L.stepWorld(S, inp, DT);
-    if (out.some(o => o.kind === 'damage')) return { hit: k, x: S.p.x - S.cam };
+    for (const o of out) if (o.kind === 'boss') fixes++;
+    if (out.some(o => o.kind === 'damage')) return { hit: k, x: S.p.x - S.cam, fixes, fixDist: 0 };
   }
-  return { hit: Infinity, x: S.p.x - S.cam };
+  const fix = S.ents.find(e => e.alive && e.type === 'hotfix');
+  const fixDist = fix ? Math.abs(fix.x + fix.w / 2 - (S.p.x + S.p.w / 2)) + Math.abs(fix.y - S.p.y) * 0.5 : 0;
+  return { hit: Infinity, x: S.p.x - S.cam, fixes, fixDist };
 }
 
 function choose(W) {
@@ -43,16 +48,19 @@ function choose(W) {
     const r = simulate(W, a, b);
     // sem dano > dano mais tarde; desempate: ficar no meio da tela e mexer pouco
     const cost = (a.a === 'none' ? 0 : 1) + Math.abs(a.dir) * 0.5;
-    const score = (r.hit === Infinity ? 1e6 : r.hit * 100) - Math.abs(r.x - 200) * 0.05 - cost;
+    const score = (r.hit === Infinity ? 1e6 : r.hit * 100) + r.fixes * 5e4 - r.fixDist * 0.5 -
+      Math.abs(r.x - 200) * 0.05 - cost;
     if (!best || score > best.score) best = { a, score, safe: r.hit === Infinity };
-    if (best.safe && best.score > 1e6 - 3) return best;   // achou plano bom e barato
+    if (best.safe && best.score > 1e6 - 3 && !W.p.lock) return best;   // achou plano bom e barato
   }
   return best;
 }
 
 function playPhase(ph, opts) {
   opts = opts || {};
-  const from = opts.fromCheckpoint ? ph.entities.find(e => e.type === 'checkpoint').x : null;
+  // fromCheckpoint: true = primeiro commit da fase; número = x de um commit específico
+  const from = typeof opts.fromCheckpoint === 'number' ? opts.fromCheckpoint
+    : opts.fromCheckpoint ? ph.entities.find(e => e.type === 'checkpoint').x : null;
   const cam = from === null ? 0 : from - 140;           // igual ao startPhase do jogo
   const W = { p: L.createPlayer(cam + 130, ph.speed), ents: L.buildLevel(ph, from === null ? 0 : from + 1),
     st: { sp: 0, checkpoint: null }, cam };

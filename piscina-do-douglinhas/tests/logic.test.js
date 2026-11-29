@@ -268,23 +268,25 @@ test('traje: fase N começa no estágio N-1', () => {
 });
 
 const playable = PHASES.filter(ph => !ph.soon);
-const KNOWN = new Set(['pr', 'bug', 'deploy', 'email', 'review', 'daily', 'cafe', 'gartic', 'rollback', 'sp', 'checkpoint']);
+const KNOWN = new Set(['pr', 'bug', 'deploy', 'email', 'review', 'daily', 'pit', 'hml', 'pacote', 'fortify', 'gate', 'card',
+  'merge', 'agenda', 'poc', 'boss', 'cafe', 'gartic', 'rollback', 'sp', 'checkpoint']);
 
 test('fases jogáveis: dados válidos, sem Chamado e todo obstáculo antes da piscina', () => {
   assert.equal(PHASES.length, 5);
-  assert.ok(playable.length >= 2);
+  assert.equal(playable.length, 5, 'todas as fases jogáveis');
+  assert.equal(PHASES[4].entities.filter(e => e.type === 'boss').length, 1, 'chefão na fase 5');
   for (const ph of playable) {
     for (const e of ph.entities) {
       assert.ok(KNOWN.has(e.type), `fase ${ph.id}: ${e.type}`);
       assert.ok(e.x + (e.len || 0) < ph.end - 200, `fase ${ph.id}: ${e.type} em ${e.x}`);
     }
-    assert.equal(ph.entities.filter(e => e.type === 'checkpoint').length, 1, `fase ${ph.id}`);
+    assert.ok(ph.entities.some(e => e.type === 'checkpoint'), `fase ${ph.id} sem commit`);
   }
 });
 
 for (const ph of playable) {
-  for (const fromCheckpoint of [false, true]) {
-    test(`fase ${ph.id}${fromCheckpoint ? ' (voltando do commit)' : ''} dá para zerar: robô com 1/4 s de reação chega sem levar dano`, () => {
+  for (const fromCheckpoint of [false, ...ph.entities.filter(e => e.type === 'checkpoint').map(e => e.x)]) {
+    test(`fase ${ph.id}${fromCheckpoint ? ` (voltando do commit ${fromCheckpoint})` : ''} dá para zerar: robô com 1/4 s de reação chega sem levar dano`, () => {
       const r = playPhase(ph, { fromCheckpoint });
       assert.equal(r.dead, false, `morreu em x=${Math.round(r.x)}`);
       assert.equal(r.hits, 0, `levou dano: ${r.hitAt.join(' ')}`);
@@ -295,8 +297,9 @@ for (const ph of playable) {
 
 test('nenhuma zona (len) atravessa o checkpoint — sumiria ao voltar do commit', () => {
   for (const ph of playable) {
-    const cp = ph.entities.find(e => e.type === 'checkpoint').x;
-    for (const e of ph.entities) if (e.len) assert.ok(e.x + e.len < cp || e.x > cp, `fase ${ph.id}: ${e.type} em ${e.x}`);
+    for (const cp of ph.entities.filter(e => e.type === 'checkpoint').map(e => e.x)) {
+      for (const e of ph.entities) if (e.len) assert.ok(e.x + e.len < cp || e.x > cp, `fase ${ph.id}: ${e.type} em ${e.x}`);
+    }
   }
 });
 
@@ -405,4 +408,124 @@ test('regressão: progresso adulterado é normalizado', () => {
   assert.equal(pr.unlocked, 5);
   assert.deepEqual(pr.best, { 2: 12 });
   assert.deepEqual(L.parseProgress(JSON.stringify({ unlocked: 2, best: [1, 2] }), 5).best, {});
+});
+
+// ---- fases 3, 4 e 5 (2026-11-28) ----
+
+function world(entities, px, cam) {
+  return { p: L.createPlayer(px), ents: L.buildLevel({ entities }), st: { sp: 0, checkpoint: null }, cam: cam || 0 };
+}
+
+test('buraco: cai, perde 1 vida mesmo com escudo e volta do outro lado', () => {
+  const W = world([{ type: 'pit', x: 200, len: 120 }], 230, 100);
+  W.p.shield = true;
+  let out = [];
+  for (let i = 0; i < 120 && !out.length; i++) out = L.stepWorld(W, { ...idle, dir: -1 }, DT).out.filter(o => o.kind === 'damage');
+  assert.equal(out[0].type, 'buraco');
+  assert.equal(W.p.lives, C.LIVES - 1);
+  assert.equal(W.p.shield, false);
+  assert.ok(W.p.x >= 320 && W.p.onGround, 'voltou depois do buraco, no chão');
+});
+
+test('buraco: meio corpo na beirada não cai; pulando por cima passa', () => {
+  const W = world([{ type: 'pit', x: 300, len: 120 }], 285);
+  W.p.y = C.GROUND - W.p.h;
+  const env = L.envFor(W.p, W.ents);
+  assert.ok(env.holes.length === 1);
+  L.stepPlayer(W.p, idle, DT, [], -1000, env);
+  assert.ok(W.p.onGround, 'pé ainda na beirada');
+  const J = world([{ type: 'pit', x: 300, len: 120 }], 240);
+  let hurt = false;
+  for (let i = 0; i < 120; i++) hurt = hurt || L.stepWorld(J, { ...idle, dir: 1, jump: true, jumpPressed: i === 0 }, DT).out.some(o => o.kind === 'damage');
+  assert.equal(hurt, false);
+  assert.ok(J.p.x > 420);
+});
+
+test('pacote quebrado: aguenta um instante depois que você pisa e cai', () => {
+  const W = world([{ type: 'pacote', x: 100, alt: 40 }], 105);
+  const box = W.ents[0];
+  W.p.y = box.y - W.p.h; W.p.onGround = true;
+  L.stepWorld(W, idle, DT);
+  assert.equal(box.state, 'crack');
+  for (let i = 0; i < 60; i++) L.stepWorld(W, idle, DT);
+  assert.equal(box.state, 'fall');
+  assert.equal(L.solidsOf(W.ents).length, 0, 'não segura mais ninguém');
+});
+
+test('homologação fora do ar: o chão some e volta', () => {
+  const [h] = L.buildLevel({ entities: [{ type: 'hml', x: 100, len: 150 }] });
+  const p = L.createPlayer(150);
+  assert.equal(L.envFor(p, [h]).holes, null, 'no ar: chão no lugar');
+  h.t = 2.0;                              // dentro da janela "fora do ar" (on 1.8 + off 1.2)
+  assert.equal(L.envFor(p, [h]).holes.length, 1);
+});
+
+test('Fortify: o laser machuca só quando está ligado', () => {
+  const [f] = L.buildLevel({ entities: [{ type: 'fortify', x: 100 }] });
+  const p = L.createPlayer(95);
+  f.t = 0.2; assert.equal(L.hits(p, f), true);
+  f.t = 1.5; assert.equal(L.hits(p, f), false);
+});
+
+test('homologação demorada: parede até carregar 100%; depois abre', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'gate', x: 500, time: 2 }] });
+  const g = ents[0];
+  const p = L.createPlayer(100);
+  L.stepEntities(ents, DT, 0, p);
+  assert.equal(g.state, 'load');
+  const q = L.createPlayer(490);
+  assert.equal(L.hits(q, g), true, 'carregando: bate');
+  for (let i = 0; i < 120 * 2.1; i++) L.stepEntities(ents, DT, 0, p);
+  assert.equal(g.state, 'open');
+  assert.equal(L.hits(q, g), false);
+});
+
+test('bloqueio do card: não machuca, mas trava os comandos por um tempo', () => {
+  const W = world([{ type: 'card', x: 100, alt: 60, amp: 0 }], 100);
+  const { out } = L.stepWorld(W, idle, DT);
+  assert.ok(out.some(o => o.kind === 'block'));
+  assert.equal(W.p.lives, C.LIVES);
+  const ev = L.stepPlayer(W.p, { ...idle, jump: true, jumpPressed: true }, DT, [], -1000, {});
+  assert.ok(!ev.includes('jump'), 'bloqueado não pula');
+  for (let i = 0; i < 120 * C.BLOCK_TIME; i++) L.stepPlayer(W.p, idle, DT, [], -1000, {});
+  assert.ok(L.stepPlayer(W.p, { ...idle, jump: true, jumpPressed: true }, DT, [], -1000, {}).includes('jump'), 'liberou');
+});
+
+test('merge conflict: espera, bate no chão, segura e sobe', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'merge', x: 200, delay: 0.1 }] });
+  const m = ents[0], p = L.createPlayer(-9999);
+  const seen = new Set();
+  for (let i = 0; i < 120 * 4; i++) { L.stepEntities(ents, DT, 0, p); seen.add(m.state); }
+  for (const st of ['slam', 'down', 'rise', 'up']) assert.ok(seen.has(st), st);
+  m.state = 'down'; m.y = C.GROUND - m.h;
+  assert.equal(L.hits(L.createPlayer(210), m), true);
+});
+
+test('erro de agendamento voa em onda; POC vem pulando e dá para pisar', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'agenda', x: 650 }, { type: 'poc', x: 500 }] });
+  const p = L.createPlayer(-9999);
+  const ys = new Set();
+  for (let i = 0; i < 120; i++) { L.stepEntities(ents, DT, 0, p); ys.add(Math.round(ents[0].y / 10)); }
+  assert.ok(ys.size > 3, 'sobe e desce');
+  assert.ok(ents[1].x < 500, 'POC andou para a esquerda');
+  const poc = ents[1]; poc.state = 'ground'; poc.y = C.GROUND - poc.h;
+  const q = L.createPlayer(poc.x + 2); q.onGround = false; q.vy = 300; q.y = poc.y + 6 - q.h;
+  const out = L.interact(q, [poc], { sp: 0 });
+  assert.ok(out.some(o => o.kind === 'stomp'));
+});
+
+test('chefão: trava a tela, ataca, e cada hotfix tira 1 de vida até cair', () => {
+  const W = world([{ type: 'boss', x: 500, hp: 2 }], 130);
+  L.stepWorld(W, idle, DT);
+  assert.equal(W.ents[0].state, 'fight');
+  const cam = W.cam;
+  for (let i = 0; i < 120 * 3; i++) L.stepWorld(W, { ...idle, dir: -1 }, DT);
+  assert.equal(W.cam, cam, 'tela parada');
+  assert.ok(W.ents.some(e => e.type === 'comment' || e.type === 'bug'), 'atacou');
+  assert.ok(W.ents.some(e => e.alive && e.type === 'hotfix'), 'hotfix apareceu');
+  for (let k = 0; k < 2; k++) { L.collect(W.p, { type: 'hotfix' }, W.st); L.stepWorld(W, idle, DT); }
+  const boss = W.ents.find(e => e.type === 'boss');
+  assert.equal(boss.state, 'dead');
+  for (let i = 0; i < 10; i++) L.stepWorld(W, idle, DT);
+  assert.ok(W.cam > cam, 'tela voltou a andar');
 });

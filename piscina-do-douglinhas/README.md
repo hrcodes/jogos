@@ -1,6 +1,6 @@
 # Piscina do Douglinhas
 
-Status: fases 1 (Daily) e 2 (Reunião) jogáveis; fases 3–5 em breve.
+Status: as 5 fases jogáveis, com chefão e mergulho final.
 
 Jogar: https://hrcodes.github.io/jogos/piscina-do-douglinhas/
 
@@ -14,11 +14,12 @@ banho e, com o traje completo, ele pula na piscina. Água sempre limpa.
 - Itens: café (corre mais), Rollback (vida extra), Gartic (escudo). Pontos = story points.
 - Obstáculos: PR, Deploy, Pacote quebrado, Fortify, Erro de agendamento, Bug caindo do céu, POC,
   Reunião que podia ser um e-mail, Merge conflict, Homologação fora do ar,
-  Code review com 47 comentários, Daily de 1 hora; chefão "Bug em produção" na fase 5.
+  Code review com 47 comentários, Daily de 1 hora, Homologação demorada, Bloqueio do card;
+  chefão "Bug em produção" na fase 5.
 - 2026-11-28 (entrega 2): fase 1 estava fácil → mais difícil. Sem Chamado: no lugar,
   Bug caindo do céu (e mais vezes). Na daily do cenário, o horário é 10h30.
-- Dificuldade (2026-11-28): a fase 2 ficou "bem difícil" e é para manter — ela é a
-  régua das próximas fases (não aliviar; fases 3–5 no mesmo nível ou um pouco acima).
+- Dificuldade (2026-11-28): a fase 2 ficou "bem difícil" e é para manter. Fases 3 e 4 no
+  mesmo nível da 2; a fase 5 é a mais difícil.
 - Personagem em pixel art feito a partir de foto. A foto original não entra no repo; só a
   versão pixelizada (`arte/douglas-pixel.png`, gerada por `arte/foto_pixel.py`), que abre
   ao clicar no Douglinhas na tela inicial (decisão do Helder, 2026-11-28).
@@ -47,8 +48,21 @@ Obstáculos:
 - **Code review com 47 comentários** (fase 2): monitor que atira "nit:" baixo (pule) e
   alto (abaixe); dá para subir nele.
 
+- **Buraco** (fases 3 e 5): cair tira 1 vida (escudo não salva) e você volta do outro lado.
+- **Pacote quebrado** (fase 3): plataforma sobre o buraco que cai logo depois que você pisa.
+- **Fortify** (fases 3 e 5): laser que liga e desliga; pisca amarelo antes de ligar.
+- **Homologação fora do ar** (fases 3 e 5): trecho de chão "HML" que some de tempos em tempos.
+- **Homologação demorada** (fases 3 e 5): cancela que só abre quando carrega 100%; segure para trás e espere.
+- **Bloqueio do card** (fases 4 e 5): card pendurado; encostar não tira vida, mas trava os comandos por 1,2 s.
+- **Merge conflict** (fases 4 e 5): bloco que bate no chão; a sombra avisa.
+- **Erro de agendamento** (fases 4 e 5): calendário que voa em onda.
+- **POC** (fases 4 e 5): caixa que vem pulando; dá para pisar.
+- **Chefão "Bug em produção"** (fim da fase 5): a tela para; ele joga bugs e erros 500.
+  Pegue 4 hotfix para derrubá-lo. Tem um commit logo antes dele.
+
 Dificuldade: rolagem mais rápida (fase 2 ainda 6% mais), invencibilidade curta depois
 de um hit, combos (caixa + foguete chegando junto, chuva de bugs, escada de 3 caixas).
+Velocidade por fase: 1 → 1,00; 2 e 3 → 1,06; 4 → 1,08; 5 → 1,15 (a mais difícil).
 
 ## Testes
 `node --test tests/` — lógica pura. `tests/robot.js` é um robô que planeja os
