@@ -192,13 +192,19 @@ def julia():
                 g.set(x, y, 's')
     # topo liso, dividido no meio: o cabelo abre em cortina dos dois lados e a testa aparece
     g.ellipse(32, 20, 17.5, 7, 'h')
-    for y in range(17, 28):
-        k = (y - 16) * 1.35                       # testa alarga descendo a partir da risca
+    for y in range(15, 30):
+        k = (y - 14) * 2.6                        # testa abre rápido a partir da risca
         for x in range(16, 48):
             if abs(x + .5 - 32) < k and ((x + .5 - 32) / 15) ** 2 + ((y + .5 - 32) / 15.5) ** 2 <= 1:
                 g.set(x, y, 's')
-    g.rows(22, 15, ["hhhh", "hhh", "hh", "hh", "h", "h", "h"])
-    g.rows(22, 45, ["hhhh", " hhh", "  hh", "  hh", "   h", "   h", "   h"])
+    # cabelo longo descendo rente às laterais do rosto até os ombros (sem franja)
+    for y in range(14, 48):
+        hw = 15 * max(0, 1 - ((y + .5 - 32) / 15.5) ** 2) ** .5
+        inner = hw - (3.5 if y < 40 else 2.5)
+        for x in range(10, 54):
+            d = abs(x + .5 - 32)
+            if inner <= d <= hw + 2.5:
+                g.set(x, y, 'h')
     # brilho do cabelo liso: faixas finas acompanhando a cabeça, saindo da risca
     g.rows(13, 20, ["     HHH", "   HH", " HH", "H"])
     g.rows(13, 36, ["HHH     ", "   HH", "     HH", "       H"])
