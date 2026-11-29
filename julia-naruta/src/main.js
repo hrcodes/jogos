@@ -69,6 +69,10 @@
     blink: [[1200, 0.05, 'triangle']],
     brilho: [[1568, 0.05, 'triangle'], [2093, 0.12, 'triangle']],
     pose: [[784, 0.08], [1047, 0.08], [1319, 0.08], [1568, 0.25]],
+    throw: [[880, 0.05, 'square', 1500]],
+    bossthrow: [[420, 0.08, 'sawtooth', 900]],
+    tink: [[2200, 0.04, 'square'], [1760, 0.09, 'triangle']],
+    bosshit: [[660, 0.06], [330, 0.14, 'sawtooth', 110]],
   };
   function sfx(name) {
     if (muted) return;
@@ -89,8 +93,17 @@
     86, 0, 82, 81, 79, 0, 75, 74, 75, 0, 79, 75, 74, 0, 0, 0,
   ];
   const BASS = [38, 38, 46, 45, 38, 38, 46, 45, 43, 45, 38, 38, 43, 45, 38, 38];   // um por meio compasso
+  // chefona: mais grave, repetitiva e tensa (mesma escala, outra melodia)
+  const MEL_BOSS = [
+    62, 0, 62, 63, 62, 0, 67, 0, 62, 0, 62, 63, 69, 0, 67, 0,
+    62, 0, 62, 63, 62, 0, 70, 0, 69, 0, 67, 0, 63, 0, 62, 0,
+    74, 0, 74, 75, 74, 0, 79, 0, 74, 0, 74, 75, 81, 0, 79, 0,
+    82, 0, 81, 0, 79, 0, 75, 0, 74, 75, 74, 0, 70, 0, 69, 0,
+  ];
+  const BASS_BOSS = [38, 38, 38, 38, 38, 38, 46, 45, 38, 38, 38, 38, 43, 43, 45, 45];
+  const TRACKS = { fase: { mel: MEL, bass: BASS, dur: 0.2 }, boss: { mel: MEL_BOSS, bass: BASS_BOSS, dur: 0.17 } };
   const midi = n => 440 * Math.pow(2, (n - 69) / 12);
-  const music = { on: false, step: 0, next: 0, timer: null, fast: false };
+  const music = { on: false, step: 0, next: 0, timer: null, fast: false, track: 'fase' };
   function hit(a, t, kind) {
     const len = kind === 'kick' ? 0.12 : kind === 'snare' ? 0.1 : 0.03;
     if (kind === 'kick') { tone(a, 150, len, 'sine', 45, t); return; }
@@ -109,15 +122,15 @@
   }
   function schedule() {
     const a = actx; if (!a || !music.on) return;
-    const dur = music.fast ? 0.165 : 0.2;
+    const tr = TRACKS[music.track], dur = music.fast ? 0.165 : tr.dur;
     if (music.next < a.currentTime) music.next = a.currentTime + 0.05;   // voltou de segundo plano
     while (music.next < a.currentTime + 0.2) {
       const i = music.step % 64, t = music.next;
       if (!muted) {
-        if (MEL[i]) note(a, midi(MEL[i]), t, dur * 0.9, 'square', 0.03);
-        if (i % 4 === 0) note(a, midi(BASS[(i / 4) | 0]), t, dur * 1.8, 'triangle', 0.09);
+        if (tr.mel[i]) note(a, midi(tr.mel[i]), t, dur * 0.9, 'square', 0.03);
+        if (i % 4 === 0) note(a, midi(tr.bass[(i / 4) | 0]), t, dur * 1.8, 'triangle', 0.09);
         const b = i % 8;
-        if (b === 0 || b === 4) hit(a, t, 'kick');
+        if (b === 0 || b === 4 || (music.track === 'boss' && b % 2 === 0)) hit(a, t, 'kick');
         if (b === 2 || b === 6) hit(a, t, 'snare');
         if (b % 2 === 1) hit(a, t, 'hat');
       }
@@ -130,6 +143,7 @@
     music.timer = setInterval(schedule, 50); schedule();
   }
   function musicStop() { music.on = false; clearInterval(music.timer); music.timer = null; }
+  function musicTrack(name) { music.track = name; music.step = 0; musicStop(); musicStart(); }
 
   // ---------- modo ----------
   let modeId = 'facil';
@@ -146,7 +160,7 @@
   const keys = { left: false, right: false, up: false, down: false, duck: false };
   let jumpBuffer = 0, tapAny = false;
   const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
-    ArrowDown: 'down', KeyS: 'down', ShiftLeft: 'duck', ShiftRight: 'duck', KeyC: 'duck' };
+    ArrowDown: 'down', KeyS: 'down', ShiftLeft: 'duck', ShiftRight: 'duck', KeyC: 'duck', KeyX: 'duck', KeyZ: 'duck' };
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('jogando')) return;
     if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
@@ -221,7 +235,7 @@
   function startPhase(from) {
     W = Logic.newWorld(PHASES[0], Logic.MODES[modeId], from);
     state = 'play'; jumpBuffer = 0; tapAny = false;
-    music.step = 0; musicStop(); musicStart();
+    musicTrack('fase'); puffs.length = 0; sparks.length = 0;
     banner = { text: from ? 'DO PERGAMINHO!' : 'FASE 1: FLORESTA', t: 2 };
   }
   function togglePause() {
@@ -351,9 +365,9 @@
     ctx.strokeStyle = '#2a2a34'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -13, 3, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   }
-  function drawStar(x, y, rot) {
+  function drawStar(x, y, rot, col) {
     ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.rotate(rot);
-    ctx.fillStyle = '#2a2a34';
+    ctx.fillStyle = col || '#2a2a34';
     for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(-4, -3); ctx.lineTo(0, -12); ctx.lineTo(4, -3); ctx.closePath(); ctx.fill(); }
     ellipse(0, 0, 5, 5, '#9aa0ae'); ellipse(0, 0, 2, 2, '#2a2a34');
     ctx.restore();
@@ -488,13 +502,14 @@
     for (let i = 0; i < Math.max(W.p.lives, 0); i++) heart(8 + i * 18, 8, '#ff4d3a');
     text(Logic.MODES[modeId].name, C.W / 2, 10, 8, '#fff3b0');
     // barra de progresso na direita
-    const end = W.level.end, save = (W.level.entities.find(e => e.type === 'pergaminho') || {}).wy;
+    const end = W.level.end, saves = W.level.entities.filter(e => e.type === 'pergaminho').map(e => e.wy);
     const bx = C.W - 10, by0 = 44, by1 = 250;
     rect(bx - 2, by0, 4, by1 - by0, 'rgba(60,20,0,.45)');
-    if (save) rect(bx - 5, by1 - (by1 - by0) * save / end - 2, 10, 4, W.checkpoint ? '#c0302a' : '#f3e2b8');
+    for (const sv of saves) rect(bx - 5, by1 - (by1 - by0) * sv / end - 2, 10, 4, W.checkpoint >= sv ? '#c0302a' : '#f3e2b8');
     const py = by1 - (by1 - by0) * Math.min(1, W.p.d / end);
     ellipse(bx, py, 5, 5, '#ffd23f');
     if (bridgeNow()) text('ACELERE! ▲', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
+    drawBossBar();
   }
   function bridgeNow() { return W.ents.some(e => e.type === 'ponte' && e.cf != null && W.p.d < e.wy1 && W.p.d > e.wy); }
 
@@ -510,6 +525,35 @@
   }
 
   // ---------- transformação ----------
+  // ---------- fumaça: nuvens que se espalham, freiam, crescem, sobem e somem ----------
+  function smokeBurst(x, y, n, power) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.28, v = (60 + Math.random() * 200) * power;
+      const life = 0.9 + Math.random() * 0.9;
+      puffs.push({ x: x + Math.cos(a) * 8, y: y + Math.sin(a) * 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 20,
+        s: (8 + Math.random() * 10) * (0.6 + power * 0.4), grow: (22 + Math.random() * 26) * power, life, max: life,
+        rot: Math.random() * 6.28 });
+    }
+  }
+  function drawSmoke(dt) {
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const f = puffs[i];
+      const drag = Math.exp(-2.6 * dt);
+      f.vx *= drag; f.vy = f.vy * drag - 14 * dt;            // freia e sobe devagar
+      f.x += f.vx * dt; f.y += f.vy * dt; f.s += f.grow * dt; f.grow *= Math.exp(-0.8 * dt);
+      f.life -= dt; f.rot += dt * 0.6;
+      if (f.life <= 0) puffs.splice(i, 1);
+    }
+    const alpha = f => { const k = f.life / f.max; return Math.min(1, (1 - k) * 8) * Math.pow(k, 0.7); };
+    for (const f of puffs) { ctx.globalAlpha = alpha(f) * 0.55; ellipse(f.x + 3, f.y + 4, f.s * 1.05, f.s * 0.9, '#b8926a'); }   // sombra
+    for (const f of puffs) { ctx.globalAlpha = alpha(f); ellipse(f.x, f.y, f.s, f.s * 0.86, '#f1e4cc'); }                  // corpo
+    for (const f of puffs) {                                                                                               // luz
+      ctx.globalAlpha = alpha(f) * 0.9;
+      ellipse(f.x - f.s * 0.28 + Math.cos(f.rot) * 2, f.y - f.s * 0.3, f.s * 0.5, f.s * 0.36, '#fffdf6');
+    }
+    ctx.globalAlpha = 1;
+  }
+
   // silhueta branca de um sprite (para o brilho da transformação), feita uma vez
   function white(imgEl) {
     if (imgEl._white || !imgEl.complete || !imgEl.naturalWidth) return imgEl._white || null;
@@ -630,16 +674,9 @@
     // POF!: clarão, tremida e nuvem de fumaça
     if (once('pof', t, 3.9, dt)) {
       sfx('puf'); shake = 0.35;
-      for (let i = 0; i < 26; i++) puffs.push({ a: i / 26 * 6.28 + Math.random() * .2, r: 20, v: 90 + Math.random() * 80, s: 16 + Math.random() * 12, life: 1 });
+      smokeBurst(cxs, midY, 46, 1);
     }
-    for (let i = puffs.length - 1; i >= 0; i--) {
-      const f = puffs[i]; f.r += dt * f.v; f.v *= 0.94; f.life -= dt * 0.75;
-      if (f.life <= 0) { puffs.splice(i, 1); continue; }
-      const px = cxs + Math.cos(f.a) * f.r, py = midY + Math.sin(f.a) * f.r * 0.7, ps = f.s * (1.4 - f.life * 0.4);
-      ctx.globalAlpha = Math.min(1, f.life * 1.5);
-      ellipse(px, py, ps + 2, ps * 0.8 + 2, '#d9b27a'); ellipse(px, py - 1, ps, ps * 0.8, '#fff8e7'); ellipse(px - ps * .3, py - ps * .3, ps * .4, ps * .3, '#ffffff');
-      ctx.globalAlpha = 1;
-    }
+    drawSmoke(dt);
     if (t >= 3.9 && t < 4.5) {
       const k = (t - 3.9) / 0.6;
       ctx.globalAlpha = Math.max(0, 1 - k * 1.6); rect(0, 0, C.W, C.H, '#fffbe8'); ctx.globalAlpha = 1;
@@ -698,6 +735,104 @@
     tapAny = false;
   }
 
+  // ---------- chefona ----------
+  const BOSS_Y = C.PY - Logic.C.BOSS_AY;           // linha da Yorukage na tela
+  const sparks = [], popups = [];
+  let vicT = 0;
+  const duckBtn = document.querySelector('#controls [data-k="duck"]');
+  function drawBoss(dt) {
+    const b = W.boss;
+    if (b.tele > 0) return;                         // sumiu na fumaça
+    const x = Math.round(b.x - SW / 2), y = BOSS_Y - 70;
+    if (b.dead) {                                   // derrotada: cai girando e some
+      const k = Math.min(1, b.deadT / 0.9);
+      ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(b.x, BOSS_Y); ctx.rotate(k * 3); ctx.scale(1 - k * 0.6, 1 - k * 0.6);
+      ctx.drawImage(SPR.yoru, -SW / 2, -SH / 2, SW, SH); ctx.restore(); ctx.globalAlpha = 1;
+      return;
+    }
+    ellipse(b.x, BOSS_Y + 36, 18, 5, 'rgba(0,0,0,.35)');
+    if (b.windup) {                                 // vai atirar: brilho roxo na mão
+      const r = 10 + Math.sin(W.t * 30) * 3;
+      ellipse(b.x + 26, y + 58, r, r, 'rgba(170,90,230,.45)');
+      sparkle(b.x + 26, y + 58, 8, '#e8d4ff');
+    }
+    ctx.drawImage(SPR.yoru, x, y, SW, SH);
+    if (b.hurtT > 0 && Math.floor(b.hurtT * 14) % 2) { const wh = white(SPR.yoru); if (wh) ctx.drawImage(wh, x, y, SW, SH); }
+    if (b.block > 0) {                              // defende com a kunai na frente
+      ctx.save(); ctx.translate(b.x, y + 62); ctx.rotate(Math.PI / 2); drawKunai(0, 0, 0); ctx.restore();
+      sparkle(b.x, y + 64, 12, '#fff8c0');
+    }
+  }
+  function drawShots() {
+    for (const s of W.shots) {
+      const y = C.PY - s.ay - 30;
+      if (s.own === 'j') drawStar(s.x, y, W.t * 22);
+      else {
+        ellipse(s.x, y, 10, 10, 'rgba(150,80,220,.35)');
+        drawStar(s.x, y, -W.t * 18, '#3a1a5a');
+      }
+    }
+  }
+  function drawSparks(dt) {
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const f = sparks[i]; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 500 * dt; f.life -= dt;
+      if (f.life <= 0) { sparks.splice(i, 1); continue; }
+      rect(f.x, f.y, 3, 3, '#fff3b0');
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const f = popups[i]; f.t -= dt; f.y -= 30 * dt;
+      if (f.t <= 0) { popups.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.min(1, f.t * 2); bigText(f.text, f.x, f.y, 10, '#fff8e7', '#5a2008'); ctx.globalAlpha = 1;
+    }
+  }
+  function moon(x, y, full) {
+    ellipse(x, y, 7, 7, full ? '#fff0aa' : 'rgba(255,255,255,.18)');
+    if (full) ellipse(x + 3, y - 2, 5.5, 5.5, '#3a1a5a');
+  }
+  function drawBossBar() {
+    const b = W.boss; if (!b) return;
+    rect(0, 30, C.W, 26, 'rgba(30,20,60,.65)');
+    text('YORUKAGE', 70, 39, 8, '#e8d4ff');
+    for (let i = 0; i < Logic.C.BOSS_HP; i++) moon(150 + i * 26, 43, i < b.hp);
+  }
+  // medalha por modo, guardada no navegador
+  const MEDAL = { facil: ['BRONZE', '#cd7f32'], normal: ['PRATA', '#d8d8e0'], impossivel: ['OURO', '#ffd23f'] };
+  function saveMedal() {
+    try { const m = JSON.parse(localStorage.getItem('jn-medalhas') || '{}'); m[modeId] = true; localStorage.setItem('jn-medalhas', JSON.stringify(m)); } catch (_) { /* ok */ }
+  }
+  function drawVictory(dt) {
+    vicT += dt;
+    if (vicT < 1.2) return;
+    const k = ease((vicT - 1.2) / 0.5);
+    ctx.globalAlpha = k;
+    const g = ctx.createLinearGradient(0, 0, 0, C.H);
+    g.addColorStop(0, 'rgba(255,122,26,.92)'); g.addColorStop(1, 'rgba(120,40,0,.95)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, C.W, C.H);
+    ctx.save(); ctx.translate(C.W / 2, 300); ctx.rotate(vicT * 0.4);
+    ctx.fillStyle = 'rgba(255,240,170,.18)';
+    for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-18, -420); ctx.lineTo(18, -420); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    const sc = 2.2 - 1.2 * ease((vicT - 1.2) / 0.3);
+    ctx.save(); ctx.translate(C.W / 2, 80); ctx.scale(sc, sc); bigText('VITORIA!', 0, 0, 22, '#fff8e7', '#8a3300'); ctx.restore();
+    text('FASE 1 COMPLETA!', C.W / 2, 112, 10, '#fff3b0');
+    ctx.drawImage(SPR.ninja, C.W / 2 - SW - 50, 160 - Math.abs(Math.sin(vicT * 4)) * 6, SW * 2, SH * 2);
+    // medalha
+    const [nome, cor] = MEDAL[modeId], mx = C.W / 2 + 80, my = 250;
+    rect(mx - 8, my - 52, 6, 30, '#c0302a'); rect(mx + 2, my - 52, 6, 30, '#1a4a9a');
+    ellipse(mx, my, 30, 30, '#5a2008'); ellipse(mx, my, 27, 27, cor); ellipse(mx - 8, my - 9, 9, 6, 'rgba(255,255,255,.5)');
+    sparkle(mx, my + 2, 14, '#fffbe8');
+    text(nome, mx, my + 38, 8, '#fff8e7');
+    for (let i = 0; i < 7; i++) { const a = hash(i * 7) * 6.28, r = 90 + hash(i) * 70, kk = (vicT * 1.5 + hash(i * 3)) % 1; sparkle(C.W / 2 + Math.cos(a) * r, 260 + Math.sin(a) * r * 0.7, 8 * Math.sin(kk * Math.PI), '#fffbe8'); }
+    text('A YORUKAGE FOI VENCIDA!', C.W / 2, 392, 8, '#fff8e7');
+    text('FASE 2 EM BREVE', C.W / 2, 410, 7, '#ffd23f');
+    ctx.globalAlpha = 1;
+    if (vicT > 1.8) {
+      button('JOGAR DE NOVO', 440, () => startPhase(0), true);
+      button('MENU', 500, toTitle);
+    }
+    tapAny = false;
+  }
+
   // ---------- laço ----------
   let last = performance.now();
   function frame(now) {
@@ -711,7 +846,7 @@
     else {
       if (state === 'play') {
         const input = { dir: (keys.right ? 1 : 0) - (keys.left ? 1 : 0), spd: (keys.up ? 1 : 0) - (keys.down ? 1 : 0),
-          jumpPressed: jumpBuffer > 0, duck: keys.duck };
+          jumpPressed: jumpBuffer > 0, duck: !W.boss && keys.duck, shoot: !!W.boss && keys.duck };
         const { out } = Logic.stepWorld(W, input, dt);
         if (out.some(o => o.kind === 'jump')) jumpBuffer = 0;
         for (const o of out) {
@@ -725,6 +860,13 @@
             sfx('hit'); shake = 0.25;
             if (o.result === 'dead') { sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false; break; }
           } else if (o.kind === 'end') { musicStop(); sfx('win'); state = 'end'; endT = 0; tapAny = false; }
+          else if (o.kind === 'boss-start') { banner = { text: 'YORUKAGE APARECEU!', t: 2.2 }; musicTrack('boss'); }
+          else if (o.kind === 'throw') sfx('throw');
+          else if (o.kind === 'boss-throw') sfx('bossthrow');
+          else if (o.kind === 'boss-tele') { sfx('puf'); smokeBurst(o.from, BOSS_Y, 14, 0.5); smokeBurst(o.to, BOSS_Y, 14, 0.5); }
+          else if (o.kind === 'boss-block') { sfx('tink'); for (let i = 0; i < 8; i++) sparks.push({ x: o.x, y: BOSS_Y + 20, vx: (Math.random() - .5) * 240, vy: -Math.random() * 200, life: 0.4 }); popups.push({ text: 'TINK!', x: o.x, y: BOSS_Y - 40, t: 0.8 }); }
+          else if (o.kind === 'boss-hit') { sfx('bosshit'); shake = 0.15; popups.push({ text: 'AI!', x: W.boss.x + 30, y: BOSS_Y - 50, t: 0.8 }); }
+          else if (o.kind === 'boss-win') { musicStop(); sfx('win'); shake = 0.4; smokeBurst(W.boss.x, BOSS_Y, 40, 0.9); state = 'victory'; vicT = 0; tapAny = false; saveMedal(); }
         }
         tapAny = false;
       }
@@ -733,8 +875,12 @@
       drawDepth();
       drawBranches();
       drawEntities(0);
+      if (W.boss) drawBoss(dt);
       drawJulia();
       drawEntities(1);
+      if (W.boss) drawShots();
+      drawSmoke(state === 'play' || state === 'victory' ? dt : 0);
+      drawSparks(state === 'play' ? dt : 0);
       drawTrunks();
       drawFallingLeaves(state === 'play' ? dt : 0);
       if (flash > 0) { flash -= dt; ctx.globalAlpha = Math.max(0, flash * 2); rect(0, 0, C.W, C.H, '#fff3b0'); ctx.globalAlpha = 1; }
@@ -747,6 +893,8 @@
       }
       if (state === 'dead') drawDead(dt);
       if (state === 'end') drawEnd(dt);
+      if (state === 'victory') drawVictory(dt);
+      duckBtn.textContent = W && W.boss ? 'ATIRA' : 'ABAIXA';
     }
     ctx.restore();
     requestAnimationFrame(frame);

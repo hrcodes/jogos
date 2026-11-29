@@ -9,32 +9,44 @@ const A_STEPS = 15, B_STEPS = 45;
 const OPTS = [];
 for (const dir of [-1, 0, 1]) for (const spd of [-1, 0, 1]) for (const a of ['none', 'jump', 'duck']) OPTS.push({ dir, spd, a });
 const OPTS_B = OPTS.filter(o => o.a !== 'jump' || o.dir === 0);
+// na luta com a Yorukage: só lados e atirar (a tela para)
+const BOSS_A = [], BOSS_B = [];
+for (const dir of [-1, 0, 1]) for (const a of ['none', 'shoot']) BOSS_A.push({ dir, spd: 0, a });
+for (const dir of [-1, 0, 1]) BOSS_B.push({ dir, spd: 0, a: 'shoot' });
 
-const inputOf = (o, k) => ({ dir: o.dir, spd: o.spd, jumpPressed: o.a === 'jump' && k === 0, duck: o.a === 'duck' });
+const inputOf = (o, k) => ({ dir: o.dir, spd: o.spd, jumpPressed: o.a === 'jump' && k === 0, duck: o.a === 'duck', shoot: o.a === 'shoot' });
 
 function clone(W) {
   const lo = W.p.d - 250, hi = W.p.d + 900;
   return Object.assign({}, W, {
     p: Object.assign({}, W.p, { inv: 0 }),
     ents: W.ents.filter(e => e.alive && (e.type === 'ponte' ? e.wy1 > lo : e.wy > lo && e.wy < hi)).map(e => Object.assign({}, e)),
+    boss: W.boss && Object.assign({}, W.boss), shots: W.shots.map(s => Object.assign({}, s)),
   });
 }
 
 function simulate(W, a, b) {
   const S = clone(W);
+  let bossHits = 0;
   for (let k = 0; k < A_STEPS + B_STEPS; k++) {
     const { out } = L.stepWorld(S, k < A_STEPS ? inputOf(a, k) : inputOf(b, k - A_STEPS), DT);
-    if (out.some(o => o.kind === 'damage')) return { hit: k, S };
+    for (const o of out) if (o.kind === 'boss-hit') bossHits++;
+    if (out.some(o => o.kind === 'damage')) return { hit: k, S, bossHits };
   }
-  return { hit: Infinity, S };
+  return { hit: Infinity, S, bossHits };
 }
 
 function choose(W) {
   let best = null;
-  for (const a of OPTS) for (const b of OPTS_B) {
+  const boss = !!W.boss;
+  for (const a of boss ? BOSS_A : OPTS) for (const b of boss ? BOSS_B : OPTS_B) {
     const r = simulate(W, a, b);
     const cost = (a.a !== 'none' ? 1 : 0) + Math.abs(a.dir) * 0.3 + Math.abs(a.spd) * 0.5;
-    const score = (r.hit === Infinity ? 1e6 : r.hit * 100) + (r.S.p.d - W.p.d) * 0.02 - Math.abs(r.S.p.x - 180) * 0.01 - cost;
+    // na luta: ficar embaixo dela ajuda a mirar, mas longe das beiradas (encurralada não tem para onde fugir)
+    const edge = Math.max(0, 90 - r.S.p.x) + Math.max(0, r.S.p.x - (L.C.W - 90));
+    const aimBonus = boss && W.boss && !W.boss.dead ? -Math.abs(r.S.p.x - r.S.boss.x) * 0.05 - edge * 0.5 : 0;
+    const score = (r.hit === Infinity ? 1e6 : r.hit * 100) + r.bossHits * 5e3 + aimBonus +
+      (r.S.p.d - W.p.d) * 0.02 - (boss ? 0 : Math.abs(r.S.p.x - 180) * 0.01) - cost;
     if (!best || score > best.score) best = { a, score, safe: r.hit === Infinity };
   }
   return best;
@@ -46,7 +58,7 @@ function playPhase(ph, opts) {
   const W = L.newWorld(ph, mode, opts.from || 0);
   let hits = 0, dead = false, t = 0;
   const hitAt = [];
-  while (!W.done && t < (opts.maxT || 150)) {
+  while (!W.done && t < (opts.maxT || 260)) {
     const plan = choose(W);
     for (let k = 0; k < A_STEPS; k++) {
       const { out } = L.stepWorld(W, inputOf(plan.a, k), DT);
@@ -56,7 +68,7 @@ function playPhase(ph, opts) {
     }
     if (dead) break;
   }
-  return { dead, hits, hitAt, d: W.p.d, t, done: W.done, lives: W.p.lives };
+  return { dead, hits, hitAt, d: W.p.d, t, done: W.done, lives: W.p.lives, bossHp: W.boss ? W.boss.hp : null };
 }
 
 module.exports = { playPhase };
@@ -67,6 +79,6 @@ if (require.main === module) {
   for (const mode of modes) for (const ph of PHASES) {
     const t0 = Date.now();
     const r = playPhase(ph, { mode });
-    console.log(`${mode} fase ${ph.id}: done=${r.done} dead=${r.dead} hits=${r.hits} [${r.hitAt.join(' ')}] d=${Math.round(r.d)}/${ph.end} t=${r.t.toFixed(1)}s (${Date.now() - t0}ms)`);
+    console.log(`${mode} fase ${ph.id}: done=${r.done} dead=${r.dead} hits=${r.hits} [${r.hitAt.join(' ')}] d=${Math.round(r.d)}/${ph.end} chefona=${r.bossHp} t=${r.t.toFixed(1)}s (${Date.now() - t0}ms)`);
   }
 }

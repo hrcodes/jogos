@@ -1,6 +1,6 @@
 # Julia-Naruta
 
-Status: entrega 1 — transformação e fase 1 até o pergaminho (falta a Yorukage).
+Status: fase 1 completa (floresta + chefona Yorukage). Fase 2 em definição.
 
 Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 
@@ -28,6 +28,8 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 - Fase 1 corrigida (2026-11-29): é nos galhos das árvores, pulando os vãos (não no chão).
   Música do Naruto não pode (direito autoral): trilha 8-bit original com clima ninja.
   Impossível tem que ser bem difícil.
+- 2026-11-29: terminar a fase e ir para a chefona; explosão da transformação tem que
+  parecer fumaça.
 - Plano da fase 1 aprovado: lamen dá +1 vida até 5; ponte que desaba (acelerar) e
   chuva de kunais em ritmo (frear); modos Fácil, Normal e Impossível desde já.
 - Tocar na Julia na tela inicial abre o easter egg com a foto dela.
@@ -39,8 +41,8 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   eles (alguns galhos ficam mais à esquerda ou à direita: ajeite-se no ar). Lá embaixo,
   o chão da floresta na névoa. Cair no vão (ou da ponte) tira 1 vida e volta para o
   pergaminho, ou para o início se ainda não pegou o pergaminho (decisão do Helder).
-- Controles: setas/WASD (◀ ▶ lados, ▲ acelera, ▼ freia), espaço pula, Shift ou C abaixa,
-  P pausa, M som. No celular: cruz de setas à esquerda, PULA e ABAIXA à direita.
+- Controles: setas/WASD (◀ ▶ lados, ▲ acelera, ▼ freia), espaço pula, Shift/C/X abaixa
+  (na luta: atira), P pausa, M som, Esc na queda/pausa volta ao menu. No celular: cruz de setas à esquerda, PULA e ABAIXA à direita.
 - Obstáculos:
   - **Tronco:** caído no caminho; pule (ou passe pelo vão).
   - **Kunai:** cai de cima em linha reta (um "!" vermelho avisa); desvie para o lado.
@@ -50,7 +52,17 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
     Se cair, perde vida e volta para o início (o pergaminho fica depois da ponte).
   - **Chuva de kunais:** fileiras que batem no chão em ritmo; a sombra vermelha avisa.
     Freie e passe na hora certa.
-- Lamen: +1 vida (máx. 5). Pergaminho: save ("Progresso selado!").
+- Lamen: +1 vida (máx. 5). Pergaminho: save ("Progresso selado!"). Dois pergaminhos:
+  no meio da fase e logo antes da chefona.
+- Segunda metade: galhos em zigue-zague, combos (tronco + shuriken, pássaros + chuva de
+  kunais, shurikens alta/baixa/alta), segunda ponte (mais curta).
+- **Chefona Yorukage:** a tela para numa arena no alto da árvore. Ela anda de um lado
+  para o outro e atira shurikens roxas (ergue a mão brilhando antes); às vezes some na
+  fumaça e reaparece em outro lugar, às vezes defende com a kunai ("TINK!"). Depois de
+  levar um acerto fica piscando ~1,3 s (não conta) e pode fugir para o outro lado.
+  A Julia atira para cima com **ATIRA** (o ABAIXA vira ATIRA; X/Shift no teclado),
+  2 shurikens na tela por vez. **6 acertos** vencem → VITÓRIA! com medalha do modo
+  (bronze/prata/ouro, guardada no navegador). Música própria da luta.
 - Trilha 8-bit original (escala japonesa de 5 notas), gerada no código; acelera na ponte.
   🔊 ou M liga/desliga o som.
 - 3 vidas. Golpe: ela cai no chão por 0,8 s e fica piscando. Sem vidas: "A Julia caiu!"
@@ -61,11 +73,11 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 
 Modos (`Logic.MODES`), escolhidos na tela inicial e salvos no navegador:
 
-| Modo | Velocidade | Inimigos | Pisca após golpe | Lamen | Extra |
-|---|---|---|---|---|---|
-| Fácil | 1,00× | 1,00× | 1,1 s | sim | — |
-| Normal | 1,12× | 1,18× | 0,9 s | sim | — |
-| Impossível | 1,40× | 1,65× | 0,5 s | não | +23 obstáculos, galhos 44 px mais estreitos, chuva de kunais mais apertada |
+| Modo | Velocidade | Inimigos | Pisca após golpe | Lamen | Extra | Yorukage (desvia / defende / ataque) | Medalha |
+|---|---|---|---|---|---|---|---|
+| Fácil | 1,00× | 1,00× | 1,1 s | sim | — | 35% / 25% / mirada, alterna com leque a partir de 4 de vida, a cada 1,7 s | bronze |
+| Normal | 1,12× | 1,18× | 0,9 s | sim | — | 40% / 30% / leque a partir de 4, leque + mirada com 2, a cada 1,4 s | prata |
+| Impossível | 1,40× | 1,65× | 0,5 s | não | +31 obstáculos, galhos 44 px mais estreitos, chuva mais apertada | 45% / 35% / sempre leque, + mirada a partir de 4, a cada 1,15 s | ouro |
 
 O Impossível é "bem difícil, mas não impossível": o robô dos testes zera sem dano.
 

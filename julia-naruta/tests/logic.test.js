@@ -318,3 +318,87 @@ test('fase 1: depois de cair da ponte, voltando do save antes dela dá para atra
   assert.strictEqual(falls, 1, 'caiu de novo depois de voltar');
   assert.ok(W.p.d > ponte.wy1);
 });
+
+// --- chefona Yorukage ---
+const arena = () => {
+  const ents = [{ type: 'arena', wy: 50 }];
+  return L.newWorld({ id: 0, entities: ents, branches: null, end: 50 }, F);
+};
+const toArena = W => { for (let t = 0; t < 1 && !W.boss; t += DT) L.stepWorld(W, idle, DT); return W; };
+
+test('arena: a Yorukage aparece e a tela para', () => {
+  const W = toArena(arena());
+  assert.ok(W.boss);
+  const d = W.p.d; run(W, 2, Object.assign({}, idle, { spd: 1 }));
+  assert.strictEqual(W.p.d, d);
+  assert.strictEqual(W.boss.hp, 6);
+});
+
+test('arena: ABAIXA vira atirar; shuriken da Julia sobe e acerta a Yorukage', () => {
+  const W = toArena(arena());
+  W.mode = Object.assign({}, F, { dodge: 0, block: 0 });          // sem desviar/defender, para medir o acerto
+  W.boss.vx = 0; W.boss.x = W.p.x; W.boss.cd = 99;
+  const out = run(W, 2, Object.assign({}, idle, { shoot: true }));
+  assert.ok(out.some(o => o.kind === 'throw'));
+  assert.ok(out.some(o => o.kind === 'boss-hit'));
+  assert.ok(W.boss.hp < 6);
+});
+
+test('Yorukage: depois de um acerto fica piscando e o próximo não conta', () => {
+  const W = toArena(arena());
+  W.mode = Object.assign({}, F, { dodge: 0, block: 0 });
+  W.boss.vx = 0; W.boss.x = W.p.x; W.boss.cd = 99; W.boss.t = -99;
+  const out = run(W, 1.6, Object.assign({}, idle, { shoot: true }));
+  assert.strictEqual(out.filter(o => o.kind === 'boss-hit').length, 1);
+});
+
+test('Yorukage: 6 acertos vencem a luta (fim da fase)', () => {
+  const W = toArena(arena());
+  W.mode = Object.assign({}, F, { dodge: 0, block: 0 });
+  W.boss.cd = 999;
+  const out = run(W, 20, V => { if (V.boss && !V.boss.dead) { V.boss.vx = 0; V.boss.x = V.p.x; V.boss.tele = 0; } return Object.assign({}, idle, { shoot: true }); });
+  assert.strictEqual(out.filter(o => o.kind === 'boss-hit').length, 6);
+  assert.ok(out.some(o => o.kind === 'boss-win'));
+  assert.ok(W.done);
+});
+
+test('Yorukage desvia na fumaça e defende com a kunai', () => {
+  const W = toArena(arena());
+  W.mode = Object.assign({}, F, { dodge: 0.5, block: 0.5 });
+  W.boss.cd = 999;
+  const out = run(W, 15, V => { if (V.boss.tele === 0) V.boss.x = V.p.x; return Object.assign({}, idle, { shoot: true }); });
+  assert.ok(out.some(o => o.kind === 'boss-tele'), 'sumiu na fumaça');
+  assert.ok(out.some(o => o.kind === 'boss-block'), 'defendeu');
+});
+
+test('shuriken da Yorukage acerta a Julia parada; desviando para o lado escapa', () => {
+  const mk = () => { const W = toArena(arena()); W.boss.vx = 0; W.boss.x = W.p.x; W.boss.t = 99; W.boss.cd = 0.01; return W; };
+  assert.ok(damages(run(mk(), 1.5)).length >= 1);
+  const V = mk(); let thrown = false;
+  const out = run(V, 1.5, S => { if (S.shots.length) thrown = true; return Object.assign({}, idle, { dir: thrown ? 1 : 0 }); });
+  assert.strictEqual(damages(out).length, 0);
+});
+
+test('ataques ficam mais fortes por modo: Impossível sempre em leque', () => {
+  const W = toArena(arena()); W.mode = L.MODES.impossivel; W.boss.t = 99; W.boss.cd = 0.01;
+  run(W, 0.1);
+  assert.strictEqual(W.shots.filter(s => s.own === 'y').length, 3);
+  const V = toArena(arena()); V.boss.t = 99; V.boss.cd = 0.01;
+  run(V, 0.1);
+  assert.strictEqual(V.shots.filter(s => s.own === 'y').length, 1, 'Fácil começa com uma só');
+});
+
+test('fase 1: a arena vem depois do segundo pergaminho', () => {
+  const saves = fase1.entities.filter(e => e.type === 'pergaminho').map(e => e.wy);
+  const ar = fase1.entities.find(e => e.type === 'arena').wy;
+  assert.strictEqual(saves.length, 2);
+  assert.ok(saves[1] < ar && ar - saves[1] < 600);
+});
+
+for (const mode of Object.keys(L.MODES)) {
+  test(`robô vence a Yorukage sem dano no ${mode} (a luta é justa)`, () => {
+    const r = playPhase(fase1, { mode, from: 12990 });
+    assert.ok(r.done, `Yorukage ficou com ${r.bossHp}`);
+    assert.strictEqual(r.hits, 0, r.hitAt.join(' '));
+  });
+}

@@ -18,16 +18,21 @@
     BODY_W: 34, BODY_H: 78,               // corpo em pé com os braços (o que a kunai acerta), na tela
     COLLAPSE: 1.3,                        // ponte desaba a 1,3× a velocidade base (▲ escapa)
     KUNAI_V: 260, BIRD_V: 110, STAR_V: 250,
+    // chefona Yorukage (arena: a tela para; distâncias em "ay" = quanto à frente da Julia)
+    BOSS_AY: 300, BOSS_HP: 6, BOSS_INTRO: 1.6, BOSS_MOVE: 115, BOSS_INV: 1.3,
+    SHOT_V: 330, SHOT_CD: 0.6, SHOT_MAX: 2,          // shuriken da Julia
+    YSHOT_V: 255,                                      // shuriken da Yorukage
   };
 
   /* Modos: speed = velocidade do caminho; foe = velocidade dos inimigos; inv = tempo
    * piscando depois de um golpe; items = lamens no caminho. */
   const MODES = {
-    facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true },
-    normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true },
+    // na luta: dodge/block = chance de a Yorukage sumir na fumaça / defender; fire = s entre ataques
+    facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true, dodge: 0.35, block: 0.25, fire: 1.7, rage: 1 },
+    normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true, dodge: 0.4, block: 0.3, fire: 1.4, rage: 2 },
     // Impossível: bem mais rápido, galhos mais estreitos, chuva mais apertada e obstáculos extras
     impossivel: { id: 'impossivel', name: 'IMPOSSIVEL', speed: 1.4, foe: 1.65, inv: 0.45, lives: 3, items: false,
-      hard: true, narrow: 22, rain: 0.82 },
+      hard: true, narrow: 22, rain: 0.82, dodge: 0.45, block: 0.35, fire: 1.15, rage: 3 },
   };
 
   const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
@@ -35,7 +40,7 @@
 
   function createPlayer(d, mode) {
     return { x: C.W / 2, d: d || 0, z: 0, vz: 0, duck: false, speed: 0, lives: mode.lives,
-      inv: 0, hurt: 0, step: 0, fallT: 0, respawn: null, lastB: null };
+      inv: 0, hurt: 0, step: 0, fallT: 0, respawn: null, lastB: null, shotCd: 0 };
   }
 
   /* Monta os obstáculos a partir dos dados da fase (cópias), a partir de `from`. */
@@ -57,7 +62,7 @@
     const start = from || 0;
     const W = { level, mode, t: 0, p: createPlayer(start, mode), ents: buildLevel(level, start, mode),
       branches: level.branches ? level.branches.map(b => mode.narrow ? Object.assign({}, b, { x0: b.x0 + mode.narrow, x1: b.x1 - mode.narrow }) : b) : null,
-      checkpoint: from ? from : null, done: false };
+      checkpoint: from ? from : null, done: false, boss: null, shots: [], rng: 12345 + start };
     const b = branchAt(W, start);
     if (b) { W.p.x = Math.max(b.x0 + C.PW, Math.min(b.x1 - C.PW, W.p.x)); W.p.lastB = b; }
     if (from) W.p.inv = 1.2;
@@ -108,7 +113,106 @@
     out.push({ kind: 'fall', type });
   }
 
-  /* Um passo da simulação. input = { dir: -1|0|1, spd: -1|0|1, jumpPressed, duck } */
+  /* Sorteio com semente guardada no mundo: o robô, que copia o mundo, prevê igual ao jogo. */
+  function rng(W) { W.rng = (Math.imul(W.rng, 1664525) + 1013904223) >>> 0; return W.rng / 4294967296; }
+
+  /* ---------- chefona Yorukage ---------- */
+  function startBoss(W, e, out) {
+    W.boss = { x: C.W / 2, vx: C.BOSS_MOVE, hp: C.BOSS_HP, t: 0, cd: C.BOSS_INTRO + 0.4, guard: 0, tele: 0,
+      teleTo: 0, block: 0, hurtT: 0, dead: false, deadT: 0, pending: 0 };
+    W.arena = e.wy; W.shots = [];
+    out.push({ kind: 'boss-start' });
+  }
+
+  function yoruShot(W, b, angle, slow) {
+    const v = C.YSHOT_V * W.mode.foe * (slow ? 0.8 : 1);
+    W.shots.push({ own: 'y', x: b.x, ay: C.BOSS_AY - 30, vx: Math.sin(angle) * v, vay: -Math.cos(angle) * v });
+  }
+
+  function stepBoss(W, input, dt, out) {
+    const b = W.boss, p = W.p, m = W.mode;
+    // tiros da Julia
+    if (p.shotCd > 0) p.shotCd = Math.max(0, p.shotCd - dt);
+    if (!b.dead && input.shoot && p.hurt <= 0 && p.shotCd === 0 && W.shots.filter(s => s.own === 'j').length < C.SHOT_MAX) {
+      W.shots.push({ own: 'j', x: p.x, ay: 50, vx: 0, vay: C.SHOT_V });
+      p.shotCd = C.SHOT_CD; out.push({ kind: 'throw' });
+    }
+    if (b.dead) { b.deadT += dt; W.shots = []; return; }
+    b.t += dt;
+    if (b.hurtT > 0) b.hurtT = Math.max(0, b.hurtT - dt);
+    if (b.block > 0) b.block = Math.max(0, b.block - dt);
+    if (b.guard > 0) b.guard = Math.max(0, b.guard - dt);
+    // anda de um lado para o outro (ou reaparece depois de sumir na fumaça)
+    if (b.tele > 0) {
+      b.tele = Math.max(0, b.tele - dt);
+      if (b.tele === 0) b.x = b.teleTo;
+    } else {
+      b.x += b.vx * m.foe * dt;
+      if (b.x < 70) { b.x = 70; b.vx = Math.abs(b.vx); }
+      if (b.x > C.W - 70) { b.x = C.W - 70; b.vx = -Math.abs(b.vx); }
+      if (rng(W) < dt * 0.9) b.vx = -b.vx;
+    }
+    // ataques: mirado; com menos vida, leque de 3; no fim, leque + mirado logo depois
+    if (b.t > C.BOSS_INTRO && b.tele === 0) {
+      b.cd -= dt;
+      b.windup = b.cd < 0.45;                          // aviso para quem joga: vai atirar
+      if (b.cd <= 0) {
+        // rage 1 (Fácil): mirada; com 4 de vida ou menos, alterna mirada e leque
+        // rage 2 (Normal): leque a partir de 4; com 2 ou menos, leque + mirada logo depois
+        // rage 3 (Impossível): sempre leque; com 4 ou menos, leque + mirada
+        const aim = Math.atan2(p.x - b.x, C.BOSS_AY - 30), r = m.rage || 1;
+        b.n = (b.n || 0) + 1;
+        const fan = r === 3 || (r === 2 && b.hp <= 4) || (r === 1 && b.hp <= 4 && b.n % 2 === 0);
+        if (fan) for (const da of [-0.44, 0, 0.44]) yoruShot(W, b, aim + da, true); else yoruShot(W, b, aim);
+        if ((r === 2 && b.hp <= 2) || (r === 3 && b.hp <= 4)) b.pending = 0.45;
+        b.cd = m.fire;
+        out.push({ kind: 'boss-throw' });
+      }
+      if (b.pending > 0) { b.pending -= dt; if (b.pending <= 0) { b.pending = 0; yoruShot(W, b, Math.atan2(p.x - b.x, C.BOSS_AY - 30)); } }
+    }
+    // shuriken da Julia chegando: às vezes some na fumaça, às vezes defende
+    for (const s of W.shots) {
+      if (s.own !== 'j' || s.checked || s.dead || b.tele > 0) continue;
+      if (s.ay > C.BOSS_AY - 120 && Math.abs(s.x - b.x) < 30) {
+        s.checked = true;
+        if (b.guard > 0 || b.hurtT > 0) continue;
+        const r = rng(W);
+        if (r < m.dodge) {
+          let to = 70 + rng(W) * (C.W - 140);
+          if (Math.abs(to - b.x) < 90) to = b.x < C.W / 2 ? Math.min(C.W - 70, b.x + 130) : Math.max(70, b.x - 130);
+          out.push({ kind: 'boss-tele', from: b.x, to });
+          b.tele = 0.35; b.teleTo = to; b.guard = 0.9;
+        } else if (r < m.dodge + m.block) {
+          s.dead = true; b.block = 0.35; b.guard = 0.8;
+          out.push({ kind: 'boss-block', x: s.x });
+        }
+      }
+    }
+    // tiros andam e acertam
+    for (const s of W.shots) {
+      if (s.dead) continue;
+      s.x += s.vx * dt; s.ay += s.vay * dt;
+      if (s.own === 'j') {
+        if (b.tele === 0 && Math.abs(s.x - b.x) < 20 && Math.abs(s.ay - C.BOSS_AY) < 30) {
+          s.dead = true;
+          if (b.hurtT > 0) { out.push({ kind: 'boss-block', x: s.x }); continue; }   // piscando: não conta
+          b.hp -= 1; b.hurtT = C.BOSS_INV;
+          out.push({ kind: 'boss-hit', hp: b.hp });
+          if (b.hp <= 0) { b.dead = true; W.done = true; out.push({ kind: 'boss-win' }); return; }
+          if (rng(W) < 0.5) {             // foge para o outro lado na fumaça
+            const to = b.x < C.W / 2 ? C.W - 70 - rng(W) * 60 : 70 + rng(W) * 60;
+            out.push({ kind: 'boss-tele', from: b.x, to }); b.tele = 0.35; b.teleTo = to;
+          }
+        }
+      } else if (overlap(p.x, 22, 28, 52, s.x, s.ay, 12, 12) && p.inv <= 0) {   // corpo, do pé à cabeça
+        s.dead = true; hurt(W, 'yorukage', out);
+      }
+      if (s.ay > C.BOSS_AY + 120 || s.ay < -120 || s.x < -30 || s.x > C.W + 30) s.dead = true;
+    }
+    W.shots = W.shots.filter(s => !s.dead);
+  }
+
+  /* Um passo da simulação. input = { dir: -1|0|1, spd: -1|0|1, jumpPressed, duck, shoot } */
   function stepWorld(W, input, dt) {
     const p = W.p, m = W.mode, out = [];
     W.t += dt;
@@ -130,8 +234,9 @@
     // velocidade: ▲ acelera, ▼ freia; caída no chão não anda
     const mul = !ctrl ? 0 : input.spd > 0 ? C.FAST : input.spd < 0 ? C.SLOW : 1;
     p.speed = C.SPEED * m.speed * mul;
+    if (W.boss) p.speed = 0;                 // arena: a tela para
     p.d += p.speed * dt;
-    p.step += p.speed * dt;
+    p.step += p.speed * dt + (W.boss && input.dir ? C.MOVE * dt : 0);
 
     // pulo e abaixar
     if (ctrl && input.jumpPressed && p.z === 0 && !p.duck) { p.vz = C.JUMP_V; out.push({ kind: 'jump' }); }
@@ -139,7 +244,7 @@
       p.z += p.vz * dt; p.vz -= C.GRAV * dt;
       if (p.z <= 0) { p.z = 0; p.vz = 0; out.push({ kind: 'land' }); }
     }
-    p.duck = ctrl && !!input.duck && p.z === 0;
+    p.duck = ctrl && !!input.duck && p.z === 0 && !W.boss;
 
     // lateral: no ar dá para se ajeitar; no chão fica dentro do galho/ponte
     if (ctrl) p.x += (input.dir || 0) * C.MOVE * (p.duck ? 0.5 : 1) * dt;
@@ -230,8 +335,12 @@
         case 'fim':
           if (p.d >= e.wy && !W.done) { W.done = true; out.push({ kind: 'end' }); }
           break;
+        case 'arena':
+          if (p.d >= e.wy && !W.boss) { p.d = e.wy; e.alive = false; startBoss(W, e, out); }
+          break;
       }
     }
+    if (W.boss) stepBoss(W, input, dt, out);
     return { out };
   }
 
@@ -240,7 +349,7 @@
     return newWorld(W.level, W.mode, W.checkpoint);
   }
 
-  const api = { C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged, branchAt };
+  const api = { C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged, branchAt, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(typeof window !== 'undefined' ? window : this);

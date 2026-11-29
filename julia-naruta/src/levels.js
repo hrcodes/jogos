@@ -25,7 +25,18 @@
     // 5150..5750: ponte de cordas entre duas árvores
     { wy0: 5750, wy1: 6000, x0: 80, x1: 280 },
     { wy0: 6060, wy1: 6900, x0: 60, x1: 300 },
-    { wy0: 6960, wy1: 7400, x0: 70, x1: 290 },
+    { wy0: 6960, wy1: 7600, x0: 70, x1: 290 },
+    // segunda metade
+    { wy0: 7660, wy1: 8300, x0: 60, x1: 300 },
+    { wy0: 8360, wy1: 8900, x0: 40, x1: 200 },     // esquerda
+    { wy0: 8960, wy1: 9500, x0: 160, x1: 320 },    // direita
+    { wy0: 9560, wy1: 9780, x0: 100, x1: 260 },    // galho curto: dois vãos seguidos
+    { wy0: 9840, wy1: 10400, x0: 60, x1: 300 },
+    // 10400..10800: segunda ponte
+    { wy0: 10800, wy1: 11500, x0: 70, x1: 290 },
+    { wy0: 11560, wy1: 12200, x0: 60, x1: 300 },
+    { wy0: 12260, wy1: 12800, x0: 80, x1: 280 },
+    { wy0: 12860, wy1: 13800, x0: 20, x1: 340 },    // arena no alto da árvore
   ];
 
   // 1) aquecimento: vãos, troncos e o primeiro lamen
@@ -75,12 +86,40 @@
   star(6750, 'R', 'high'); hard();
   kunai(7150, 140); hard(); kunai(7180, 230); hard();
 
-  // 6) pergaminho (save) e fim da entrega 1
+  // 6) pergaminho (save) no meio da fase
   E.push({ type: 'pergaminho', wy: 7050, x: 180 });
-  E.push({ type: 'fim', wy: 7250 });
+
+  // ---- segunda metade: tudo junto ----
+  // 7) combos: tronco + shuriken, kunais em par
+  tronco(7800, 180, 240); star(7800, 'L', 'high');
+  kunai(8000, 110); kunai(8000, 250);
+  star(8150, 'R', 'low'); kunai(8250, 180);
+  // 8) galhos em zigue-zague com shurikens
+  star(8550, 'L', 'high'); tronco(8750, 120, 160);
+  kunai(9100, 220); star(9300, 'R', 'low');
+  lamen(9620, 180);
+  // 9) pássaros e chuva de kunais juntos
+  birds(9950, 180, 140);
+  chuva(10100); birds(10250, 120); chuva(10330);
+  // 10) segunda ponte (mais curta)
+  E.push({ type: 'ponte', wy: 10400, wy1: 10800, x0: 140, x1: 220 });
+  // 11) shurikens em sequência: alta, baixa, alta
+  star(11000, 'L', 'high'); star(11150, 'R', 'low'); star(11300, 'L', 'high');
+  kunai(11450, 130);
+  // 12) chuva + troncos + kunais
+  chuva(11700); tronco(11850, 180, 240); chuva(12000); kunai(12120, 250);
+  // 13) último lamen e o pergaminho antes da chefona
+  lamen(12400, 180);
+  E.push({ type: 'pergaminho', wy: 12600, x: 180 });
+  // extras do Impossível na segunda metade
+  kunai(7900, 180); hard(); birds(8450, 120); hard(); star(9050, 'L', 'high'); hard();
+  kunai(9850, 120); hard(); kunai(9850, 240); hard(); star(10950, 'R', 'low'); hard();
+  birds(11600, 180); hard(); star(12300, 'L', 'high'); hard();
+  // 14) chefona: Yorukage
+  E.push({ type: 'arena', wy: 13000 });
 
   E.sort((a, b) => a.wy - b.wy);
-  const PHASES = [{ id: 1, name: 'FLORESTA', entities: E, branches, end: 7250 }];
+  const PHASES = [{ id: 1, name: 'FLORESTA', entities: E, branches, end: 13000 }];
 
   const api = { PHASES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
