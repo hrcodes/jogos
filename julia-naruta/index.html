@@ -81,6 +81,10 @@
     width: 40px; height: 40px; border-radius: 10px; border: 2px solid rgba(255,255,255,.7);
     background: rgba(60,20,0,.35); color: #fff; font: 14px system-ui, sans-serif; }
   body.jogando #pausa { display: block; }
+  #som { display: none; position: fixed; top: max(8px, env(safe-area-inset-top)); right: 56px; z-index: 3;
+    width: 40px; height: 40px; border-radius: 10px; border: 2px solid rgba(255,255,255,.7);
+    background: rgba(60,20,0,.35); color: #fff; font: 16px system-ui, sans-serif; }
+  body.jogando #som { display: block; }
   @media (prefers-reduced-motion: reduce) {
     #julia, .sombra, #julia .egg { animation: none; } .petala { display: none; }
   }
@@ -106,6 +110,7 @@
 
 <canvas id="game" width="360" height="640"></canvas>
 <button id="pausa" aria-label="Pausar">❚❚</button>
+<button id="som" aria-label="Som">🔊</button>
 <div id="controls">
   <div class="pad esq">
     <button data-k="up" aria-label="Acelerar">▲</button>

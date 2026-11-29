@@ -77,6 +77,56 @@
     for (const [f, d, type, f2] of SFX[name]) { tone(a, f, d, type, f2, t); t += d * 0.9; }
   }
 
+  // ---------- trilha 8-bit original (escala japonesa de 5 notas: Ré, Mi♭, Sol, Lá, Si♭) ----------
+  // melodia própria, feita para o jogo; colcheias a 150 bpm (0,2 s), 64 passos = 8 compassos
+  const MEL = [
+    74, 0, 74, 75, 79, 0, 81, 79, 75, 0, 74, 0, 70, 0, 74, 0,
+    74, 0, 74, 75, 79, 0, 81, 82, 81, 0, 79, 75, 79, 0, 0, 0,
+    82, 0, 81, 79, 81, 0, 79, 75, 74, 0, 75, 79, 81, 0, 0, 0,
+    86, 0, 82, 81, 79, 0, 75, 74, 75, 0, 79, 75, 74, 0, 0, 0,
+  ];
+  const BASS = [38, 38, 46, 45, 38, 38, 46, 45, 43, 45, 38, 38, 43, 45, 38, 38];   // um por meio compasso
+  const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+  const music = { on: false, step: 0, next: 0, timer: null, fast: false };
+  function hit(a, t, kind) {
+    const len = kind === 'kick' ? 0.12 : kind === 'snare' ? 0.1 : 0.03;
+    if (kind === 'kick') { tone(a, 150, len, 'sine', 45, t); return; }
+    const buf = a.createBuffer(1, Math.floor(a.sampleRate * len), a.sampleRate), ch = buf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    f.type = kind === 'snare' ? 'bandpass' : 'highpass'; f.frequency.value = kind === 'snare' ? 1800 : 7000;
+    g.gain.value = kind === 'snare' ? 0.12 : 0.05;
+    src.buffer = buf; src.connect(f).connect(g).connect(a.destination); src.start(t);
+  }
+  function note(a, f, t, d, type, vol) {
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(vol, t); g.gain.setValueAtTime(vol, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0005, t + d);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + 0.02);
+  }
+  function schedule() {
+    const a = actx; if (!a || !music.on) return;
+    const dur = music.fast ? 0.165 : 0.2;
+    while (music.next < a.currentTime + 0.2) {
+      const i = music.step % 64, t = music.next;
+      if (!muted) {
+        if (MEL[i]) note(a, midi(MEL[i]), t, dur * 0.9, 'square', 0.03);
+        if (i % 4 === 0) note(a, midi(BASS[(i / 4) | 0]), t, dur * 1.8, 'triangle', 0.09);
+        const b = i % 8;
+        if (b === 0 || b === 4) hit(a, t, 'kick');
+        if (b === 2 || b === 6) hit(a, t, 'snare');
+        if (b % 2 === 1) hit(a, t, 'hat');
+      }
+      music.step++; music.next += dur;
+    }
+  }
+  function musicStart() {
+    const a = audio(); if (!a || music.on) return;
+    music.on = true; music.next = a.currentTime + 0.05;
+    music.timer = setInterval(schedule, 50); schedule();
+  }
+  function musicStop() { music.on = false; clearInterval(music.timer); music.timer = null; }
+
   // ---------- modo ----------
   let modeId = 'facil';
   try { const m = localStorage.getItem('jn-modo'); if (Logic.MODES[m]) modeId = m; } catch (_) { /* ok */ }
@@ -99,7 +149,7 @@
     if (e.code === 'Space') { if (!e.repeat) { jumpBuffer = 0.12; tapAny = true; } e.preventDefault(); }
     if (e.code === 'Enter') tapAny = true;
     if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
-    if (e.code === 'KeyM') { muted = !muted; try { localStorage.setItem('jn-mudo', muted ? '1' : '0'); } catch (_) { /* ok */ } }
+    if (e.code === 'KeyM') toggleMute();
   });
   addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
   function releaseAll() {
@@ -122,6 +172,14 @@
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
   });
   canvas.addEventListener('pointerdown', () => { tapAny = true; audio(); });
+  function toggleMute() {
+    muted = !muted;
+    try { localStorage.setItem('jn-mudo', muted ? '1' : '0'); } catch (_) { /* ok */ }
+    somBtn.textContent = muted ? '🔇' : '🔊';
+  }
+  const somBtn = document.getElementById('som');
+  somBtn.textContent = muted ? '🔇' : '🔊';
+  somBtn.addEventListener('pointerdown', e => { e.preventDefault(); toggleMute(); });
   document.getElementById('pausa').addEventListener('pointerdown', e => { e.preventDefault(); togglePause(); });
 
   // ---------- estado ----------
@@ -141,50 +199,101 @@
   function startPhase(from) {
     W = Logic.newWorld(PHASES[0], Logic.MODES[modeId], from);
     state = 'play'; jumpBuffer = 0; tapAny = false;
+    music.step = 0; musicStop(); musicStart();
     banner = { text: from ? 'DO PERGAMINHO!' : 'FASE 1: FLORESTA', t: 2 };
   }
   function togglePause() {
-    if (state === 'play') state = 'pause';
-    else if (state === 'pause') state = 'play';
+    if (state === 'play') { state = 'pause'; musicStop(); }
+    else if (state === 'pause') { state = 'play'; musicStart(); }
   }
   function toTitle() {
     document.body.classList.remove('jogando');
-    state = 'title'; W = null;
+    state = 'title'; W = null; musicStop();
   }
 
   // ---------- desenho do cenário ----------
   const SY = wy => C.PY - (wy - W.p.d);
   const TREE_COLS = ['#ff8a1f', '#ffc93c', '#e8641c', '#ffb02e', '#c8502a'];
 
-  function drawGround() {
-    rect(0, 0, C.W, C.H, '#9a7b3c');                      // chão da floresta
-    // caminho de terra
-    rect(C.PATH_L, 0, C.PATH_R - C.PATH_L, C.H, '#d9a35b');
-    rect(C.PATH_L, 0, 4, C.H, '#b8823f'); rect(C.PATH_R - 4, 0, 4, C.H, '#b8823f');
-    // pedrinhas e folhas no chão, presas ao mundo
-    const d = W.p.d, top = Math.floor((d - C.PY) / 24) - 1, bot = Math.ceil((d + C.H - C.PY) / 24) + 1;
+  // chão da floresta lá embaixo (anda mais devagar: dá a altura)
+  function drawDepth() {
+    const g = ctx.createLinearGradient(0, 0, 0, C.H);
+    g.addColorStop(0, '#e8892c'); g.addColorStop(1, '#b8561a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, C.W, C.H);
+    // silhuetas das copas lá embaixo, apagadas pela névoa (andam mais devagar: dá a altura)
+    const d = W.p.d * 0.4, step = 34;
+    const top = Math.floor((d - C.PY) / step) - 2, bot = Math.ceil((d + C.H - C.PY) / step) + 2;
     for (let k = top; k <= bot; k++) {
-      const wy = k * 24, h1 = hash(k * 7 + 3), h2 = hash(k * 13 + 1);
-      const y = SY(wy);
-      rect(C.PATH_L + 10 + h1 * (C.PATH_R - C.PATH_L - 20), y, 3, 2, '#b98747');
-      rect(C.PATH_L + 10 + h2 * (C.PATH_R - C.PATH_L - 20), y + 9, 4, 3, h2 > .5 ? '#ff9f3a' : '#f0c04a');
+      const y = C.PY - (k * step - d);
+      for (let j = 0; j < 2; j++) {
+        const h = hash(k * 17 + j * 101), x = h * C.W;
+        ctx.fillStyle = j ? 'rgba(150,62,16,.45)' : 'rgba(170,74,20,.4)';
+        ctx.beginPath(); ctx.ellipse(x, y, 26 + h * 20, 14 + h * 8, 0, 0, 6.28); ctx.fill();
+      }
+    }
+    ctx.fillStyle = 'rgba(255,210,140,.16)'; ctx.fillRect(0, 0, C.W, C.H);   // névoa
+  }
+
+  function leafCluster(x, y, n, seed, big) {
+    for (let i = 0; i < n; i++) {
+      const h = hash(seed * 13 + i * 7), h2 = hash(seed * 29 + i * 3);
+      const lx = x + (h - .5) * (big ? 34 : 22), ly = y + (h2 - .5) * (big ? 24 : 14);
+      ctx.save(); ctx.translate(Math.round(lx), Math.round(ly)); ctx.rotate(h * 6.28);
+      ctx.fillStyle = '#6a2e0c'; ctx.beginPath(); ctx.ellipse(0, 0, 6, 3.5, 0, 0, 6.28); ctx.fill();
+      ctx.fillStyle = TREE_COLS[Math.floor(h2 * 5)]; ctx.beginPath(); ctx.ellipse(0, 0, 5, 2.5, 0, 0, 6.28); ctx.fill();
+      ctx.restore();
     }
   }
 
-  function drawTrees() {
-    const d = W.p.d, step = 46;
-    const top = Math.floor((d - C.PY - 80) / step), bot = Math.ceil((d + C.H - C.PY + 80) / step);
+  // galhos: plataformas de casca, com sombra no chão lá embaixo e folhas nas pontas
+  function drawBranches() {
+    const B = W.branches || [];
+    for (const b of B) {
+      const yTop = SY(b.wy1), yBot = SY(b.wy0);
+      if (yBot < -30 || yTop > C.H + 30) continue;
+      const w = b.x1 - b.x0;
+      rect(b.x0 + 18, yTop + 30, w, yBot - yTop, 'rgba(90,30,0,.35)');                   // sombra lá embaixo
+      ctx.fillStyle = '#2e1406'; ctx.beginPath(); ctx.roundRect(b.x0 - 3, yTop - 3, w + 6, yBot - yTop + 6, 26); ctx.fill();
+      ctx.fillStyle = '#7a4520'; ctx.beginPath(); ctx.roundRect(b.x0, yTop, w, yBot - yTop, 24); ctx.fill();
+      rect(b.x0 + 6, Math.max(yTop + 6, -10), 6, Math.min(yBot, C.H + 10) - Math.max(yTop + 6, -10) - 6, '#a86c36');  // luz
+      rect(b.x1 - 10, Math.max(yTop + 6, -10), 5, Math.min(yBot, C.H + 10) - Math.max(yTop + 6, -10) - 6, '#6a3e1c');  // sombra
+      // veios da casca, presos ao galho
+      for (let wy = b.wy0 + 18; wy < b.wy1 - 10; wy += 26) {
+        const y = SY(wy);
+        if (y < -20 || y > C.H + 20) continue;
+        for (let j = 0; j < 4; j++) {
+          const h = hash(Math.floor(wy) * 3 + j);
+          rect(b.x0 + 16 + h * (w - 36), y + j * 5, 2, 12, '#6a3e1c');
+        }
+        if (hash(Math.floor(wy)) > .82) { ellipse(b.x0 + 30 + hash(wy + 1) * (w - 60), y, 6, 4, '#5a3014'); ellipse(b.x0 + 30 + hash(wy + 1) * (w - 60), y, 3, 2, '#3a1c08'); }
+      }
+      // pontas do galho com folhas (borda do vão)
+      leafCluster(b.x0 + 8, yTop + 4, 6, b.wy1, false); leafCluster(b.x1 - 8, yTop + 4, 6, b.wy1 + 5, false);
+      leafCluster(b.x0 + 8, yBot - 4, 5, b.wy0, false); leafCluster(b.x1 - 8, yBot - 4, 5, b.wy0 + 5, false);
+      // ramos saindo dos lados
+      for (let wy = b.wy0 + 60; wy < b.wy1 - 40; wy += 120) {
+        const y = SY(wy), left = hash(wy) > .5;
+        if (y < -30 || y > C.H + 30) continue;
+        const x0 = left ? b.x0 : b.x1, dx = left ? -24 : 24;
+        ctx.strokeStyle = '#3a1c08'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + dx, y - 10); ctx.stroke();
+        ctx.strokeStyle = '#8a5428'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + dx, y - 10); ctx.stroke();
+        leafCluster(x0 + dx, y - 12, 7, wy, true);
+      }
+    }
+  }
+
+  // troncos das árvores nas bordas, com folhagem de outono
+  function drawTrunks() {
+    const d = W.p.d;
     for (const side of [0, 1]) {
-      for (let k = bot; k >= top; k--) {
-        const h = hash(k * 31 + side * 977);
-        const wy = k * step + h * 20;
-        const x = side ? C.PATH_R + 4 + h * 30 : C.PATH_L - 4 - h * 30;
-        const y = SY(wy), r = 30 + h * 14;
-        if (y < -r || y > C.H + r) continue;
-        ellipse(x + 4, y + 6, r, r * 0.9, 'rgba(60,30,0,.25)');
-        ellipse(x, y, r, r * 0.92, '#5a2a10');
-        ellipse(x, y, r - 3, r * 0.92 - 3, TREE_COLS[Math.floor(h * 5)]);
-        ellipse(x - r * 0.3, y - r * 0.3, r * 0.45, r * 0.4, 'rgba(255,240,170,.35)');
+      const x0 = side ? C.W - 22 : 0;
+      rect(x0, 0, 22, C.H, '#4a2610');
+      rect(side ? x0 : x0 + 16, 0, 6, C.H, '#2e1608');
+      const step = 30, top = Math.floor((d - C.PY) / step) - 1, bot = Math.ceil((d + C.H - C.PY) / step) + 1;
+      for (let k = top; k <= bot; k++) {
+        const y = SY(k * step), h = hash(k * 7 + side * 50);
+        rect(x0 + 4 + h * 10, y, 3, 14, '#6a3a18');                                   // casca
+        if (h > .55) leafCluster(side ? C.W - 14 : 14, y + 8, 6, k * 3 + side, true);  // folhagem
       }
     }
   }
@@ -268,12 +377,11 @@
     const yTop = SY(e.wy1), yBot = SY(e.wy);
     if (yBot < -10 || yTop > C.H + 10) return;
     const a = Math.max(-10, yTop), b = Math.min(C.H + 10, yBot);
-    rect(C.PATH_L - 40, a, C.PATH_R - C.PATH_L + 80, b - a, '#2a1408');   // abismo
-    for (let y = Math.ceil(a / 12) * 12; y < b; y += 12) rect(C.PATH_L - 40 + hash(y) * 300, y, 2, 2, '#4a2a14');
     const cfY = e.cf != null ? SY(e.cf) : yBot;
     for (let wy = e.wy; wy < e.wy1; wy += 10) {
       const y = SY(wy);
       if (y > cfY || y < -10 || y > C.H + 10) continue;
+      rect(e.x0 + 10, y + 12, e.x1 - e.x0, 6, 'rgba(0,0,0,.25)');
       rect(e.x0, y - 8, e.x1 - e.x0, 8, '#a8662a'); rect(e.x0, y - 1, e.x1 - e.x0, 1, '#5a2a10');
     }
     rect(e.x0 - 3, Math.max(a, yTop), 3, Math.min(cfY, b) - Math.max(a, yTop), '#e0b070');
@@ -283,9 +391,10 @@
   function drawCurtain(e) {
     const y = SY(e.wy);
     if (y < -30 || y > C.H + 30) return;
-    if (e.warn) for (let x = C.PATH_L + 14; x < C.PATH_R; x += 28) ellipse(x, y + 4, 8, 3, 'rgba(120,0,0,.45)');
-    if (e.hot) for (let x = C.PATH_L + 14; x < C.PATH_R; x += 28) drawKunai(x, y - 6, 0);
-    else for (let x = C.PATH_L + 14; x < C.PATH_R; x += 28) rect(x - 1, y + 2, 3, 2, '#8a5a2a');
+    const b = Logic.branchAt(W, e.wy) || { x0: C.PATH_L, x1: C.PATH_R };
+    if (e.warn) for (let x = b.x0 + 14; x < b.x1; x += 28) ellipse(x, y + 4, 8, 3, 'rgba(160,0,0,.6)');
+    if (e.hot) for (let x = b.x0 + 14; x < b.x1; x += 28) drawKunai(x, y - 6, 0);
+    else for (let x = b.x0 + 14; x < b.x1; x += 28) rect(x - 1, y + 2, 3, 2, '#5a3014');
   }
 
   function drawEntities(layer) {
@@ -324,7 +433,14 @@
     const p = W.p;
     if (p.inv > 0 && p.hurt <= 0 && Math.floor(p.inv * 12) % 2) return;
     const x = Math.round(p.x - SW / 2);
-    ellipse(p.x, C.PY + 6, 16 - Math.min(8, p.z / 8), 5, 'rgba(60,30,0,.35)');
+    if (p.fallT > 0) {                        // caindo no vão: encolhe girando
+      const k = p.fallT / Logic.C.FALL;
+      ctx.save(); ctx.globalAlpha = Math.max(0.15, k); ctx.translate(p.x, C.PY - 40 + (1 - k) * 30);
+      ctx.rotate((1 - k) * 4); ctx.scale(0.3 + 0.7 * k, 0.3 + 0.7 * k);
+      ctx.drawImage(SPR.costas, SW * 1, 0, SW, SH, -SW / 2, -SH / 2, SW, SH); ctx.restore();
+      return;
+    }
+    ellipse(p.x, C.PY + 6, 16 - Math.min(8, p.z / 8), 5, 'rgba(0,0,0,.35)');
     if (p.hurt > 0) {                         // caída no chão
       ctx.save(); ctx.translate(p.x, C.PY - 6); ctx.rotate(Math.PI / 2 * 0.9);
       ctx.drawImage(SPR.costas, SW, 0, SW, SH, -SW / 2, -SH / 2, SW, SH); ctx.restore();
@@ -380,7 +496,10 @@
     const g = ctx.createLinearGradient(0, 0, 0, C.H);
     g.addColorStop(0, '#ff8a1f'); g.addColorStop(0.55, '#ffc23c'); g.addColorStop(0.56, '#9a7b3c'); g.addColorStop(1, '#7a5f2c');
     ctx.fillStyle = g; ctx.fillRect(0, 0, C.W, C.H);
-    for (let i = 0; i < 7; i++) { const x = i * 60 - 10 + (i % 2) * 20; ellipse(x, 340, 46, 40, '#5a2a10'); ellipse(x, 338, 43, 37, TREE_COLS[i % 5]); }
+    // troncos e folhagem da clareira (sem bolotas)
+    for (const tx of [26, 334]) { rect(tx - 14, 120, 28, 230, '#4a2610'); rect(tx + 6, 120, 6, 230, '#2e1608'); }
+    for (let i = 0; i < 26; i++) leafCluster(hash(i * 5) * C.W, 128 + hash(i * 11) * 40, 5, i, true);
+    for (let i = 0; i < 18; i++) leafCluster(hash(i * 7 + 3) * C.W, 340 + hash(i * 3) * 14, 4, i + 40, false);
     drawFallingLeaves(dt);
 
     const S = 2, w = SW * S, h = SH * S, cx = C.W / 2 - w / 2;
@@ -458,19 +577,22 @@
           else if (o.kind === 'lamen') { sfx('lamen'); banner = { text: '+1 VIDA! LAMEN!', t: 1.2 }; }
           else if (o.kind === 'save') { sfx('save'); banner = { text: 'PROGRESSO SELADO!', t: 2 }; flash = 0.4; }
           else if (o.kind === 'reset-ponte') { sfx('ponte'); banner = { text: 'A PONTE CAIU!', t: 1.5 }; }
+          else if (o.kind === 'fall' && o.type === 'vao') { sfx('ponte'); banner = { text: 'PULE OS VAOS!', t: 1.3 }; }
           else if (o.kind === 'damage') {
             sfx('hit'); shake = 0.25;
-            if (o.result === 'dead') { sfx('dead'); state = 'dead'; deadT = 0; tapAny = false; break; }
-          } else if (o.kind === 'end') { sfx('win'); state = 'end'; endT = 0; tapAny = false; }
+            if (o.result === 'dead') { sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false; break; }
+          } else if (o.kind === 'end') { musicStop(); sfx('win'); state = 'end'; endT = 0; tapAny = false; }
         }
         tapAny = false;
       }
       jumpBuffer = Math.max(0, jumpBuffer - dt);
-      drawGround();
+      music.fast = state === 'play' && bridgeNow();
+      drawDepth();
+      drawBranches();
       drawEntities(0);
       drawJulia();
       drawEntities(1);
-      drawTrees();
+      drawTrunks();
       drawFallingLeaves(state === 'play' ? dt : 0);
       if (flash > 0) { flash -= dt; ctx.globalAlpha = Math.max(0, flash * 2); rect(0, 0, C.W, C.H, '#fff3b0'); ctx.globalAlpha = 1; }
       drawHUD();

@@ -14,7 +14,8 @@
     MOVE: 190,                            // lateral
     JUMP_V: 330, GRAV: 1000, JUMP_CLEAR: 6,
     PW: 22, PD: 16,                       // caixa da Julia no chão (largura, profundidade)
-    HURT: 0.8, INV: 1.1, MAX_LIVES: 5,
+    HURT: 0.8, INV: 1.1, MAX_LIVES: 5, FALL: 0.7,   // FALL = tempo caindo no vão
+    BODY_W: 34, BODY_H: 78,               // corpo em pé com os braços (o que a kunai acerta), na tela
     COLLAPSE: 1.3,                        // ponte desaba a 1,3× a velocidade base (▲ escapa)
     KUNAI_V: 260, BIRD_V: 110, STAR_V: 250,
   };
@@ -24,7 +25,9 @@
   const MODES = {
     facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true },
     normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true },
-    impossivel: { id: 'impossivel', name: 'IMPOSSIVEL', speed: 1.28, foe: 1.4, inv: 0.55, lives: 3, items: false },
+    // Impossível: bem mais rápido, galhos mais estreitos, chuva mais apertada e obstáculos extras
+    impossivel: { id: 'impossivel', name: 'IMPOSSIVEL', speed: 1.4, foe: 1.65, inv: 0.45, lives: 3, items: false,
+      hard: true, narrow: 22, rain: 0.82 },
   };
 
   const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
@@ -32,7 +35,7 @@
 
   function createPlayer(d, mode) {
     return { x: C.W / 2, d: d || 0, z: 0, vz: 0, duck: false, speed: 0, lives: mode.lives,
-      inv: 0, hurt: 0, step: 0 };
+      inv: 0, hurt: 0, step: 0, fallT: 0, respawn: null, lastB: null };
   }
 
   /* Monta os obstáculos a partir dos dados da fase (cópias), a partir de `from`. */
@@ -42,6 +45,7 @@
       if (src.wy < (from || 0) + 1 && src.type !== 'ponte') continue;
       if (src.type === 'ponte' && src.wy1 < (from || 0)) continue;
       if (src.type === 'lamen' && !mode.items) continue;
+      if (src.hard && !mode.hard) continue;              // obstáculo só do Impossível
       const e = Object.assign({ alive: true, on: false }, src);
       if (e.type === 'cortina') e.hot = false;
       ents.push(e);
@@ -52,7 +56,10 @@
   function newWorld(level, mode, from) {
     const start = from || 0;
     const W = { level, mode, t: 0, p: createPlayer(start, mode), ents: buildLevel(level, start, mode),
+      branches: level.branches ? level.branches.map(b => mode.narrow ? Object.assign({}, b, { x0: b.x0 + mode.narrow, x1: b.x1 - mode.narrow }) : b) : null,
       checkpoint: from ? from : null, done: false };
+    const b = branchAt(W, start);
+    if (b) { W.p.x = Math.max(b.x0 + C.PW, Math.min(b.x1 - C.PW, W.p.x)); W.p.lastB = b; }
     if (from) W.p.inv = 1.2;
     return W;
   }
@@ -76,10 +83,39 @@
     return null;
   }
 
+  /* Galho sob a distância d (só o trecho, sem olhar o x). */
+  function branchAt(W, d) {
+    if (!W.branches) return null;
+    for (const b of W.branches) if (d >= b.wy0 && d <= b.wy1) return b;
+    return null;
+  }
+
+  /* Tem onde pisar? Sem galhos na fase (testes), o chão é contínuo. */
+  function supported(W, p) {
+    const br = bridgeAt(W, p.d);
+    if (br) return br.cf == null || p.d > br.cf;
+    if (!W.branches) return true;
+    const b = branchAt(W, p.d);
+    return !!b && p.x >= b.x0 + 4 && p.x <= b.x1 - 4;
+  }
+
+  /* Caiu no vão (ou da ponte): perde vida, cai por FALL s e volta em `to`. */
+  function fall(W, out, type, to) {
+    const p = W.p;
+    p.inv = 0;
+    hurt(W, type, out);
+    p.hurt = C.FALL; p.fallT = C.FALL; p.respawn = to;
+    out.push({ kind: 'fall', type });
+  }
+
   /* Um passo da simulação. input = { dir: -1|0|1, spd: -1|0|1, jumpPressed, duck } */
   function stepWorld(W, input, dt) {
     const p = W.p, m = W.mode, out = [];
     W.t += dt;
+    if (p.fallT > 0) {                  // caindo no vão: ao fim, volta antes dele
+      p.fallT = Math.max(0, p.fallT - dt);
+      if (p.fallT === 0 && p.respawn) { p.d = p.respawn.d; p.x = p.respawn.x; p.respawn = null; out.push({ kind: 'respawn' }); }
+    }
     const ctrl = p.hurt <= 0;
     if (p.hurt > 0) p.hurt = Math.max(0, p.hurt - dt);
     if (p.inv > 0) p.inv = Math.max(0, p.inv - dt);
@@ -98,12 +134,23 @@
     }
     p.duck = ctrl && !!input.duck && p.z === 0;
 
-    // lateral
+    // lateral: no ar dá para se ajeitar; no chão fica dentro do galho/ponte
     if (ctrl) p.x += (input.dir || 0) * C.MOVE * (p.duck ? 0.5 : 1) * dt;
     let lo = C.PATH_L + C.PW / 2, hi = C.PATH_R - C.PW / 2;
-    const br = bridgeAt(W, p.d);
-    if (br) { lo = br.x0 + C.PW / 2; hi = br.x1 - C.PW / 2; }
+    if (W.branches) { lo = 16; hi = C.W - 16; }
+    const br = bridgeAt(W, p.d), gb = branchAt(W, p.d);
+    if (p.z === 0 && br) { lo = br.x0 + C.PW / 2; hi = br.x1 - C.PW / 2; }
+    else if (p.z === 0 && gb && p.x >= gb.x0 && p.x <= gb.x1) { lo = gb.x0 + C.PW / 2; hi = gb.x1 - C.PW / 2; }
     p.x = Math.max(lo, Math.min(hi, p.x));
+
+    // pisando: guarda o galho; sem onde pisar, cai no vão e volta antes dele
+    if (p.fallT === 0 && p.z === 0) {
+      if (gb && supported(W, p)) p.lastB = gb;
+      else if (W.branches && !br && !supported(W, p)) {
+        const b = p.lastB || W.branches[0];
+        fall(W, out, 'vao', { d: Math.max(b.wy0 + 10, b.wy1 - 80), x: (b.x0 + b.x1) / 2 });
+      }
+    }
 
     for (const e of W.ents) {
       if (!e.alive) continue;
@@ -115,7 +162,8 @@
         case 'kunai':                    // cai de cima em linha reta
           if (!e.on && ahead < 560) e.on = true;
           if (e.on) e.wy -= C.KUNAI_V * m.foe * dt;
-          if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, 8, 22)) hurt(W, 'kunai', out);
+          // acerta o corpo inteiro, do pé até a cabeça (do jeito que aparece na tela)
+          if (overlap(p.x, p.d + C.BODY_H / 2 - 8, C.BODY_W, C.BODY_H, e.x, e.wy, 8, 6)) hurt(W, 'kunai', out);
           if (e.wy < p.d - 140) e.alive = false;
           break;
         case 'shuriken': {               // atravessa a tela girando, baixa (pula) ou alta (abaixa)
@@ -139,9 +187,10 @@
           // andando normal: quem não freia (ou acelera) na hora certa leva
           if (!e.on && ahead < 320) { e.on = true; e.t0 = W.t + ahead / (C.SPEED * m.speed) - 0.15; }
           if (!e.on) break;
-          const ph = (((W.t - e.t0) % e.period) + e.period) % e.period;
+          const period = e.period * (m.rain || 1);
+          const ph = (((W.t - e.t0) % period) + period) % period;
           e.hot = ph < e.onT;
-          e.warn = ph > e.period - 0.6;
+          e.warn = ph > period - 0.6;
           if (e.hot && overlap(p.x, p.d, C.PW, C.PD, C.W / 2, e.wy, C.W, 14)) hurt(W, 'chuva', out);
           if (e.wy < p.d - 200) e.alive = false;
           break;
@@ -149,10 +198,9 @@
         case 'ponte': {                  // desaba atrás dela: precisa acelerar
           if (e.cf == null && p.d > e.wy + 30 && p.d < e.wy1) e.cf = e.wy;
           if (e.cf != null && e.cf < e.wy1) e.cf += C.SPEED * m.speed * C.COLLAPSE * dt;
-          if (e.cf != null && p.d >= e.wy && p.d < e.wy1 && e.cf > p.d - C.PD / 2) {
-            p.inv = 0;                   // cair da ponte sempre tira vida
-            hurt(W, 'ponte', out);
-            p.d = e.wy - 90; e.cf = null; p.x = (e.x0 + e.x1) / 2;
+          if (p.fallT === 0 && e.cf != null && p.d >= e.wy && p.d < e.wy1 && e.cf > p.d - C.PD / 2) {
+            fall(W, out, 'ponte', { d: e.wy - 90, x: (e.x0 + e.x1) / 2 });
+            e.cf = null;
             out.push({ kind: 'reset-ponte' });
           }
           break;
@@ -183,7 +231,7 @@
     return newWorld(W.level, W.mode, W.checkpoint);
   }
 
-  const api = { C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged };
+  const api = { C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged, branchAt };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(typeof window !== 'undefined' ? window : this);

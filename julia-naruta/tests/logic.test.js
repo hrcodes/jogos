@@ -67,6 +67,69 @@ test('kunai cai em linha reta: desviar para o lado escapa', () => {
   assert.strictEqual(damages(run(mk(), 3, Object.assign({}, idle, { dir: 1 }))).length, 0);
 });
 
+test('kunai acerta o corpo (não só o pé): encostar de lado na Julia já pega', () => {
+  const W = L.newWorld(lvl([{ type: 'kunai', wy: 400, x: 198 }]), F);   // 18 px do centro
+  assert.strictEqual(damages(run(W, 3)).length, 1);
+  // e pega quando chega na cabeça, antes de chegar no pé
+  const V = L.newWorld(lvl([{ type: 'kunai', wy: 400, x: 180 }]), F);
+  let hitAhead = null;
+  for (let t = 0; t < 3 && hitAhead === null; t += DT) {
+    if (damages(L.stepWorld(V, idle, DT).out).length) hitAhead = V.ents[0].wy - V.p.d;
+  }
+  assert.ok(hitAhead > 40, `acertou só a ${Math.round(hitAhead)} do pé`);
+});
+
+// --- galhos e vãos ---
+const galhos = (ents, branches) => ({ id: 0, entities: ents || [], branches, end: 99999 });
+const DOIS = [{ wy0: 0, wy1: 300, x0: 60, x1: 300 }, { wy0: 360, wy1: 2000, x0: 60, x1: 300 }];
+
+test('vão entre galhos: sem pular cai, perde vida e volta antes do vão', () => {
+  const W = L.newWorld(galhos([], DOIS), F);
+  const out = run(W, 3.5);
+  assert.ok(out.some(o => o.kind === 'fall'));
+  assert.strictEqual(W.p.lives < 3, true);
+  const resp = out.find(o => o.kind === 'respawn');
+  assert.ok(resp, 'voltou');
+});
+
+test('vão entre galhos: pulando na hora passa sem dano', () => {
+  const W = L.newWorld(galhos([], DOIS), F);
+  const out = run(W, 4, V => Object.assign({}, idle, { jumpPressed: V.p.d > 270 && V.p.d < 276 }));
+  assert.strictEqual(damages(out).length, 0);
+  assert.ok(W.p.d > 400);
+});
+
+test('caída no vão volta para o fim do galho de onde caiu', () => {
+  const W = L.newWorld(galhos([], DOIS), F);
+  for (let t = 0; t < 5 && !W.p.respawn; t += DT) L.stepWorld(W, idle, DT);
+  for (let t = 0; t < 1 && W.p.respawn; t += DT) L.stepWorld(W, idle, DT);
+  assert.ok(W.p.d >= 200 && W.p.d <= 300, `voltou em ${Math.round(W.p.d)}`);
+});
+
+test('galho deslocado: quem cai fora dele no pulo vai para o vão; ajeitando no ar pousa', () => {
+  const B = [{ wy0: 0, wy1: 300, x0: 40, x1: 160 }, { wy0: 360, wy1: 2000, x0: 200, x1: 320 }];
+  const jump = V => V.p.d > 270 && V.p.d < 276;
+  const a = L.newWorld(galhos([], B), F); a.p.x = 100;
+  assert.ok(run(a, 3, V => Object.assign({}, idle, { jumpPressed: jump(V) })).some(o => o.kind === 'fall'));
+  const b = L.newWorld(galhos([], B), F); b.p.x = 150;
+  const out = run(b, 3, V => Object.assign({}, idle, { jumpPressed: jump(V), dir: V.p.z > 0 ? 1 : 0 }));
+  assert.ok(!out.some(o => o.kind === 'fall'));
+});
+
+test('no galho não dá para sair andando pelo lado', () => {
+  const W = L.newWorld(galhos([], DOIS), F);
+  run(W, 1, Object.assign({}, idle, { dir: -1, spd: -1 }));
+  assert.strictEqual(W.p.x, 60 + L.C.PW / 2);
+});
+
+test('obstáculos da fase 1 ficam em cima de galho ou da ponte', () => {
+  for (const e of fase1.entities) {
+    if (!['tronco', 'kunai', 'lamen', 'pergaminho'].includes(e.type)) continue;
+    const b = fase1.branches.find(b => e.wy >= b.wy0 && e.wy <= b.wy1);
+    assert.ok(b && e.x >= b.x0 && e.x <= b.x1, `${e.type} em ${e.wy} fora do galho`);
+  }
+});
+
 test('lamen dá +1 vida até no máximo 5', () => {
   const ents = [];
   for (let i = 1; i <= 4; i++) ents.push({ type: 'lamen', wy: i * 40, x: 180 });
@@ -161,7 +224,7 @@ test('não é passeio: quem só pula o tempo todo também perde', () => {
 for (const type of ['tronco', 'kunai', 'shuriken', 'passaros', 'cortina', 'ponte']) {
   test(`fase 1 de verdade: ${type} acerta quem fica parada no meio`, () => {
     for (const mode of Object.keys(L.MODES)) {
-      const ph = Object.assign({}, fase1, { entities: fase1.entities.filter(e => e.type === type || e.type === 'fim') });
+      const ph = Object.assign({}, fase1, { branches: null, entities: fase1.entities.filter(e => e.type === type || e.type === 'fim') });
       const W = L.newWorld(ph, L.MODES[mode]);
       W.p.lives = 99;
       let hits = 0;
@@ -172,3 +235,16 @@ for (const type of ['tronco', 'kunai', 'shuriken', 'passaros', 'cortina', 'ponte
     }
   });
 }
+
+test('Impossível é bem mais difícil: obstáculos extras, galhos mais estreitos, sem lamen', () => {
+  const f = L.newWorld(fase1, L.MODES.facil), i = L.newWorld(fase1, L.MODES.impossivel);
+  const perigo = W => W.ents.filter(e => !['lamen', 'pergaminho', 'fim', 'ponte'].includes(e.type)).length;
+  assert.ok(perigo(i) >= perigo(f) + 15, `${perigo(i)} contra ${perigo(f)}`);
+  assert.ok(i.branches[0].x1 - i.branches[0].x0 < f.branches[0].x1 - f.branches[0].x0);
+  assert.strictEqual(i.ents.filter(e => e.type === 'lamen').length, 0);
+  assert.ok(L.MODES.impossivel.speed >= 1.4 && L.MODES.impossivel.foe >= 1.6);
+});
+
+test('obstáculos extras do Impossível não aparecem no Fácil nem no Normal', () => {
+  for (const m of ['facil', 'normal']) assert.ok(!L.newWorld(fase1, L.MODES[m]).ents.some(e => e.hard));
+});

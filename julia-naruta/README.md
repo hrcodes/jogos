@@ -25,6 +25,9 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 - Sem personagem do Naruto (direito autoral): visual ninja próprio. Julia é o sol
   (laranja e preto, sol na bandana); a rival Yorukage é a lua (azul-noite e roxo,
   cabelo escuro liso, cachecol, lua na bandana), sem traços do Sasuke.
+- Fase 1 corrigida (2026-11-29): é nos galhos das árvores, pulando os vãos (não no chão).
+  Música do Naruto não pode (direito autoral): trilha 8-bit original com clima ninja.
+  Impossível tem que ser bem difícil.
 - Plano da fase 1 aprovado: lamen dá +1 vida até 5; ponte que desaba (acelerar) e
   chuva de kunais em ritmo (frear); modos Fácil, Normal e Impossível desde já.
 - Tocar na Julia na tela inicial abre o easter egg com a foto dela.
@@ -32,7 +35,9 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   Helder, sabendo que o repo é público (2026-11-29).
 
 ## Como joga (fase 1)
-- O caminho desce sozinho; a Julia corre para cima entre as árvores de outono.
+- No alto das árvores de outono: a Julia corre em cima dos galhos e pula os vãos entre
+  eles (alguns galhos ficam mais à esquerda ou à direita: ajeite-se no ar). Lá embaixo,
+  o chão da floresta na névoa. Cair no vão tira 1 vida e volta para o fim do galho.
 - Controles: setas/WASD (◀ ▶ lados, ▲ acelera, ▼ freia), espaço pula, Shift ou C abaixa,
   P pausa, M som. No celular: cruz de setas à esquerda, PULA e ABAIXA à direita.
 - Obstáculos:
@@ -45,16 +50,20 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   - **Chuva de kunais:** fileiras que batem no chão em ritmo; a sombra vermelha avisa.
     Freie e passe na hora certa.
 - Lamen: +1 vida (máx. 5). Pergaminho: save ("Progresso selado!").
+- Trilha 8-bit original (escala japonesa de 5 notas), gerada no código; acelera na ponte.
+  🔊 ou M liga/desliga o som.
 - 3 vidas. Golpe: ela cai no chão por 0,8 s e fica piscando. Sem vidas: volta do
   pergaminho (ou da largada).
 
 Modos (`Logic.MODES`), escolhidos na tela inicial e salvos no navegador:
 
-| Modo | Velocidade | Inimigos | Pisca após golpe | Lamen |
-|---|---|---|---|---|
-| Fácil | 1,00× | 1,00× | 1,1 s | sim |
-| Normal | 1,12× | 1,18× | 0,9 s | sim |
-| Impossível | 1,28× | 1,40× | 0,6 s | não |
+| Modo | Velocidade | Inimigos | Pisca após golpe | Lamen | Extra |
+|---|---|---|---|---|---|
+| Fácil | 1,00× | 1,00× | 1,1 s | sim | — |
+| Normal | 1,12× | 1,18× | 0,9 s | sim | — |
+| Impossível | 1,40× | 1,65× | 0,5 s | não | +23 obstáculos, galhos 44 px mais estreitos, chuva de kunais mais apertada |
+
+O Impossível é "bem difícil, mas não impossível": o robô dos testes zera sem dano.
 
 ## Como funciona
 - `index.html` + `src/logic.js` (regras, sem DOM, testado), `src/levels.js` (dados da
