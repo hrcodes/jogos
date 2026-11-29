@@ -212,20 +212,27 @@
     // onda em anel: abre pela água; quando o anel passa pela Julia, pulando passa
     for (const w of b.waves) {
       w.r += C.WAVE_V * m.foe * dt;
-      if (!w.hit && Math.abs(dist(p.x, p.ay, w.x, w.y) - w.r) < 10 && p.z <= C.JUMP_CLEAR) { w.hit = true; hurt(W, 'onda', out); }
+      // acerta quando o anel cruza a Julia (mesmo que pule vários px num quadro lento)
+      const gap = dist(p.x, p.ay, w.x, w.y) - w.r;
+      const crossed = Math.abs(gap) < 10 || (w.gap != null && Math.sign(gap) !== Math.sign(w.gap));
+      w.gap = gap;
+      if (!w.hit && crossed && p.z <= C.JUMP_CLEAR) { w.hit = true; hurt(W, 'onda', out); }
       if (w.r > 520) w.dead = true;
     }
     b.waves = b.waves.filter(w => !w.dead);
   }
   /* Na arena: pedras e a Momohana são sólidas (pulando passa por cima das pedras); fica dentro da água. */
-  function arenaBlock(W) {
+  function arenaBlock(W, dt) {
     const p = W.p, b = W.boss;
     if (!b || b.kind !== 'momo') return;
+    let budget = Math.max(6, 360 * dt);            // desliza para fora (sem teletransporte de 30 px), por quadro
     const push = (cx, cy, R) => {
       const d = dist(p.x, p.ay, cx, cy);
-      if (d >= R) return;
+      if (d >= R || budget <= 0) return;
       const ux = d > 0.001 ? (p.x - cx) / d : 0, uy = d > 0.001 ? (p.ay - cy) / d : -1;
-      p.x = cx + ux * R; p.ay = cy + uy * R;
+      const k = Math.min(R - d, budget);
+      budget -= k;
+      p.x += ux * k; p.ay += uy * k;
     };
     for (let pass = 0; pass < 3; pass++) {
       if (p.z <= C.JUMP_CLEAR) for (const r of b.rocks) if (r.alive) push(r.x, r.y, ROCK_LIM);
@@ -384,7 +391,7 @@
     // fora da faixa (entrando na ponte vinda de um galho largo): desliza para dentro, sem teletransporte
     const tx = Math.max(lo, Math.min(hi, p.x));
     p.x = Math.abs(tx - p.x) <= 260 * dt || !br ? tx : p.x + Math.sign(tx - p.x) * 260 * dt;
-    arenaBlock(W);
+    arenaBlock(W, dt);
 
     // pisando: guarda o galho; sem onde pisar, cai no vão e volta antes dele
     if (p.fallT === 0 && p.z === 0) {
@@ -433,7 +440,9 @@
           // faz ele saltar antes (a 70 px): acelerar não passa por baixo, tem que sair da sombra
           if (!e.on && ahead < 640) { e.on = true; e.t0 = W.t + ahead / (C.SPEED * m.speed) - C.SHARK_HOT / 2; }
           if (!e.on) break;
-          if (W.t < e.t0 && ahead <= 70) e.t0 = W.t;
+          // vindo mais rápido que o normal: o aviso vermelho começa já, com a duração inteira,
+          // e o salto fica marcado para quando ela chega nessa velocidade
+          if (W.t < e.t0 - C.SHARK_WARN && p.speed > 0 && ahead <= p.speed * C.SHARK_WARN + 30) e.t0 = W.t + C.SHARK_WARN;
           const k = W.t - e.t0;
           e.warn = k < 0;
           e.hot = k >= 0 && k < C.SHARK_HOT;

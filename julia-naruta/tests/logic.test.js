@@ -754,3 +754,54 @@ test('fase 2: tubarão aparece de longe e, se ela vem acelerando, salta antes (a
   const A = L.newWorld(water([{ type: 'tubarao', wy: 700, x: 180, w: 180 }]), F);
   assert.strictEqual(damages(run(A, 5, Object.assign({}, idle, { spd: 1 }))).length, 1);
 });
+
+test('fase 2: tubarão sempre dá o aviso vermelho inteiro antes de saltar, até acelerando', () => {
+  for (const spd of [0, 1]) {
+    const W = L.newWorld(water([{ type: 'tubarao', wy: 900, x: 180, w: 180 }]), F);
+    let redAt = null, hotAt = null;
+    for (let t = 0; t < 6 && hotAt === null; t += DT) {
+      L.stepWorld(W, Object.assign({}, idle, { spd, dir: W.t > 1 ? 1 : 0 }), DT);
+      const e = W.ents[0];
+      if (e.on && e.warn && W.t - e.t0 > -L.C.SHARK_WARN - 1e-9 && redAt === null) redAt = W.t;
+      if (e.hot) hotAt = W.t;
+    }
+    assert.ok(redAt !== null && hotAt - redAt >= L.C.SHARK_WARN - 0.05, `spd ${spd}: ${redAt} → ${hotAt}`);
+  }
+});
+
+test('fase 2: acelerando e saindo da sombra, o tubarão não pega', () => {
+  const W = L.newWorld(water([{ type: 'tubarao', wy: 700, x: 180, w: 180 }]), F);
+  const out = run(W, 5, w => Object.assign({}, idle, { spd: 1, dir: w.ents[0] && w.ents[0].warn && w.ents[0].t0 - w.t < L.C.SHARK_WARN ? 1 : 0 }));
+  assert.strictEqual(damages(out).length, 0);
+});
+
+test('Momohana: onda acerta uma vez só, mesmo com o jogo lento (quadros de 0,05 s)', () => {
+  const W = arenaMomo(L.MODES.impossivel);
+  noRocks(W);
+  W.boss.pt = 99;
+  W.boss.waves.push({ x: 180, y: -100, r: 6 });
+  at(W, 180, 100);
+  let hits = 0;
+  for (let t = 0; t < 2; t += 0.05) for (const o of L.stepWorld(W, go(0, -1), 0.05).out) if (o.kind === 'damage') hits++;
+  assert.strictEqual(hits, 1);
+});
+
+test('▲▼ só andam para cima/baixo na arena da Momohana (fase 1 e Yorukage não)', () => {
+  const W = L.newWorld(lvl([]), F);
+  run(W, 1, Object.assign({}, idle, { spd: 1 }));
+  assert.strictEqual(W.p.ay, 0);
+});
+
+test('Momohana: voltando para o meio com a Julia lá, ela empurra a Julia aos poucos (sem pulo de 30 px)', () => {
+  const W = arenaMomo();
+  noRocks(W);
+  W.boss.pt = 99;
+  at(W, L.MOMO_HOME.x + 2, L.MOMO_HOME.y);
+  let maxJump = 0, px = W.p.x, py = W.p.ay;
+  for (let t = 0; t < 0.5; t += DT) {
+    L.stepWorld(W, idle, DT);
+    maxJump = Math.max(maxJump, Math.hypot(W.p.x - px, W.p.ay - py)); px = W.p.x; py = W.p.ay;
+  }
+  assert.ok(maxJump <= 6.5, `${maxJump}`);
+  assert.ok(Math.hypot(W.p.x - L.MOMO_HOME.x, W.p.ay - L.MOMO_HOME.y) >= L.R_MOMO + L.C.PW / 2 - 0.01);
+});

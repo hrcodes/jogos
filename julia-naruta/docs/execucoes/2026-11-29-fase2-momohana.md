@@ -36,3 +36,12 @@
 ## Para o Helder decidir
 - Testar no celular e ajustar dificuldade da luta (tempos na tabela do README).
 - Ideia da fase 3.
+
+## Ajustes depois do teste do Helder no celular (mesmo dia)
+- Cache: `?v=` nos scripts do `index.html` (imagens herdam) — o celular mostrava a versão velha.
+- Tubarões: dois logo no começo; aparecem ao entrar na tela; vindo acelerando, o aviso vermelho
+  começa antes (duração inteira) e o salto fica para quando ela chega.
+- Luta da Momohana virou **arena livre** ("tipo Zelda"): anda para qualquer lado, ela no meio
+  (sólida, sem dano), pedras espalhadas, onda em anel. Robô vence sem dano nos 3 modos.
+- Revisão da arena: corrigidos aviso do tubarão acelerando, onda atravessando em quadro lento,
+  empurrão de 30 px ao ela voltar para o meio. Suíte: 97 passaram, 0 falharam.
