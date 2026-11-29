@@ -118,12 +118,16 @@
           if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, 8, 22)) hurt(W, 'kunai', out);
           if (e.wy < p.d - 140) e.alive = false;
           break;
-        case 'shuriken':                 // atravessa a tela girando, baixa (pula) ou alta (abaixa)
-          if (!e.on && ahead < (e.trig || 260)) { e.on = true; e.x = e.from === 'R' ? C.W + 20 : -20; }
+        case 'shuriken': {               // atravessa a tela girando, baixa (pula) ou alta (abaixa)
+          // lança na hora certa para cruzar a Julia quando ela chega andando normal
+          const sx = e.from === 'R' ? C.W + 20 : -20;
+          const lead = C.SPEED * m.speed * Math.abs(sx - p.x) / (C.STAR_V * m.foe);
+          if (!e.on && ahead <= lead) { e.on = true; e.x = sx; }
           if (e.on) e.x += (e.from === 'R' ? -1 : 1) * C.STAR_V * m.foe * dt;
           if (e.on && overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, 16, 12) && !dodged(p, e.alt)) hurt(W, 'shuriken', out);
           if (e.x < -60 || e.x > C.W + 60) e.alive = false;
           break;
+        }
         case 'passaros':                 // bando em voo rasante na altura da cabeça
           if (!e.on && ahead < 560) e.on = true;
           if (e.on) e.wy -= C.BIRD_V * m.foe * dt;
@@ -131,7 +135,11 @@
           if (e.wy < p.d - 140) e.alive = false;
           break;
         case 'cortina': {                // chuva de kunais: bate no chão em ritmo, a sombra avisa
-          const ph = (W.t + e.offset) % e.period;
+          // o ritmo começa quando ela se aproxima, marcado para bater bem quando ela chegaria
+          // andando normal: quem não freia (ou acelera) na hora certa leva
+          if (!e.on && ahead < 320) { e.on = true; e.t0 = W.t + ahead / (C.SPEED * m.speed) - 0.15; }
+          if (!e.on) break;
+          const ph = (((W.t - e.t0) % e.period) + e.period) % e.period;
           e.hot = ph < e.onT;
           e.warn = ph > e.period - 0.6;
           if (e.hot && overlap(p.x, p.d, C.PW, C.PD, C.W / 2, e.wy, C.W, 14)) hurt(W, 'chuva', out);
@@ -142,9 +150,8 @@
           if (e.cf == null && p.d > e.wy + 30 && p.d < e.wy1) e.cf = e.wy;
           if (e.cf != null && e.cf < e.wy1) e.cf += C.SPEED * m.speed * C.COLLAPSE * dt;
           if (e.cf != null && p.d >= e.wy && p.d < e.wy1 && e.cf > p.d - C.PD / 2) {
-            const before = p.inv; p.inv = 0;  // cair da ponte sempre tira vida
+            p.inv = 0;                   // cair da ponte sempre tira vida
             hurt(W, 'ponte', out);
-            if (p.inv === 0) p.inv = before;
             p.d = e.wy - 90; e.cf = null; p.x = (e.x0 + e.x1) / 2;
             out.push({ kind: 'reset-ponte' });
           }

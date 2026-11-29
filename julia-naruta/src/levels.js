@@ -5,10 +5,10 @@
   const E = [];
   const tronco = (wy, x, w) => E.push({ type: 'tronco', wy, x, w });
   const kunai = (wy, x) => E.push({ type: 'kunai', wy, x });
-  const star = (wy, from, alt, trig) => E.push({ type: 'shuriken', wy, from, alt, trig, x: from === 'R' ? 400 : -40 });
+  const star = (wy, from, alt) => E.push({ type: 'shuriken', wy, from, alt, x: from === 'R' ? 400 : -40 });
   const birds = (wy, x, w) => E.push({ type: 'passaros', wy, x, w: w || 90 });
   const lamen = (wy, x) => E.push({ type: 'lamen', wy, x });
-  const chuva = (wy, period, offset) => E.push({ type: 'cortina', wy, period, offset, onT: 0.45 });
+  const chuva = (wy, period) => E.push({ type: 'cortina', wy, period, onT: 0.45 });
 
   // 1) aquecimento: troncos (pular) e o primeiro lamen
   tronco(500, 180, 280);
@@ -40,7 +40,7 @@
   lamen(5900, 180);
 
   // 5) chuva de kunais em ritmo: freie e passe na hora certa
-  chuva(6150, 1.8, 0); chuva(6300, 1.8, 0.6); chuva(6450, 1.8, 1.2); chuva(6600, 1.8, 0.3);
+  chuva(6150, 1.8); chuva(6300, 1.8); chuva(6450, 1.8); chuva(6600, 1.8);
   tronco(6800, 180, 280);
 
   // 6) pergaminho (save) e fim da entrega 1

@@ -52,13 +52,13 @@ test('pássaros: abaixada passa por baixo; em pé leva', () => {
 });
 
 test('shuriken: alta passa abaixando; baixa passa pulando, abaixar não adianta', () => {
-  // cruza o meio do caminho em 0,8 s, quando a Julia chega em wy 120
-  const mk = alt => L.newWorld(lvl([{ type: 'shuriken', wy: 120, from: 'L', alt, x: -40, trig: 260 }]), F);
-  assert.strictEqual(damages(run(mk('high'), 2)).length, 1);
-  assert.strictEqual(damages(run(mk('high'), 2, Object.assign({}, idle, { duck: true }))).length, 0);
-  assert.strictEqual(damages(run(mk('low'), 2, Object.assign({}, idle, { duck: true }))).length, 1);
-  const jump = W => Object.assign({}, idle, { jumpPressed: W.p.d > 100 && W.p.d < 104 });
-  assert.strictEqual(damages(run(mk('low'), 2, jump)).length, 0);
+  // é lançada para cruzar o meio do caminho bem quando a Julia chega em wy 300
+  const mk = alt => L.newWorld(lvl([{ type: 'shuriken', wy: 300, from: 'L', alt, x: -40 }]), F);
+  assert.strictEqual(damages(run(mk('high'), 3)).length, 1);
+  assert.strictEqual(damages(run(mk('high'), 3, Object.assign({}, idle, { duck: true }))).length, 0);
+  assert.strictEqual(damages(run(mk('low'), 3, Object.assign({}, idle, { duck: true }))).length, 1);
+  const jump = W => Object.assign({}, idle, { jumpPressed: W.p.d > 280 && W.p.d < 284 });
+  assert.strictEqual(damages(run(mk('low'), 3, jump)).length, 0);
 });
 
 test('kunai cai em linha reta: desviar para o lado escapa', () => {
@@ -109,14 +109,13 @@ test('ponte prende a Julia na largura dela', () => {
   assert.strictEqual(W.p.x, 135 + L.C.PW / 2);
 });
 
-test('chuva de kunais: pega quando bate no chão, não na hora da sombra', () => {
-  const W = L.newWorld(lvl([{ type: 'cortina', wy: 20, period: 1.8, offset: 0, onT: 0.45 }]), F);
-  W.p.d = 20;
-  const out = run(W, 0.1, Object.assign({}, idle, { spd: -1 }));
-  assert.strictEqual(damages(out).length, 1);
-  const V = L.newWorld(lvl([{ type: 'cortina', wy: 20, period: 1.8, offset: 0.7, onT: 0.45 }]), F);
-  V.p.d = 20;
-  assert.strictEqual(damages(run(V, 0.05)).length, 0);
+test('chuva de kunais: quem passa direto leva; quem freia e espera passa', () => {
+  const mk = () => L.newWorld(lvl([{ type: 'cortina', wy: 300, period: 1.8, onT: 0.45 }]), F);
+  assert.strictEqual(damages(run(mk(), 3)).length, 1);
+  // freia antes da fileira até ela bater, depois segue
+  const W = mk();
+  const out = run(W, 4, V => Object.assign({}, idle, { spd: V.p.d > 230 && V.t < 2.3 ? -1 : 0 }));
+  assert.strictEqual(damages(out).length, 0);
 });
 
 test('fim da fase avisa uma vez', () => {
@@ -157,3 +156,19 @@ test('não é passeio: quem só pula o tempo todo também perde', () => {
   }
   assert.ok(dead && !W.done);
 });
+
+// cada tipo de obstáculo da fase real tem que ameaçar quem não reage
+for (const type of ['tronco', 'kunai', 'shuriken', 'passaros', 'cortina', 'ponte']) {
+  test(`fase 1 de verdade: ${type} acerta quem fica parada no meio`, () => {
+    for (const mode of Object.keys(L.MODES)) {
+      const ph = Object.assign({}, fase1, { entities: fase1.entities.filter(e => e.type === type || e.type === 'fim') });
+      const W = L.newWorld(ph, L.MODES[mode]);
+      W.p.lives = 99;
+      let hits = 0;
+      for (let t = 0; t < 120 && !W.done; t += DT) {
+        for (const o of L.stepWorld(W, idle, DT).out) if (o.kind === 'damage') hits++;
+      }
+      assert.ok(hits > 0, `${type} não acertou ninguém no ${mode}`);
+    }
+  });
+}

@@ -102,7 +102,13 @@
     if (e.code === 'KeyM') { muted = !muted; try { localStorage.setItem('jn-mudo', muted ? '1' : '0'); } catch (_) { /* ok */ } }
   });
   addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
-  addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  function releaseAll() {
+    for (const k in keys) keys[k] = false;
+    document.querySelectorAll('#controls button.on').forEach(b => b.classList.remove('on'));
+    if (state === 'play') togglePause();
+  }
+  addEventListener('blur', releaseAll);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
   if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
   document.querySelectorAll('#controls button').forEach(b => {
@@ -116,7 +122,7 @@
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
   });
   canvas.addEventListener('pointerdown', () => { tapAny = true; audio(); });
-  document.getElementById('pausa').addEventListener('click', () => togglePause());
+  document.getElementById('pausa').addEventListener('pointerdown', e => { e.preventDefault(); togglePause(); });
 
   // ---------- estado ----------
   let state = 'title';   // title | intro | play | pause | dead | end
@@ -128,13 +134,13 @@
     audio(); sfx('click');
     document.body.classList.add('jogando');
     resize();
-    state = 'intro'; introT = 0; tapAny = false; drawIntro.puf = false;
+    state = 'intro'; introT = 0; tapAny = false; jumpBuffer = 0; drawIntro.puf = false;
   }
   document.getElementById('jogar').addEventListener('click', startGame);
 
   function startPhase(from) {
     W = Logic.newWorld(PHASES[0], Logic.MODES[modeId], from);
-    state = 'play';
+    state = 'play'; jumpBuffer = 0; tapAny = false;
     banner = { text: from ? 'DO PERGAMINHO!' : 'FASE 1: FLORESTA', t: 2 };
   }
   function togglePause() {
@@ -454,7 +460,7 @@
           else if (o.kind === 'reset-ponte') { sfx('ponte'); banner = { text: 'A PONTE CAIU!', t: 1.5 }; }
           else if (o.kind === 'damage') {
             sfx('hit'); shake = 0.25;
-            if (o.result === 'dead') { sfx('dead'); state = 'dead'; deadT = 0; tapAny = false; }
+            if (o.result === 'dead') { sfx('dead'); state = 'dead'; deadT = 0; tapAny = false; break; }
           } else if (o.kind === 'end') { sfx('win'); state = 'end'; endT = 0; tapAny = false; }
         }
         tapAny = false;
