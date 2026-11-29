@@ -529,3 +529,69 @@ test('chefão: trava a tela, ataca, e cada hotfix tira 1 de vida até cair', () 
   for (let i = 0; i < 10; i++) L.stepWorld(W, idle, DT);
   assert.ok(W.cam > cam, 'tela voltou a andar');
 });
+
+// ---- regressões da revisão da entrega 3 (2026-11-28) ----
+
+for (const ph of playable) {
+  for (const c of ph.entities.filter(e => e.type === 'card')) {
+    test(`regressão: fase ${ph.id}, quem encosta no card ${c.x} ainda consegue se safar do que vem depois`, () => {
+      const r = playPhase(ph, { blockAt: c.x });
+      assert.equal(r.hits, 0, `levou dano: ${r.hitAt.join(' ')}`);
+    });
+  }
+}
+
+test('regressão: o chefão não solta "500" colado no jogador encostado na direita', () => {
+  const W = world([{ type: 'boss', x: 500 }], 130);
+  const seen = new Set();
+  let shots = 0;
+  for (let i = 0; i < 120 * 8; i++) {
+    L.stepWorld(W, { ...idle, dir: 1 }, DT);    // grudado na direita
+    W.p.inv = 9;                                 // ignora dano: só importa onde o tiro nasce
+    for (const e of W.ents) {
+      if (e.type === 'comment' && !seen.has(e)) {
+        seen.add(e); shots++;
+        assert.ok(e.x - (W.p.x + W.p.w) >= 80, `nasceu a ${Math.round(e.x - (W.p.x + W.p.w))} px`);
+      }
+    }
+  }
+  assert.ok(shots > 0, 'mesmo colado na direita os 500 vêm (com espaço para desviar)');
+});
+
+test('regressão: card não derruba quem está agachado', () => {
+  const p = L.createPlayer(100);
+  L.stepPlayer(p, { ...idle, down: true }, DT, [], -1000, {});
+  p.blocked = 1;
+  L.stepPlayer(p, { ...idle, down: true }, DT, [], -1000, {});
+  assert.ok(p.ducking, 'continua agachado');
+});
+
+test('regressão: bug e POC caem no buraco em vez de andar no ar', () => {
+  const ents = L.buildLevel({ entities: [{ type: 'pit', x: 200, len: 120 }, { type: 'bug', x: 330 }, { type: 'poc', x: 420 }] });
+  const [, bug, poc] = ents;
+  bug.state = 'walk'; bug.y = C.GROUND - bug.h;
+  const far = L.createPlayer(-9999);
+  for (let i = 0; i < 120 * 6; i++) L.stepEntities(ents, DT, 0, far);
+  assert.equal(bug.alive, false, 'bug caiu');
+  assert.equal(poc.alive, false, 'POC caiu');
+});
+
+test('regressão: cair no buraco com 1 vida é fim de jogo', () => {
+  const W = world([{ type: 'pit', x: 200, len: 120 }], 230, 100);
+  W.p.lives = 1;
+  let res = null;
+  for (let i = 0; i < 120 && !res; i++) {
+    const d = L.stepWorld(W, { ...idle, dir: -1 }, DT).out.find(o => o.kind === 'damage');
+    if (d) res = d.result;
+  }
+  assert.equal(res, 'dead');
+});
+
+test('regressão: pacote que cai leva o jogador junto (sai do chão)', () => {
+  const W = world([{ type: 'pit', x: 60, len: 200 }, { type: 'pacote', x: 100, alt: 40 }], 105, 50);
+  const box = W.ents[1];
+  W.p.y = box.y - W.p.h; W.p.onGround = true;
+  for (let i = 0; i < 70; i++) { L.stepWorld(W, idle, DT); W.p.x = 105; }
+  assert.equal(box.state, 'fall');
+  assert.equal(W.p.onGround, false, 'caindo junto');
+});

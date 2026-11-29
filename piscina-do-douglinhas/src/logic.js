@@ -58,7 +58,7 @@
     env = env || {};
     if (p.blocked > 0) {                 // card bloqueado: sem comando até liberar
       p.blocked = Math.max(0, p.blocked - dt);
-      input = { dir: 0, jump: false, jumpPressed: false, down: false };
+      input = { dir: 0, jump: false, jumpPressed: false, down: !!input.down };   // agachado continua agachado
     }
     p.sleepy = !!env.sleepy; p.pull = env.pull || 0; p.lock = !!env.lock;
     const jv = C.JUMP_V * (p.sleepy ? C.SLEEPY_JUMP : 1);
@@ -80,7 +80,7 @@
     p.vy = Math.min(p.vy + C.GRAV * dt, C.MAX_FALL);
 
     p.x += p.vx * dt;
-    const minX = camX + C.LEFT_MARGIN, maxX = camX + C.W - C.RIGHT_MARGIN;
+    const minX = camX + C.LEFT_MARGIN, maxX = camX + C.W - C.RIGHT_MARGIN - (p.lock ? 130 : 0);   // no chefão, distância dele
     if (p.x < minX) p.x = minX;
     if (p.x > maxX) p.x = maxX;
 
@@ -163,7 +163,7 @@
     else if (def.type === 'comment') { /* x, y, vx vêm do review */ }
     else if (def.type === 'pit' || def.type === 'hml') { e.w = def.len; e.h = 0; e.y = C.GROUND; }
     else if (def.type === 'pacote') e.y = C.GROUND - (def.alt || 60);
-    else if (def.type === 'fortify') { e.y = C.GROUND - 150; e.h = 150; }
+    else if (def.type === 'fortify') { e.y = C.GROUND - 130; e.h = 130; }
     else if (def.type === 'merge') { e.top = C.GROUND - 250; e.y = e.top; e.state = 'up'; e.wait = def.delay || 0.6; }
     else if (def.type === 'agenda') { e.baseY = C.GROUND - (def.alt || 70); e.y = e.baseY; }
     else if (def.type === 'boss') { e.y = C.GROUND - h; e.hp = def.hp || 3; e.cd = 1.2; e.fix = 2.2; e.n = 0; e.nf = 0; e.hurt = 0; }
@@ -205,7 +205,7 @@
       if (k === 'bug') {
         const bx = Math.max(camX + 60, Math.min(camX + 380, p.x + 70));
         ents.push(Object.assign(spawn({ type: 'bug', x: bx }), { state: 'fall', y: -40 }));
-      } else {
+      } else if (e.x - 30 > p.x + p.w + 90) {   // não nasce colado no jogador
         ents.push(spawn({ type: 'comment', label: '500', x: e.x - 30, y: COMMENT_Y[k], vx: -(e.shot || 270), state: 'fly' }));
       }
       e.cd = e.hp <= 1 ? 0.8 : e.hp === 2 ? 0.95 : 1.1;       // mais bravo a cada hotfix
@@ -221,8 +221,21 @@
   const COMMENT_Y = { L: C.GROUND - 22, H: C.GROUND - 84 };
 
   /* Atualiza as entidades que se mexem. Ativação depende da câmera/jogador. */
+  /* Inimigo de chão em cima de buraco cai nele. */
+  function holesNow(ents) {
+    let hs = null;
+    for (const e of ents) if (e.alive && (e.type === 'pit' || (e.type === 'hml' && !hmlUp(e)))) (hs || (hs = [])).push(e);
+    return hs;
+  }
+  function overHoleE(e, hs) {
+    if (!hs || e.y + e.h < C.GROUND - 1) return false;
+    const c = e.x + e.w / 2;
+    return hs.some(h => c > h.x + 6 && c < h.x + h.w - 6);
+  }
+
   function stepEntities(ents, dt, camX, p) {
-    const n = ents.length;               // comentários novos só andam no próximo quadro
+    const n = ents.length;
+    const hs = holesNow(ents);               // comentários novos só andam no próximo quadro
     for (let i = 0; i < n; i++) {
       const e = ents[i];
       if (!e.alive) continue;
@@ -250,6 +263,8 @@
         // cai do céu quando você chega perto; no chão, sai andando na sua direção
         const reach = (e.trigger || 200) * Math.max(1, ((p.vx || C.SCROLL) - (p.pull || 0)) / C.SCROLL);
         if (e.state === 'idle' && p.x + p.w > e.x - reach) e.state = 'fall';
+        if (e.state === 'walk' && overHoleE(e, hs)) e.state = 'drop';
+        if (e.state === 'drop') { e.y += 400 * dt; if (e.y > C.H) e.alive = false; continue; }
         if (e.state === 'fall') {
           e.vy = Math.min(e.vy + 1500 * dt, 900);
           const floor = floorUnder(ents, e.x + e.w / 2, e.y + e.h);
@@ -289,6 +304,8 @@
       } else if (e.type === 'poc') {
         // vem pulando na sua direção
         if (e.state === 'squashed') { if (e.t > 0.4) e.alive = false; continue; }
+        if (e.state === 'ground' && overHoleE(e, hs)) e.state = 'drop';
+        if (e.state === 'drop') { e.y += 400 * dt; if (e.y > C.H) e.alive = false; continue; }
         if (e.state === 'idle' && e.x < camX + C.W - 10) e.state = 'ground';
         if (e.state === 'ground') { e.hop -= dt; if (e.hop <= 0) { e.state = 'air'; e.vy = -(e.jump || 620); } }
         else if (e.state === 'air') {

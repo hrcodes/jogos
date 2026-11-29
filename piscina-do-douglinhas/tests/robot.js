@@ -62,12 +62,18 @@ function playPhase(ph, opts) {
   const from = typeof opts.fromCheckpoint === 'number' ? opts.fromCheckpoint
     : opts.fromCheckpoint ? ph.entities.find(e => e.type === 'checkpoint').x : null;
   const cam = from === null ? 0 : from - 140;           // igual ao startPhase do jogo
+  const startX = opts.startX !== undefined ? opts.startX : null;
   const W = { p: L.createPlayer(cam + 130, ph.speed), ents: L.buildLevel(ph, from === null ? 0 : from + 1),
     st: { sp: 0, checkpoint: null }, cam };
   if (from !== null) W.p.inv = 1.2;
   let hits = 0, dead = false, t = 0;
   const hitAt = [];
   while (W.p.x < ph.end && t < (opts.maxT || 120)) {
+    if (opts.blockAt !== undefined && !W.blockedOnce && W.p.x + W.p.w >= opts.blockAt - 4) {
+      // simula "encostou no card": trava como o jogo faz e tira o card
+      W.blockedOnce = true; W.p.blocked = L.C.BLOCK_TIME;
+      for (const e of W.ents) if (e.type === 'card' && Math.abs(e.x - opts.blockAt) < 1) e.alive = false;
+    }
     const plan = choose(W);
     for (let k = 0; k < A_STEPS; k++) {
       const { out } = L.stepWorld(W, inputOf(plan.a, k), DT);
