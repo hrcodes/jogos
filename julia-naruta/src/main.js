@@ -67,6 +67,8 @@
     win: [[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.12], [784, 0.1], [1047, 0.35]],
     click: [[660, 0.04]],
     blink: [[1200, 0.05, 'triangle']],
+    brilho: [[1568, 0.05, 'triangle'], [2093, 0.12, 'triangle']],
+    pose: [[784, 0.08], [1047, 0.08], [1319, 0.08], [1568, 0.25]],
   };
   function sfx(name) {
     if (muted) return;
@@ -74,6 +76,7 @@
     let t = a.currentTime + 0.01;
     if (name === 'puf') { noise(a, 0.6, t, 900); tone(a, 180, 0.4, 'triangle', 900, t); return; }
     if (name === 'ponte') { noise(a, 0.5, t, 500); return; }
+    if (name === 'carga') { tone(a, 160, 2.0, 'sawtooth', 1400, t); tone(a, 240, 2.0, 'square', 2100, t + 0.05); return; }
     for (const [f, d, type, f2] of SFX[name]) { tone(a, f, d, type, f2, t); t += d * 0.9; }
   }
 
@@ -107,6 +110,7 @@
   function schedule() {
     const a = actx; if (!a || !music.on) return;
     const dur = music.fast ? 0.165 : 0.2;
+    if (music.next < a.currentTime) music.next = a.currentTime + 0.05;   // voltou de segundo plano
     while (music.next < a.currentTime + 0.2) {
       const i = music.step % 64, t = music.next;
       if (!muted) {
@@ -148,7 +152,8 @@
     if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
     if (e.code === 'Space') { if (!e.repeat) { jumpBuffer = 0.12; tapAny = true; } e.preventDefault(); }
     if (e.code === 'Enter') tapAny = true;
-    if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+    if (e.code === 'Escape' && (state === 'dead' || state === 'pause')) toTitle();
+    else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
     if (e.code === 'KeyM') toggleMute();
   });
   addEventListener('keyup', e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
@@ -171,7 +176,24 @@
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
   });
-  canvas.addEventListener('pointerdown', () => { tapAny = true; audio(); });
+  // botões desenhados na tela (queda e pausa): guardados a cada quadro, clicados aqui
+  let uiButtons = [];
+  canvas.addEventListener('pointerdown', e => {
+    audio();
+    const r = canvas.getBoundingClientRect();
+    const lx = (e.clientX - r.left) * C.W / r.width, ly = (e.clientY - r.top) * C.H / r.height;
+    const b = uiButtons.find(b => lx >= b.x && lx <= b.x + b.w && ly >= b.y && ly <= b.y + b.h);
+    if (b) { sfx('click'); b.act(); return; }
+    tapAny = true;
+  });
+  function button(label, y, act, main) {
+    const w = 220, h = 44, x = C.W / 2 - w / 2;
+    rect(x, y + 4, w, h, '#5a2008');
+    rect(x, y, w, h, main ? '#ff6b00' : '#fff3b0');
+    text(label, C.W / 2, y + 16, 10, main ? '#fff8e7' : '#8a3300');
+    uiButtons.push({ x, y, w, h, act });
+  }
+  function retry() { startPhase(W.checkpoint || 0); }
   function toggleMute() {
     muted = !muted;
     try { localStorage.setItem('jn-mudo', muted ? '1' : '0'); } catch (_) { /* ok */ }
@@ -192,7 +214,7 @@
     audio(); sfx('click');
     document.body.classList.add('jogando');
     resize();
-    state = 'intro'; introT = 0; tapAny = false; jumpBuffer = 0; drawIntro.puf = false;
+    state = 'intro'; introT = 0; tapAny = false; jumpBuffer = 0; puffs.length = 0;
   }
   document.getElementById('jogar').addEventListener('click', startGame);
 
@@ -488,51 +510,167 @@
   }
 
   // ---------- transformação ----------
+  // silhueta branca de um sprite (para o brilho da transformação), feita uma vez
+  function white(imgEl) {
+    if (imgEl._white || !imgEl.complete || !imgEl.naturalWidth) return imgEl._white || null;
+    const c = document.createElement('canvas'); c.width = imgEl.naturalWidth; c.height = imgEl.naturalHeight;
+    const g = c.getContext('2d'); g.drawImage(imgEl, 0, 0);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fffbe8'; g.fillRect(0, 0, c.width, c.height);
+    imgEl._white = c; return c;
+  }
+  function sparkle(x, y, r, c) {                       // brilho de 4 pontas
+    ctx.fillStyle = c || '#fffbe8';
+    ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r * .25, y - r * .25); ctx.lineTo(x + r, y);
+    ctx.lineTo(x + r * .25, y + r * .25); ctx.lineTo(x, y + r); ctx.lineTo(x - r * .25, y + r * .25);
+    ctx.lineTo(x - r, y); ctx.lineTo(x - r * .25, y - r * .25); ctx.closePath(); ctx.fill();
+  }
+  function bigText(str, x, y, size, color, edge) {     // título com contorno grosso
+    ctx.font = `${size}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = edge;
+    for (let dx = -3; dx <= 3; dx++) for (let dy = -3; dy <= 4; dy++) ctx.fillText(str, x + dx, y + dy);
+    ctx.fillStyle = color; ctx.fillText(str, x, y);
+  }
+  const ease = k => 1 - Math.pow(1 - Math.max(0, Math.min(1, k)), 3);
+  const once = (name, t, at, dt) => t >= at && t - dt < at;
+
+  // ---------- transformação (~7 s; um toque pula) ----------
+  // chega → "!" → carga (aura, raios, folhas em espiral, pisca) → sobe no feixe de luz →
+  // POF! (clarão, fumaça) → revela a ninja (silhueta branca vira cor, brilhos) → pose e título
   function drawIntro(dt) {
     introT += dt;
     if (tapAny && introT > 0.3) { tapAny = false; startPhase(0); return; }
     tapAny = false;
-    // clareira na floresta
-    const g = ctx.createLinearGradient(0, 0, 0, C.H);
-    g.addColorStop(0, '#ff8a1f'); g.addColorStop(0.55, '#ffc23c'); g.addColorStop(0.56, '#9a7b3c'); g.addColorStop(1, '#7a5f2c');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, C.W, C.H);
-    // troncos e folhagem da clareira (sem bolotas)
-    for (const tx of [26, 334]) { rect(tx - 14, 120, 28, 230, '#4a2610'); rect(tx + 6, 120, 6, 230, '#2e1608'); }
-    for (let i = 0; i < 26; i++) leafCluster(hash(i * 5) * C.W, 128 + hash(i * 11) * 40, 5, i, true);
-    for (let i = 0; i < 18; i++) leafCluster(hash(i * 7 + 3) * C.W, 340 + hash(i * 3) * 14, 4, i + 40, false);
-    drawFallingLeaves(dt);
+    const t = introT, cxs = C.W / 2;
 
-    const S = 2, w = SW * S, h = SH * S, cx = C.W / 2 - w / 2;
-    const t = introT;
-    let y = 260;
-    if (t < 1.2) y = C.H + 10 - (C.H + 10 - 260) * Math.min(1, t / 1.2);       // vem andando para o centro
-    const bob = t < 1.2 ? Math.abs(Math.sin(t * 10)) * -4 : 0;
-    ellipse(C.W / 2, y + h - 4, 40, 9, 'rgba(60,30,0,.35)');
-    let spr = SPR.casual;
-    if (t >= 1.3 && t < 2.5) {                                                   // pisca três vezes
-      const k = Math.floor((t - 1.3) / 0.2);
-      if (k % 2 === 0) { ctx.save(); ctx.filter = 'brightness(3)'; }
-      if (k !== Math.floor((t - 1.3 - dt) / 0.2) && k % 2 === 0) sfx('blink');
-      ctx.drawImage(spr, cx, y + bob, w, h);
-      if (k % 2 === 0) ctx.restore();
-    } else if (t >= 2.5 && t < 3.1) {                                            // clarão e fumaça
-      if (!drawIntro.puf) { drawIntro.puf = true; sfx('puf'); for (let i = 0; i < 18; i++) puffs.push({ a: i / 18 * Math.PI * 2, r: 10, life: 1 }); }
-      const k = (t - 2.5) / 0.6;
-      ctx.globalAlpha = 1 - k; rect(0, 0, C.W, C.H, '#fff3b0'); ctx.globalAlpha = 1;
-    } else {
-      if (t >= 3.1) spr = SPR.ninja;
-      ctx.drawImage(spr, cx, y + bob, w, h);
+    // céu de fim de tarde com o sol atrás dela
+    const g = ctx.createLinearGradient(0, 0, 0, C.H);
+    g.addColorStop(0, '#ff7a1a'); g.addColorStop(0.5, '#ffc23c'); g.addColorStop(0.62, '#ffd86a');
+    g.addColorStop(0.63, '#8a6a32'); g.addColorStop(1, '#5e4520');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, C.W, C.H);
+    ellipse(cxs, 330, 120, 120, 'rgba(255,243,176,.35)'); ellipse(cxs, 330, 86, 86, '#fff3b0');
+    for (const tx of [26, 334]) { rect(tx - 14, 110, 28, 300, '#4a2610'); rect(tx + 6, 110, 6, 300, '#2e1608'); }
+    for (let i = 0; i < 26; i++) leafCluster(hash(i * 5) * C.W, 118 + hash(i * 11) * 40, 5, i, true);
+    for (let i = 0; i < 18; i++) leafCluster(hash(i * 7 + 3) * C.W, 402 + hash(i * 3) * 14, 4, i + 40, false);
+
+    // escurece as bordas durante a carga
+    const charge = ease((t - 1.8) / 1.4) * (t < 3.9 ? 1 : Math.max(0, 1 - (t - 3.9) * 2));
+    if (charge > 0) {
+      const v = ctx.createRadialGradient(cxs, 360, 60, cxs, 360, 420);
+      v.addColorStop(0, 'rgba(40,10,0,0)'); v.addColorStop(1, `rgba(40,10,0,${0.7 * charge})`);
+      ctx.fillStyle = v; ctx.fillRect(0, 0, C.W, C.H);
+    }
+
+    const S = 2, w = SW * S, h = SH * S, x = cxs - w / 2;
+    let y = 260;                                                                   // topo do sprite
+    if (t < 1.3) y = C.H + 10 - (C.H + 10 - 260) * ease(t / 1.3);                  // vem andando
+    if (t >= 3.2 && t < 3.9) y = 260 - 26 * ease((t - 3.2) / 0.5);                  // sobe no feixe
+    if (t >= 3.9 && t < 4.5) y = 234;                                               // parada no ar
+    if (t >= 4.5) { const k = Math.min(1, (t - 4.5) / 0.35); y = 234 + 26 * k * k; if (t > 4.85) y = 260 - Math.abs(Math.sin((t - 4.85) * 9)) * 8 * Math.max(0, 1 - (t - 4.85) * 3); }
+    const midY = y + h * 0.55;
+    const bob = t < 1.3 ? -Math.abs(Math.sin(t * 10)) * 4 : 0;
+
+    // raios girando atrás e aura pulsando
+    if (charge > 0) {
+      ctx.save(); ctx.translate(cxs, midY); ctx.rotate(t * 0.8);
+      ctx.fillStyle = `rgba(255,230,120,${0.35 * charge})`;
+      for (let i = 0; i < 12; i++) { ctx.rotate(Math.PI / 6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -420); ctx.lineTo(14, -420); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      const r = 70 + 50 * charge + Math.sin(t * 14) * 6;
+      const aura = ctx.createRadialGradient(cxs, midY, 10, cxs, midY, r);
+      aura.addColorStop(0, `rgba(255,250,210,${0.9 * charge})`); aura.addColorStop(0.5, `rgba(255,170,40,${0.55 * charge})`); aura.addColorStop(1, 'rgba(255,120,20,0)');
+      ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(cxs, midY, r, 0, 6.28); ctx.fill();
+    }
+    // feixe de luz subindo do chão
+    if (t >= 3.0 && t < 4.3) {
+      const k = t < 3.9 ? ease((t - 3.0) / 0.6) : 1 - (t - 3.9) / 0.4, bw = 100 * k;
+      const beam = ctx.createLinearGradient(cxs - bw / 2, 0, cxs + bw / 2, 0);
+      beam.addColorStop(0, 'rgba(255,240,170,0)'); beam.addColorStop(0.5, `rgba(255,252,230,${0.85 * k})`); beam.addColorStop(1, 'rgba(255,240,170,0)');
+      ctx.fillStyle = beam; ctx.fillRect(cxs - bw / 2, 0, bw, 520);
+    }
+    // anéis de energia
+    if (t >= 3.0 && t < 3.9) for (let i = 0; i < 3; i++) {
+      const k = ((t - 3.0) * 1.6 + i / 3) % 1;
+      ctx.strokeStyle = `rgba(255,230,140,${1 - k})`; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(cxs, y + h - 6, 30 + k * 110, 8 + k * 26, 0, 0, 6.28); ctx.stroke();
+    }
+
+    // sombra no chão (some quando ela sobe)
+    ellipse(cxs, 260 + h - 4, 40 - (260 - y) * 0.6, 9, 'rgba(60,30,0,.35)');
+
+    // a Julia: casual até o POF, ninja depois; branca na carga e na revelação
+    const ninja = t >= 3.9, spr = ninja ? SPR.ninja : SPR.casual;
+    let wa = 0;                                                         // quanto de branco por cima
+    if (t >= 1.9 && t < 3.0) wa = (Math.floor((t - 1.9) / 0.18) % 2 === 0 ? 0.85 : 0) * Math.min(1, (t - 1.9) * 2);   // pisca
+    if (t >= 3.0 && t < 3.9) wa = ease((t - 3.0) / 0.6);
+    if (t >= 3.9) wa = Math.max(0, 1 - (t - 4.1) / 0.6);
+    if (!(t >= 3.9 && t < 4.1)) ctx.drawImage(spr, x, y + bob, w, h);
+    const wh = white(spr);
+    if (wh && wa > 0) { ctx.globalAlpha = wa; ctx.drawImage(wh, x, y + bob, w, h); ctx.globalAlpha = 1; }
+    // reflexo de luz passando pelo corpo
+    if (wh && t >= 4.7 && t < 5.2) {
+      const k = (t - 4.7) / 0.5, bx = x - 40 + (w + 80) * k;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(bx, y); ctx.lineTo(bx + 26, y); ctx.lineTo(bx - 14, y + h); ctx.lineTo(bx - 40, y + h); ctx.closePath(); ctx.clip();
+      ctx.globalAlpha = 0.75; ctx.drawImage(wh, x, y, w, h); ctx.restore(); ctx.globalAlpha = 1;
+    }
+
+    // "!" quando ela para
+    if (t >= 1.3 && t < 1.9) {
+      const k = ease((t - 1.3) / 0.15);
+      ctx.save(); ctx.translate(cxs + 54, y + 6); ctx.scale(k, k);
+      sparkle(0, 0, 18, '#fff3b0'); bigText('!', 0, 2, 16, '#e2231a', '#fff8e7'); ctx.restore();
+    }
+    // folhas girando em espiral em volta dela
+    if (charge > 0) for (let i = 0; i < 16; i++) {
+      const a = t * 5 + i * 0.393, r = (130 - 70 * charge) + (i % 3) * 14;
+      const lx = cxs + Math.cos(a) * r, ly = midY + Math.sin(a) * r * 0.55;
+      ctx.save(); ctx.globalAlpha = charge; ctx.translate(lx, ly); ctx.rotate(a * 2);
+      ctx.fillStyle = i % 2 ? '#ff7a1a' : '#ffd23f'; ctx.beginPath(); ctx.ellipse(0, 0, 6, 3, 0, 0, 6.28); ctx.fill(); ctx.restore();
+    }
+
+    // POF!: clarão, tremida e nuvem de fumaça
+    if (once('pof', t, 3.9, dt)) {
+      sfx('puf'); shake = 0.35;
+      for (let i = 0; i < 26; i++) puffs.push({ a: i / 26 * 6.28 + Math.random() * .2, r: 20, v: 90 + Math.random() * 80, s: 16 + Math.random() * 12, life: 1 });
     }
     for (let i = puffs.length - 1; i >= 0; i--) {
-      const f = puffs[i]; f.r += dt * 90; f.life -= dt * 0.9;
+      const f = puffs[i]; f.r += dt * f.v; f.v *= 0.94; f.life -= dt * 0.75;
       if (f.life <= 0) { puffs.splice(i, 1); continue; }
-      ctx.globalAlpha = f.life; ellipse(C.W / 2 + Math.cos(f.a) * f.r, y + h / 2 + Math.sin(f.a) * f.r * 0.7, 18, 14, '#fff8e7'); ctx.globalAlpha = 1;
+      const px = cxs + Math.cos(f.a) * f.r, py = midY + Math.sin(f.a) * f.r * 0.7, ps = f.s * (1.4 - f.life * 0.4);
+      ctx.globalAlpha = Math.min(1, f.life * 1.5);
+      ellipse(px, py, ps + 2, ps * 0.8 + 2, '#d9b27a'); ellipse(px, py - 1, ps, ps * 0.8, '#fff8e7'); ellipse(px - ps * .3, py - ps * .3, ps * .4, ps * .3, '#ffffff');
+      ctx.globalAlpha = 1;
     }
-    if (t >= 3.3) text('JULIA-NARUTA!', C.W / 2, 110, 16, '#fff8e7');
-    if (t >= 4.2) text('FASE 1: FLORESTA', C.W / 2, 150, 10, '#8a3300');
-    if (t < 4.2) text('toque para pular', C.W / 2, 80, 7, '#fff3b0');
-    if (t > 5.2) { drawIntro.puf = false; startPhase(0); }
+    if (t >= 3.9 && t < 4.5) {
+      const k = (t - 3.9) / 0.6;
+      ctx.globalAlpha = Math.max(0, 1 - k * 1.6); rect(0, 0, C.W, C.H, '#fffbe8'); ctx.globalAlpha = 1;
+      ctx.save(); ctx.translate(cxs + 70, 200); ctx.rotate(-0.2); ctx.scale(1 + k * .3, 1 + k * .3); ctx.globalAlpha = Math.max(0, 1 - k);
+      bigText('POF!', 0, 0, 20, '#ff6b00', '#fff8e7'); ctx.restore(); ctx.globalAlpha = 1;
+    }
+    // brilhos piscando em volta da ninja
+    if (t >= 4.1 && t < 6.2) for (let i = 0; i < 9; i++) {
+      const k = (t * 2.2 + hash(i * 9) * 3) % 1, a = hash(i * 3 + 1) * 6.28, r = 70 + hash(i * 5) * 50;
+      sparkle(cxs + Math.cos(a) * r, midY + Math.sin(a) * r * 0.8, 9 * Math.sin(k * Math.PI), i % 2 ? '#fffbe8' : '#ffe066');
+    }
+
+    // título batendo na tela e o nome da fase
+    if (t >= 4.9) {
+      const k = Math.min(1, (t - 4.9) / 0.22), sc = 2.4 - 1.4 * ease(k);
+      if (once('slam', t, 5.12, dt)) { shake = 0.2; sfx('pose'); }
+      ctx.save(); ctx.translate(cxs, 120); ctx.scale(sc, sc); ctx.globalAlpha = k;
+      bigText('JULIA-NARUTA!', 0, 0, 18, '#fff8e7', '#8a3300'); ctx.restore(); ctx.globalAlpha = 1;
+    }
+    if (t >= 5.6) {
+      const k = ease((t - 5.6) / 0.35);
+      ctx.save(); ctx.globalAlpha = k;
+      rect(0, 152, C.W, 30, 'rgba(60,20,0,.55)');
+      text('FASE 1: FLORESTA', cxs - (1 - k) * 200, 161, 10, '#ffd23f'); ctx.restore(); ctx.globalAlpha = 1;
+    }
+    if (once('brilho', t, 1.3, dt)) sfx('brilho');
+    if (once('carga', t, 1.8, dt)) sfx('carga');
+    if (t < 4.9) text('toque para pular', cxs, 60, 7, '#fff3b0');
+    if (t > 7.0) startPhase(0);
   }
+
 
   // ---------- telas de fim ----------
   function drawDead(dt) {
@@ -540,8 +678,11 @@
     rect(0, 0, C.W, C.H, 'rgba(60,20,0,.7)');
     text('A JULIA CAIU!', C.W / 2, 220, 14, '#fff8e7');
     text(W.checkpoint ? 'volta do pergaminho' : 'volta para a largada', C.W / 2, 256, 8, '#fff3b0');
-    if (Math.floor(deadT * 2) % 2) text('toque para tentar de novo', C.W / 2, 300, 7, '#ffd23f');
-    if (tapAny && deadT > 0.8) { tapAny = false; const cp = W.checkpoint; startPhase(cp || 0); }
+    if (deadT > 0.6) {
+      button('TENTAR DE NOVO', 300, retry, true);
+      button('MENU', 360, toTitle);
+      if (tapAny && jumpBuffer > 0) retry();          // espaço/enter também tenta de novo
+    }
     tapAny = false;
   }
   function drawEnd(dt) {
@@ -562,6 +703,7 @@
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (state === 'title') { requestAnimationFrame(frame); return; }
+    uiButtons = [];
     ctx.save();
     if (shake > 0) { shake -= dt; ctx.translate((Math.random() - .5) * 6, (Math.random() - .5) * 6); }
 
@@ -576,6 +718,7 @@
           if (o.kind === 'jump') sfx('jump');
           else if (o.kind === 'lamen') { sfx('lamen'); banner = { text: '+1 VIDA! LAMEN!', t: 1.2 }; }
           else if (o.kind === 'save') { sfx('save'); banner = { text: 'PROGRESSO SELADO!', t: 2 }; flash = 0.4; }
+          else if (o.kind === 'respawn') jumpBuffer = 0;
           else if (o.kind === 'reset-ponte') { sfx('ponte'); banner = { text: 'A PONTE CAIU!', t: 1.5 }; }
           else if (o.kind === 'fall' && o.type === 'vao') { sfx('ponte'); banner = { text: 'PULE OS VAOS!', t: 1.3 }; }
           else if (o.kind === 'damage') {
@@ -596,8 +739,12 @@
       drawFallingLeaves(state === 'play' ? dt : 0);
       if (flash > 0) { flash -= dt; ctx.globalAlpha = Math.max(0, flash * 2); rect(0, 0, C.W, C.H, '#fff3b0'); ctx.globalAlpha = 1; }
       drawHUD();
-      if (state === 'play' || state === 'pause') drawBanner(state === 'play' ? dt : 0);
-      if (state === 'pause') { rect(0, 0, C.W, C.H, 'rgba(60,20,0,.55)'); text('PAUSA', C.W / 2, 280, 16, '#fff8e7'); text('toque em pausa ou P', C.W / 2, 316, 7, '#fff3b0'); }
+      if (state === 'play') drawBanner(dt);
+      if (state === 'pause') {
+        rect(0, 0, C.W, C.H, 'rgba(60,20,0,.55)'); text('PAUSA', C.W / 2, 240, 16, '#fff8e7');
+        button('CONTINUAR', 290, togglePause, true);
+        button('MENU', 350, toTitle);
+      }
       if (state === 'dead') drawDead(dt);
       if (state === 'end') drawEnd(dt);
     }

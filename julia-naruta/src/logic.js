@@ -141,14 +141,16 @@
     const br = bridgeAt(W, p.d), gb = branchAt(W, p.d);
     if (p.z === 0 && br) { lo = br.x0 + C.PW / 2; hi = br.x1 - C.PW / 2; }
     else if (p.z === 0 && gb && p.x >= gb.x0 && p.x <= gb.x1) { lo = gb.x0 + C.PW / 2; hi = gb.x1 - C.PW / 2; }
-    p.x = Math.max(lo, Math.min(hi, p.x));
+    // fora da faixa (entrando na ponte vinda de um galho largo): desliza para dentro, sem teletransporte
+    const tx = Math.max(lo, Math.min(hi, p.x));
+    p.x = Math.abs(tx - p.x) <= 260 * dt || !br ? tx : p.x + Math.sign(tx - p.x) * 260 * dt;
 
     // pisando: guarda o galho; sem onde pisar, cai no vão e volta antes dele
     if (p.fallT === 0 && p.z === 0) {
       if (gb && supported(W, p)) p.lastB = gb;
       else if (W.branches && !br && !supported(W, p)) {
         const b = p.lastB || W.branches[0];
-        fall(W, out, 'vao', { d: Math.max(b.wy0 + 10, b.wy1 - 80), x: (b.x0 + b.x1) / 2 });
+        fall(W, out, 'vao', { d: Math.max(b.wy0 + 10, b.wy1 - 120), x: (b.x0 + b.x1) / 2 });
       }
     }
 
@@ -196,6 +198,7 @@
           break;
         }
         case 'ponte': {                  // desaba atrás dela: precisa acelerar
+          if (p.fallT > 0) { e.cf = null; break; }   // caindo: a ponte se refaz e só volta a desabar quando ela pisar de novo
           if (e.cf == null && p.d > e.wy + 30 && p.d < e.wy1) e.cf = e.wy;
           if (e.cf != null && e.cf < e.wy1) e.cf += C.SPEED * m.speed * C.COLLAPSE * dt;
           if (p.fallT === 0 && e.cf != null && p.d >= e.wy && p.d < e.wy1 && e.cf > p.d - C.PD / 2) {

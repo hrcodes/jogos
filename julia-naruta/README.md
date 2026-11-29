@@ -52,8 +52,11 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 - Lamen: +1 vida (máx. 5). Pergaminho: save ("Progresso selado!").
 - Trilha 8-bit original (escala japonesa de 5 notas), gerada no código; acelera na ponte.
   🔊 ou M liga/desliga o som.
-- 3 vidas. Golpe: ela cai no chão por 0,8 s e fica piscando. Sem vidas: volta do
-  pergaminho (ou da largada).
+- 3 vidas. Golpe: ela cai no chão por 0,8 s e fica piscando. Sem vidas: "A Julia caiu!"
+  com TENTAR DE NOVO (do pergaminho ou da largada) ou MENU. A pausa também tem MENU.
+- Transformação (~7 s, um toque pula): chega, "!", carga com aura, raios e folhas em
+  espiral, sobe num feixe de luz, POF! com fumaça, a ninja aparece em silhueta branca que
+  ganha cor, brilhos, e o título bate na tela.
 
 Modos (`Logic.MODES`), escolhidos na tela inicial e salvos no navegador:
 
