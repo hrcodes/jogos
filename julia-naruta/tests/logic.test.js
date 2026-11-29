@@ -1,0 +1,159 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const L = require('../src/logic.js');
+const { PHASES } = require('../src/levels.js');
+const { playPhase } = require('./robot.js');
+
+const DT = 1 / 60;
+const F = L.MODES.facil;
+const lvl = ents => ({ id: 0, entities: ents, end: 99999 });
+const idle = { dir: 0, spd: 0, jumpPressed: false, duck: false };
+function run(W, secs, input) {
+  const out = [];
+  for (let t = 0; t < secs; t += DT) out.push(...L.stepWorld(W, typeof input === 'function' ? input(W) : (input || idle), DT).out);
+  return out;
+}
+const damages = out => out.filter(o => o.kind === 'damage');
+
+test('anda sozinha na velocidade base; ▲ acelera e ▼ freia', () => {
+  const a = L.newWorld(lvl([]), F), b = L.newWorld(lvl([]), F), c = L.newWorld(lvl([]), F);
+  run(a, 1); run(b, 1, Object.assign({}, idle, { spd: 1 })); run(c, 1, Object.assign({}, idle, { spd: -1 }));
+  assert.ok(Math.abs(a.p.d - 150) < 3);
+  assert.ok(b.p.d > a.p.d * 1.5 && c.p.d < a.p.d * 0.5);
+});
+
+test('não sai do caminho entre as árvores', () => {
+  const W = L.newWorld(lvl([]), F);
+  run(W, 3, Object.assign({}, idle, { dir: -1 }));
+  assert.strictEqual(W.p.x, L.C.PATH_L + L.C.PW / 2);
+});
+
+test('tronco: bate se não pular; pulando passa', () => {
+  const a = L.newWorld(lvl([{ type: 'tronco', wy: 100, x: 180, w: 280 }]), F);
+  assert.strictEqual(damages(run(a, 1.5)).length, 1);
+  const b = L.newWorld(lvl([{ type: 'tronco', wy: 100, x: 180, w: 280 }]), F);
+  const out = run(b, 1.5, W => Object.assign({}, idle, { jumpPressed: W.p.d > 50 && W.p.d < 60 }));
+  assert.strictEqual(damages(out).length, 0);
+});
+
+test('golpe: perde vida, cai no chão parada e fica piscando', () => {
+  const W = L.newWorld(lvl([{ type: 'tronco', wy: 30, x: 180, w: 280 }, { type: 'tronco', wy: 60, x: 180, w: 280 }]), F);
+  const out = run(W, 0.3);
+  assert.strictEqual(W.p.lives, 2);
+  assert.strictEqual(damages(out).length, 1, 'piscando não leva o segundo');
+  const d = W.p.d; run(W, 0.2);
+  assert.ok(W.p.d - d < 1, 'caída não anda');
+});
+
+test('pássaros: abaixada passa por baixo; em pé leva', () => {
+  const mk = () => L.newWorld(lvl([{ type: 'passaros', wy: 300, x: 180, w: 90 }]), F);
+  assert.strictEqual(damages(run(mk(), 3)).length, 1);
+  assert.strictEqual(damages(run(mk(), 3, Object.assign({}, idle, { duck: true }))).length, 0);
+});
+
+test('shuriken: alta passa abaixando; baixa passa pulando, abaixar não adianta', () => {
+  // cruza o meio do caminho em 0,8 s, quando a Julia chega em wy 120
+  const mk = alt => L.newWorld(lvl([{ type: 'shuriken', wy: 120, from: 'L', alt, x: -40, trig: 260 }]), F);
+  assert.strictEqual(damages(run(mk('high'), 2)).length, 1);
+  assert.strictEqual(damages(run(mk('high'), 2, Object.assign({}, idle, { duck: true }))).length, 0);
+  assert.strictEqual(damages(run(mk('low'), 2, Object.assign({}, idle, { duck: true }))).length, 1);
+  const jump = W => Object.assign({}, idle, { jumpPressed: W.p.d > 100 && W.p.d < 104 });
+  assert.strictEqual(damages(run(mk('low'), 2, jump)).length, 0);
+});
+
+test('kunai cai em linha reta: desviar para o lado escapa', () => {
+  const mk = () => L.newWorld(lvl([{ type: 'kunai', wy: 400, x: 180 }]), F);
+  assert.strictEqual(damages(run(mk(), 3)).length, 1);
+  assert.strictEqual(damages(run(mk(), 3, Object.assign({}, idle, { dir: 1 }))).length, 0);
+});
+
+test('lamen dá +1 vida até no máximo 5', () => {
+  const ents = [];
+  for (let i = 1; i <= 4; i++) ents.push({ type: 'lamen', wy: i * 40, x: 180 });
+  const W = L.newWorld(lvl(ents), F);
+  const out = run(W, 2);
+  assert.strictEqual(out.filter(o => o.kind === 'lamen').length, 4);
+  assert.strictEqual(W.p.lives, 5);
+});
+
+test('no Impossível não tem lamen', () => {
+  const W = L.newWorld(lvl([{ type: 'lamen', wy: 40, x: 180 }]), L.MODES.impossivel);
+  assert.strictEqual(W.ents.length, 0);
+});
+
+test('pergaminho salva; sem vidas, volta dele com as vidas do modo', () => {
+  const W = L.newWorld(lvl([{ type: 'pergaminho', wy: 50, x: 180 }]), F);
+  const out = run(W, 1);
+  assert.ok(out.some(o => o.kind === 'save'));
+  W.p.lives = 0;
+  const R = L.restart(W);
+  assert.strictEqual(R.p.d, 50); assert.strictEqual(R.p.lives, 3);
+});
+
+test('ponte desaba: sem acelerar cai e volta para antes dela; acelerando atravessa', () => {
+  const ponte = () => [{ type: 'ponte', wy: 100, wy1: 700, x0: 135, x1: 225 }];
+  const a = L.newWorld(lvl(ponte()), F);
+  const outA = [];
+  for (let t = 0; t < 6 && !outA.some(o => o.kind === 'reset-ponte'); t += DT) outA.push(...L.stepWorld(a, idle, DT).out);
+  assert.ok(outA.some(o => o.kind === 'reset-ponte'));
+  assert.strictEqual(a.p.lives, 2);
+  const b = L.newWorld(lvl(ponte()), F);
+  const outB = run(b, 4, Object.assign({}, idle, { spd: 1 }));
+  assert.strictEqual(damages(outB).length, 0);
+  assert.ok(b.p.d > 700);
+});
+
+test('ponte prende a Julia na largura dela', () => {
+  const W = L.newWorld(lvl([{ type: 'ponte', wy: 0, wy1: 700, x0: 135, x1: 225 }]), F);
+  run(W, 0.5, Object.assign({}, idle, { dir: -1, spd: 1 }));
+  assert.strictEqual(W.p.x, 135 + L.C.PW / 2);
+});
+
+test('chuva de kunais: pega quando bate no chão, não na hora da sombra', () => {
+  const W = L.newWorld(lvl([{ type: 'cortina', wy: 20, period: 1.8, offset: 0, onT: 0.45 }]), F);
+  W.p.d = 20;
+  const out = run(W, 0.1, Object.assign({}, idle, { spd: -1 }));
+  assert.strictEqual(damages(out).length, 1);
+  const V = L.newWorld(lvl([{ type: 'cortina', wy: 20, period: 1.8, offset: 0.7, onT: 0.45 }]), F);
+  V.p.d = 20;
+  assert.strictEqual(damages(run(V, 0.05)).length, 0);
+});
+
+test('fim da fase avisa uma vez', () => {
+  const W = L.newWorld(lvl([{ type: 'fim', wy: 100 }]), F);
+  assert.strictEqual(run(W, 2).filter(o => o.kind === 'end').length, 1);
+});
+
+// --- a fase de verdade ---
+const fase1 = PHASES[0];
+for (const mode of Object.keys(L.MODES)) {
+  test(`robô zera a fase 1 sem dano no ${mode}`, () => {
+    const r = playPhase(fase1, { mode });
+    assert.ok(r.done, `parou em ${Math.round(r.d)}`);
+    assert.strictEqual(r.hits, 0, r.hitAt.join(' '));
+  });
+}
+
+test('robô zera a fase 1 a partir do pergaminho', () => {
+  const save = fase1.entities.find(e => e.type === 'pergaminho').wy;
+  const r = playPhase(fase1, { mode: 'normal', from: save });
+  assert.ok(r.done); assert.strictEqual(r.hits, 0);
+});
+
+test('não é passeio: quem não faz nada perde todas as vidas', () => {
+  const W = L.newWorld(fase1, F);
+  let dead = false;
+  for (let t = 0; t < 120 && !dead && !W.done; t += DT) {
+    for (const o of L.stepWorld(W, idle, DT).out) if (o.result === 'dead') dead = true;
+  }
+  assert.ok(dead && !W.done);
+});
+
+test('não é passeio: quem só pula o tempo todo também perde', () => {
+  const W = L.newWorld(fase1, F);
+  let dead = false;
+  for (let t = 0; t < 120 && !dead && !W.done; t += DT) {
+    for (const o of L.stepWorld(W, Object.assign({}, idle, { jumpPressed: W.p.z === 0 }), DT).out) if (o.result === 'dead') dead = true;
+  }
+  assert.ok(dead && !W.done);
+});

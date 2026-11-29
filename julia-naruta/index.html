@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ff7a00">
 <title>Julia-Naruta</title>
 <meta name="description" content="O jogo da Julia-Naruta.">
@@ -50,6 +50,37 @@
   .petala { position: fixed; top: -12px; width: 8px; height: 8px; background: var(--c, var(--laranja));
     border-radius: 0 60% 0 60%; opacity: .85; z-index: -1; animation: cai linear forwards; }
   @keyframes cai { to { transform: translate(var(--dx), 105vh) rotate(540deg); } }
+  #inicio { display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  #jogar { font: 16px 'Press Start 2P', monospace; color: var(--ink); background: var(--laranja);
+    border: 0; border-radius: 12px; padding: 16px 28px; box-shadow: 0 6px 0 var(--marrom); cursor: pointer;
+    margin-top: 6px; -webkit-tap-highlight-color: transparent; }
+  #jogar:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--marrom); }
+  .modos { display: flex; gap: 8px; }
+  .modos button { font: 9px 'Press Start 2P', monospace; color: var(--marrom); background: rgba(255,248,231,.55);
+    border: 2px solid transparent; border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+  .modos button[aria-pressed="true"] { background: var(--ink); border-color: var(--marrom); }
+  #game { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    image-rendering: pixelated; touch-action: none; }
+  body.jogando #inicio, body.jogando .sol { display: none; }
+  body.jogando #game { display: block; }
+  #controls { display: none; }
+  body.jogando.touch #controls { display: block; }
+  .pad { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; }
+  .pad.esq { left: max(10px, env(safe-area-inset-left)); display: grid;
+    grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 46px); gap: 4px; }
+  .pad.dir { right: max(10px, env(safe-area-inset-right)); display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
+  .pad button { border: 2px solid rgba(255,255,255,.7); background: rgba(60,20,0,.35); color: #fff;
+    font: 16px/1 system-ui, sans-serif; border-radius: 12px; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  .pad.esq [data-k="up"] { grid-column: 2; grid-row: 1; }
+  .pad.esq [data-k="left"] { grid-column: 1; grid-row: 2; }
+  .pad.esq [data-k="right"] { grid-column: 3; grid-row: 2; }
+  .pad.esq [data-k="down"] { grid-column: 2; grid-row: 3; }
+  .pad.dir button { width: 84px; height: 62px; border-radius: 31px; font: 10px 'Press Start 2P', monospace; }
+  .pad button.on { background: rgba(255,210,63,.6); }
+  #pausa { display: none; position: fixed; top: max(8px, env(safe-area-inset-top)); right: 8px; z-index: 3;
+    width: 40px; height: 40px; border-radius: 10px; border: 2px solid rgba(255,255,255,.7);
+    background: rgba(60,20,0,.35); color: #fff; font: 14px system-ui, sans-serif; }
+  body.jogando #pausa { display: block; }
   @media (prefers-reduced-motion: reduce) {
     #julia, .sombra, #julia .egg { animation: none; } .petala { display: none; }
   }
@@ -58,12 +89,35 @@
 <body>
 <canvas id="ceu"></canvas>
 <div class="sol"></div>
-<h1>JULIA<span>-</span>NARUTA</h1>
-<button id="julia" aria-label="Julia — toque para o easter egg">
-  <img src="arte/julia-frente.png" alt="Julia em pixel art">
-  <span class="egg">EASTER EGG</span>
-</button>
-<div class="sombra"></div>
+<section id="inicio">
+  <h1>JULIA<span>-</span>NARUTA</h1>
+  <button id="julia" aria-label="Julia — toque para o easter egg">
+    <img src="arte/julia-frente.png" alt="Julia em pixel art">
+    <span class="egg">EASTER EGG</span>
+  </button>
+  <div class="sombra"></div>
+  <button id="jogar">JOGAR</button>
+  <div class="modos" role="group" aria-label="Modo">
+    <button data-modo="facil">FACIL</button>
+    <button data-modo="normal">NORMAL</button>
+    <button data-modo="impossivel">IMPOSSIVEL</button>
+  </div>
+</section>
+
+<canvas id="game" width="360" height="640"></canvas>
+<button id="pausa" aria-label="Pausar">❚❚</button>
+<div id="controls">
+  <div class="pad esq">
+    <button data-k="up" aria-label="Acelerar">▲</button>
+    <button data-k="left" aria-label="Esquerda">◀</button>
+    <button data-k="right" aria-label="Direita">▶</button>
+    <button data-k="down" aria-label="Frear">▼</button>
+  </div>
+  <div class="pad dir">
+    <button data-k="jump" aria-label="Pular">PULA</button>
+    <button data-k="duck" aria-label="Abaixar">ABAIXA</button>
+  </div>
+</div>
 
 <div id="foto" role="dialog" aria-label="Foto da Julia">
   <div class="moldura"><img src="arte/julia-foto.jpg" alt="Foto da Julia"></div>
@@ -87,6 +141,7 @@
   // folhas laranja e amarelas caindo
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!calmo) setInterval(() => {
+    if (document.body.classList.contains('jogando')) return;
     const p = document.createElement('div');
     p.className = 'petala';
     p.style.left = Math.random() * 100 + 'vw';
@@ -103,5 +158,8 @@
   foto.addEventListener('click', () => { foto.classList.remove('on'); julia.focus(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') foto.classList.remove('on'); });
 </script>
+<script src="src/logic.js"></script>
+<script src="src/levels.js"></script>
+<script src="src/main.js"></script>
 </body>
 </html>

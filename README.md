@@ -26,4 +26,4 @@ vendas (decisão dele, 2026-11-29).
 | Jogo | Pasta | Status |
 |---|---|---|
 | Piscina do Douglinhas | `piscina-do-douglinhas/` | completo (5 fases) |
-| Julia-Naruta | `julia-naruta/` | tela inicial (fases em definição) |
+| Julia-Naruta | `julia-naruta/` | fase 1 até o pergaminho (entrega 1) |

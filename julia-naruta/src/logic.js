@@ -1,0 +1,182 @@
+/* Julia-Naruta — lógica pura (sem DOM) da corrida vertical: movimento, pulo, abaixar,
+ * velocidade, obstáculos, vidas, pergaminho (save). Roda no navegador (window.Logic) e no
+ * Node (module.exports) para os testes.
+ *
+ * Coordenadas: x = lateral (0..W); d = distância percorrida no caminho (cresce para cima da
+ * tela). Cada obstáculo tem wy = distância onde está. Na tela: y = PY - (wy - d). */
+(function (root) {
+  'use strict';
+
+  const C = {
+    W: 360, H: 640, PY: 470,             // tela lógica (em pé) e linha da Julia
+    PATH_L: 40, PATH_R: 320,              // bordas do caminho entre as árvores
+    SPEED: 150, FAST: 1.6, SLOW: 0.45,    // velocidade base e multiplicadores (▲ / ▼)
+    MOVE: 190,                            // lateral
+    JUMP_V: 330, GRAV: 1000, JUMP_CLEAR: 6,
+    PW: 22, PD: 16,                       // caixa da Julia no chão (largura, profundidade)
+    HURT: 0.8, INV: 1.1, MAX_LIVES: 5,
+    COLLAPSE: 1.3,                        // ponte desaba a 1,3× a velocidade base (▲ escapa)
+    KUNAI_V: 260, BIRD_V: 110, STAR_V: 250,
+  };
+
+  /* Modos: speed = velocidade do caminho; foe = velocidade dos inimigos; inv = tempo
+   * piscando depois de um golpe; items = lamens no caminho. */
+  const MODES = {
+    facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true },
+    normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true },
+    impossivel: { id: 'impossivel', name: 'IMPOSSIVEL', speed: 1.28, foe: 1.4, inv: 0.55, lives: 3, items: false },
+  };
+
+  const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
+    Math.abs(ax - bx) * 2 < aw + bw && Math.abs(ay - by) * 2 < ah + bh;
+
+  function createPlayer(d, mode) {
+    return { x: C.W / 2, d: d || 0, z: 0, vz: 0, duck: false, speed: 0, lives: mode.lives,
+      inv: 0, hurt: 0, step: 0 };
+  }
+
+  /* Monta os obstáculos a partir dos dados da fase (cópias), a partir de `from`. */
+  function buildLevel(level, from, mode) {
+    const ents = [];
+    for (const src of level.entities) {
+      if (src.wy < (from || 0) + 1 && src.type !== 'ponte') continue;
+      if (src.type === 'ponte' && src.wy1 < (from || 0)) continue;
+      if (src.type === 'lamen' && !mode.items) continue;
+      const e = Object.assign({ alive: true, on: false }, src);
+      if (e.type === 'cortina') e.hot = false;
+      ents.push(e);
+    }
+    return ents;
+  }
+
+  function newWorld(level, mode, from) {
+    const start = from || 0;
+    const W = { level, mode, t: 0, p: createPlayer(start, mode), ents: buildLevel(level, start, mode),
+      checkpoint: from ? from : null, done: false };
+    if (from) W.p.inv = 1.2;
+    return W;
+  }
+
+  /* Altura em que o obstáculo pega: 'low' (pular passa), 'high' (abaixar passa), 'all'. */
+  function dodged(p, alt) {
+    if (alt === 'low') return p.z > C.JUMP_CLEAR;
+    if (alt === 'high') return p.duck;
+    return false;
+  }
+
+  function hurt(W, type, out) {
+    const p = W.p;
+    if (p.inv > 0) return;
+    p.lives -= 1; p.hurt = C.HURT; p.inv = C.HURT + C.INV * W.mode.inv; p.z = 0; p.vz = 0; p.duck = false;
+    out.push({ kind: 'damage', type, result: p.lives <= 0 ? 'dead' : 'hurt' });
+  }
+
+  function bridgeAt(W, d) {
+    for (const e of W.ents) if (e.type === 'ponte' && d >= e.wy && d <= e.wy1) return e;
+    return null;
+  }
+
+  /* Um passo da simulação. input = { dir: -1|0|1, spd: -1|0|1, jumpPressed, duck } */
+  function stepWorld(W, input, dt) {
+    const p = W.p, m = W.mode, out = [];
+    W.t += dt;
+    const ctrl = p.hurt <= 0;
+    if (p.hurt > 0) p.hurt = Math.max(0, p.hurt - dt);
+    if (p.inv > 0) p.inv = Math.max(0, p.inv - dt);
+
+    // velocidade: ▲ acelera, ▼ freia; caída no chão não anda
+    const mul = !ctrl ? 0 : input.spd > 0 ? C.FAST : input.spd < 0 ? C.SLOW : 1;
+    p.speed = C.SPEED * m.speed * mul;
+    p.d += p.speed * dt;
+    p.step += p.speed * dt;
+
+    // pulo e abaixar
+    if (ctrl && input.jumpPressed && p.z === 0 && !p.duck) { p.vz = C.JUMP_V; out.push({ kind: 'jump' }); }
+    if (p.z > 0 || p.vz > 0) {
+      p.z += p.vz * dt; p.vz -= C.GRAV * dt;
+      if (p.z <= 0) { p.z = 0; p.vz = 0; out.push({ kind: 'land' }); }
+    }
+    p.duck = ctrl && !!input.duck && p.z === 0;
+
+    // lateral
+    if (ctrl) p.x += (input.dir || 0) * C.MOVE * (p.duck ? 0.5 : 1) * dt;
+    let lo = C.PATH_L + C.PW / 2, hi = C.PATH_R - C.PW / 2;
+    const br = bridgeAt(W, p.d);
+    if (br) { lo = br.x0 + C.PW / 2; hi = br.x1 - C.PW / 2; }
+    p.x = Math.max(lo, Math.min(hi, p.x));
+
+    for (const e of W.ents) {
+      if (!e.alive) continue;
+      const ahead = e.wy - p.d;
+      switch (e.type) {
+        case 'tronco':
+          if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, e.w, 14) && !dodged(p, 'low')) hurt(W, 'tronco', out);
+          break;
+        case 'kunai':                    // cai de cima em linha reta
+          if (!e.on && ahead < 560) e.on = true;
+          if (e.on) e.wy -= C.KUNAI_V * m.foe * dt;
+          if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, 8, 22)) hurt(W, 'kunai', out);
+          if (e.wy < p.d - 140) e.alive = false;
+          break;
+        case 'shuriken':                 // atravessa a tela girando, baixa (pula) ou alta (abaixa)
+          if (!e.on && ahead < (e.trig || 260)) { e.on = true; e.x = e.from === 'R' ? C.W + 20 : -20; }
+          if (e.on) e.x += (e.from === 'R' ? -1 : 1) * C.STAR_V * m.foe * dt;
+          if (e.on && overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, 16, 12) && !dodged(p, e.alt)) hurt(W, 'shuriken', out);
+          if (e.x < -60 || e.x > C.W + 60) e.alive = false;
+          break;
+        case 'passaros':                 // bando em voo rasante na altura da cabeça
+          if (!e.on && ahead < 560) e.on = true;
+          if (e.on) e.wy -= C.BIRD_V * m.foe * dt;
+          if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, e.w, 18) && !dodged(p, 'high')) hurt(W, 'passaros', out);
+          if (e.wy < p.d - 140) e.alive = false;
+          break;
+        case 'cortina': {                // chuva de kunais: bate no chão em ritmo, a sombra avisa
+          const ph = (W.t + e.offset) % e.period;
+          e.hot = ph < e.onT;
+          e.warn = ph > e.period - 0.6;
+          if (e.hot && overlap(p.x, p.d, C.PW, C.PD, C.W / 2, e.wy, C.W, 14)) hurt(W, 'chuva', out);
+          if (e.wy < p.d - 200) e.alive = false;
+          break;
+        }
+        case 'ponte': {                  // desaba atrás dela: precisa acelerar
+          if (e.cf == null && p.d > e.wy + 30 && p.d < e.wy1) e.cf = e.wy;
+          if (e.cf != null && e.cf < e.wy1) e.cf += C.SPEED * m.speed * C.COLLAPSE * dt;
+          if (e.cf != null && p.d >= e.wy && p.d < e.wy1 && e.cf > p.d - C.PD / 2) {
+            const before = p.inv; p.inv = 0;  // cair da ponte sempre tira vida
+            hurt(W, 'ponte', out);
+            if (p.inv === 0) p.inv = before;
+            p.d = e.wy - 90; e.cf = null; p.x = (e.x0 + e.x1) / 2;
+            out.push({ kind: 'reset-ponte' });
+          }
+          break;
+        }
+        case 'lamen':
+          if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, 18, 16) && p.hurt <= 0) {
+            e.alive = false;
+            p.lives = Math.min(C.MAX_LIVES, p.lives + 1);
+            out.push({ kind: 'lamen' });
+          }
+          break;
+        case 'pergaminho':
+          if (p.d >= e.wy) {
+            e.alive = false; W.checkpoint = e.wy;
+            out.push({ kind: 'save', wy: e.wy });
+          }
+          break;
+        case 'fim':
+          if (p.d >= e.wy && !W.done) { W.done = true; out.push({ kind: 'end' }); }
+          break;
+      }
+    }
+    return { out };
+  }
+
+  /* Sem vidas: volta do pergaminho (ou do começo), com as vidas do modo. */
+  function restart(W) {
+    return newWorld(W.level, W.mode, W.checkpoint);
+  }
+
+  const api = { C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.Logic = api;
+})(typeof window !== 'undefined' ? window : this);

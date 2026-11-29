@@ -3,3 +3,4 @@ lixo/
 desktop.ini
 Thumbs.db
 .claude/
+__pycache__/

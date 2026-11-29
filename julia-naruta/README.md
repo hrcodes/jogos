@@ -1,6 +1,6 @@
 # Julia-Naruta
 
-Status: avatar aprovado; definindo entrada, contexto e fases.
+Status: entrega 1 — transformação e fase 1 até o pergaminho (falta a Yorukage).
 
 Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 
@@ -25,14 +25,54 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 - Sem personagem do Naruto (direito autoral): visual ninja próprio. Julia é o sol
   (laranja e preto, sol na bandana); a rival Yorukage é a lua (azul-noite e roxo,
   cabelo escuro liso, cachecol, lua na bandana), sem traços do Sasuke.
+- Plano da fase 1 aprovado: lamen dá +1 vida até 5; ponte que desaba (acelerar) e
+  chuva de kunais em ritmo (frear); modos Fácil, Normal e Impossível desde já.
 - Tocar na Julia na tela inicial abre o easter egg com a foto dela.
-- Tela inicial só com o título e o avatar dela.
 - O easter egg mostra a foto real (`arte/julia-foto.jpg`, gravada sem metadados). Decisão do
   Helder, sabendo que o repo é público (2026-11-29).
 
+## Como joga (fase 1)
+- O caminho desce sozinho; a Julia corre para cima entre as árvores de outono.
+- Controles: setas/WASD (◀ ▶ lados, ▲ acelera, ▼ freia), espaço pula, Shift ou C abaixa,
+  P pausa, M som. No celular: cruz de setas à esquerda, PULA e ABAIXA à direita.
+- Obstáculos:
+  - **Tronco:** caído no caminho; pule (ou passe pelo vão).
+  - **Kunai:** cai de cima em linha reta (um "!" vermelho avisa); desvie para o lado.
+  - **Shuriken:** atravessa a tela girando; baixa = pule, alta = abaixe.
+  - **Pássaros:** bando em voo rasante; abaixe ou desvie.
+  - **Ponte de cordas:** desaba atrás dela, mais rápido que o passo normal; acelere.
+    Se cair, perde vida e volta para antes da ponte.
+  - **Chuva de kunais:** fileiras que batem no chão em ritmo; a sombra vermelha avisa.
+    Freie e passe na hora certa.
+- Lamen: +1 vida (máx. 5). Pergaminho: save ("Progresso selado!").
+- 3 vidas. Golpe: ela cai no chão por 0,8 s e fica piscando. Sem vidas: volta do
+  pergaminho (ou da largada).
+
+Modos (`Logic.MODES`), escolhidos na tela inicial e salvos no navegador:
+
+| Modo | Velocidade | Inimigos | Pisca após golpe | Lamen |
+|---|---|---|---|---|
+| Fácil | 1,00× | 1,00× | 1,1 s | sim |
+| Normal | 1,12× | 1,18× | 0,9 s | sim |
+| Impossível | 1,28× | 1,40× | 0,6 s | não |
+
+## Como funciona
+- `index.html` + `src/logic.js` (regras, sem DOM, testado), `src/levels.js` (dados da
+  fase), `src/main.js` (desenho, controles, sons, telas). Sem build e sem biblioteca.
+- Tela lógica 360×640 (em pé) que escala para a tela.
+
 ## Arte
-- `arte/sprite_julia.py` gera `arte/julia-frente.png` e `arte/previa-julia.png`
-  (`uv run --with pillow python arte/sprite_julia.py`).
+- `arte/sprite_julia.py` → `arte/julia-frente.png` (avatar).
+- `arte/sprite_ninjas.py` → `arte/julia-ninja.png`, `arte/yorukage.png`.
+- `arte/sprite_costas.py` → `arte/julia-costas.png` (correndo de costas: 4 quadros + abaixar).
+- Rodar com `uv run --with pillow python arte/<arquivo>.py`.
+
+## Testes
+`node --test tests/` — lógica pura. `tests/robot.js` é um robô que decide os comandos
+simulando ~1 s à frente; o teste exige que ele zere a fase **sem levar dano** em cada modo
+(prova que é justa) e que quem não faz nada ou só pula perca (prova que não é passeio).
+`node tests/robot.js` mostra o resultado por modo.
 
 ## Rodar local
-`python3 -m http.server` na pasta `Jogos/` e abrir `/julia-naruta/`.
+`python3 -m http.server` na pasta `Jogos/` e abrir `/julia-naruta/` (`?debug` expõe
+`window.__jn`).
