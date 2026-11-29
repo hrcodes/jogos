@@ -14,6 +14,7 @@
 
   const sheet = new Image(); sheet.src = 'arte/douglinhas-sheet.png';
   const front = new Image(); front.src = 'arte/douglinhas-frente.png';
+  const photo = new Image(); photo.src = 'arte/douglas-pixel.png';   // a foto dele, pixelizada
 
   // ---------- tela ----------
   const canvas = document.getElementById('game');
@@ -126,6 +127,7 @@
     if (k) { e.preventDefault(); if (!e.repeat) press(k); else keys[k] = true; }
     if (e.repeat) return;
     if (e.code === 'Enter') confirm();
+    else if (S.photo && e.code === 'Escape') S.photo = false;
     else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
     else if (e.code === 'KeyM') toggleMute();
   });
@@ -180,7 +182,7 @@
     S.mode = 'play'; S.cut = null; S.parts = []; S.toasts = []; S.banner = 2.2;
     releaseAll();
   }
-  function goTitle() { S.mode = 'title'; S.cut = null; }
+  function goTitle() { S.mode = 'title'; S.cut = null; S.photo = false; }
   function togglePause() {
     if (S.mode === 'play') S.mode = 'pause';
     else if (S.mode === 'pause') S.mode = 'play';
@@ -827,6 +829,7 @@
     // Douglinhas de frente, joinha de dono do time
     const bob = Math.round(Math.sin(S.t * 2.5) * 3);
     ctx.drawImage(front, 0, 0, FRONT_W, FRONT_H, 70, 70 + bob, FRONT_W * 2, FRONT_H * 2);
+    S.ui.push({ x: 76, y: 70, w: 116, h: 196, action: () => { S.photo = true; } });   // clicar nele mostra a foto
     text('Atravesse a sprint e', 380, 122, 8, '#ffffff', 'center');
     text('chegue na piscina!', 380, 136, 8, '#ffffff', 'center');
     // fases
@@ -843,6 +846,19 @@
     if (!isTouch) text('SETAS: andar, pular e abaixar   ESPACO: pular   P: pausa', C.W / 2, 300, 6, '#d6e2f0', 'center');
     text('Café: corre  ·  Gartic: escudo  ·  Rollback: +1 vida  ·  Pise nos bugs', C.W / 2, 316, 6, '#d6e2f0', 'center');
     button(C.W - 70, 10, 60, 20, muted ? 'SOM: NÃO' : 'SOM: SIM', toggleMute, { small: true });
+  }
+
+  // O Douglinhas de verdade (foto pixelizada), aberta ao clicar nele no título.
+  function drawPhoto() {
+    S.ui = [];
+    dim(0.75);
+    const pw = photo.width || 96, ph = photo.height || 246;
+    const bw = pw + 24, bh = ph + 52, bx = Math.round((C.W - bw) / 2), by = Math.round((C.H - bh) / 2);
+    ctx.fillStyle = '#ffffff'; rr(ctx, bx, by, bw, bh, 8); ctx.fill();
+    ctx.drawImage(photo, bx + 12, by + 12);
+    text('O DOUGLINHAS', C.W / 2, by + ph + 22, 8, '#1d3557', 'center');
+    text('DE VERDADE', C.W / 2, by + ph + 34, 6, '#5b5f6b', 'center');
+    S.ui.push({ x: 0, y: 0, w: C.W, h: C.H, action: () => { S.photo = false; }, primary: true });
   }
 
   function drawWorld() {
@@ -912,7 +928,7 @@
     S.ui = [];
     ctx.imageSmoothingEnabled = false;
     if (S.mode === 'loading') { rect(0, 0, C.W, C.H, '#06263d'); text('Carregando...', C.W / 2, C.H / 2, 8, '#fff', 'center'); return; }
-    if (S.mode === 'title') { drawTitle(); return; }
+    if (S.mode === 'title') { drawTitle(); if (S.photo) drawPhoto(); return; }
     drawWorld();
     if (S.mode === 'cut') drawCut();
     if (S.mode === 'play' || S.mode === 'pause' || S.mode === 'gameover') drawHUD();
@@ -932,7 +948,7 @@
     requestAnimationFrame(frame);
   }
 
-  const loaded = Promise.all([sheet, front].map(img => img.decode ? img.decode().catch(() => null) : null));
+  const loaded = Promise.all([sheet, front, photo].map(img => img.decode ? img.decode().catch(() => null) : null));
   const fontReady = document.fonts && document.fonts.load ? Promise.race([
     document.fonts.load(`8px ${FONT}`), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
   Promise.all([loaded, fontReady]).then(() => { buildOffice(); S.mode = 'title'; });
