@@ -31,3 +31,7 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
 |---|---|---|
 | Piscina do Douglinhas | `piscina-do-douglinhas/` | completo (5 fases) |
 | Julia-Naruta | `julia-naruta/` | fase 1 completa, com a chefona Yorukage |
+
+## Licença
+
+© 2026 Helder Oliveira. Todos os direitos reservados — ver [LICENSE](LICENSE). O rodapé da página inicial diz o mesmo.
