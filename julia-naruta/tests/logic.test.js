@@ -353,12 +353,15 @@ test('Yorukage: piscando 1,3 s depois de um acerto, a shuriken passa direto (sem
   assert.ok(!out.some(o => o.kind === 'boss-block'), 'sem TINK');
 });
 
-test('Yorukage não defende com a kunai em nenhum modo (só some na fumaça)', () => {
-  for (const m of Object.keys(L.MODES)) assert.strictEqual(L.MODES[m].block, 0);
-  const W = toArena(arena()); W.boss.cd = 999;
-  const out = run(W, 15, V => { if (V.boss.tele === 0) V.boss.x = V.p.x; return Object.assign({}, idle, { shoot: true }); });
-  assert.ok(!out.some(o => o.kind === 'boss-block'));
-  assert.ok(out.some(o => o.kind === 'boss-tele'));
+test('Yorukage só defende com a kunai (TINK) no Impossível', () => {
+  assert.strictEqual(L.MODES.facil.block, 0);
+  assert.strictEqual(L.MODES.normal.block, 0);
+  assert.ok(L.MODES.impossivel.block > 0);
+  const shootAt = m => { const W = toArena(arena()); W.mode = L.MODES[m]; W.boss.cd = 999;
+    return run(W, 15, V => { if (V.boss.tele === 0) V.boss.x = V.p.x; return Object.assign({}, idle, { shoot: true }); }); };
+  const f = shootAt('facil');
+  assert.ok(!f.some(o => o.kind === 'boss-block')); assert.ok(f.some(o => o.kind === 'boss-tele'));
+  assert.ok(shootAt('impossivel').some(o => o.kind === 'boss-block'));
 });
 
 test('Yorukage: 6 acertos vencem a luta (fim da fase)', () => {

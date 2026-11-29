@@ -28,12 +28,12 @@
    * piscando depois de um golpe; items = lamens no caminho. */
   const MODES = {
     // na luta: dodge = chance de a Yorukage sumir na fumaça; block = defender com a kunai (desligado,
-    // decisão do Helder 2026-11-29: tirar o TINK; fumaça e o piscar de 1,3 s ficam); fire = s entre ataques
+    // decisão do Helder 2026-11-29: TINK só no Impossível; fumaça e o piscar de 1,3 s em todos); fire = s entre ataques
     facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true, dodge: 0.35, block: 0, fire: 1.7, rage: 1 },
     normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true, dodge: 0.4, block: 0, fire: 1.4, rage: 2 },
     // Impossível: bem mais rápido, galhos mais estreitos, chuva mais apertada e obstáculos extras
     impossivel: { id: 'impossivel', name: 'IMPOSSIVEL', speed: 1.4, foe: 1.65, inv: 0.45, lives: 3, items: false,
-      hard: true, narrow: 22, rain: 0.82, dodge: 0.45, block: 0, fire: 1.15, rage: 3 },
+      hard: true, narrow: 22, rain: 0.82, dodge: 0.45, block: 0.35, fire: 1.15, rage: 3 },
   };
 
   const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
