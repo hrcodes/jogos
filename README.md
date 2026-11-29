@@ -14,7 +14,9 @@ Jogos de apresentação (ex.: CBM) continuam no repo `apresentacoes`, junto da a
 
 Esta pasta é o repositório **público** [hrcodes/jogos](https://github.com/hrcodes/jogos),
 publicado pelo GitHub Pages em **https://hrcodes.github.io/jogos/**.
-Tudo o que entra aqui fica público; não coloque dado pessoal nem segredo.
+Tudo o que entra aqui fica público; não coloque dado pessoal nem segredo. Exceção: o
+contato do Helder (WhatsApp, Instagram, e-mail) na página inicial, que virou portfólio de
+vendas (decisão dele, 2026-11-29).
 
 - Cada `index.html` vira um link: `https://hrcodes.github.io/jogos/<caminho da pasta>/`.
 - A página inicial (`index.html` na raiz) lista os jogos; acrescente um card ao publicar um novo.
