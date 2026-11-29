@@ -395,10 +395,53 @@ test('fase 1: a arena vem depois do segundo pergaminho', () => {
   assert.ok(saves[1] < ar && ar - saves[1] < 600);
 });
 
+test('Yorukage: o último acerto da Julia ganha de um golpe no mesmo instante', () => {
+  const W = toArena(arena());
+  W.mode = Object.assign({}, F, { dodge: 0, block: 0 });
+  const b = W.boss; b.hp = 1; b.vx = 0; b.x = W.p.x; b.cd = 999; b.t = 99;
+  W.p.lives = 1;
+  // tiro da Yorukage vem antes na lista e chega na Julia no mesmo quadro do acerto final
+  W.shots = [{ own: 'y', x: W.p.x, ay: 23, vx: 0, vay: 0 }, { own: 'j', x: b.x, ay: L.C.BOSS_AY, vx: 0, vay: 0 }];
+  const { out } = L.stepWorld(W, idle, DT);
+  assert.ok(out.some(o => o.kind === 'boss-win'));
+  assert.ok(!out.some(o => o.kind === 'damage'));
+  assert.strictEqual(W.p.lives, 1);
+});
+
+test('na luta a Julia não pula (o PULA some da tela)', () => {
+  const W = toArena(arena());
+  const out = run(W, 0.3, Object.assign({}, idle, { jumpPressed: true }));
+  assert.ok(!out.some(o => o.kind === 'jump'));
+});
+
+test('fase 1: pisar no 2º pergaminho salva e morrer na arena volta dele, sem tiros nem chefona', () => {
+  const saves = fase1.entities.filter(e => e.type === 'pergaminho').map(e => e.wy);
+  const semVaos = Object.assign({}, fase1, { branches: null });   // só o save e a arena, sem cair nos vãos
+  const W = L.newWorld(semVaos, F, saves[1] - 100);
+  W.p.inv = 9;
+  for (let t = 0; t < 6 && !W.boss; t += DT) L.stepWorld(W, idle, DT);
+  assert.strictEqual(W.checkpoint, saves[1]);
+  assert.ok(W.boss);
+  W.p.inv = 0; W.p.lives = 1;
+  let dead = false;
+  for (let t = 0; t < 30 && !dead; t += DT) for (const o of L.stepWorld(W, idle, DT).out) if (o.result === 'dead') dead = true;
+  assert.ok(dead);
+  const R = L.restart(W);
+  assert.strictEqual(R.p.d, saves[1]); assert.strictEqual(R.p.lives, 3);
+  assert.strictEqual(R.boss, null); assert.deepStrictEqual(R.shots, []);
+  assert.ok(R.ents.some(e => e.type === 'arena' && e.alive), 'a arena volta');
+  for (let t = 0; t < 6 && !R.boss; t += DT) L.stepWorld(R, idle, DT);
+  assert.ok(R.boss && R.boss.hp === 6);
+});
+
+// "justa" = um robô com 0,25 s de reação, que enxerga ~1 s à frente, vence sem dano.
+// Rodamos com várias sementes de sorteio (largada, pergaminho, outras), não só uma.
 for (const mode of Object.keys(L.MODES)) {
-  test(`robô vence a Yorukage sem dano no ${mode} (a luta é justa)`, () => {
-    const r = playPhase(fase1, { mode, from: 12990 });
-    assert.ok(r.done, `Yorukage ficou com ${r.bossHp}`);
-    assert.strictEqual(r.hits, 0, r.hitAt.join(' '));
+  test(`robô vence a Yorukage sem dano no ${mode}, com várias sementes (a luta é justa)`, () => {
+    for (const from of [12600, 12700, 12900, 12990]) {
+      const r = playPhase(fase1, { mode, from });
+      assert.ok(r.done, `de ${from}: Yorukage ficou com ${r.bossHp}`);
+      assert.strictEqual(r.hits, 0, `de ${from}: ` + r.hitAt.join(' '));
+    }
   });
 }

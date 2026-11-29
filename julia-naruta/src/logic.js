@@ -188,23 +188,26 @@
         }
       }
     }
-    // tiros andam e acertam
+    // tiros andam e acertam: primeiro os da Julia (se ela vence neste instante, a vitória
+    // ganha de um golpe no mesmo quadro), depois os da Yorukage
     for (const s of W.shots) {
       if (s.dead) continue;
       s.x += s.vx * dt; s.ay += s.vay * dt;
-      if (s.own === 'j') {
-        if (b.tele === 0 && Math.abs(s.x - b.x) < 20 && Math.abs(s.ay - C.BOSS_AY) < 30) {
-          s.dead = true;
-          if (b.hurtT > 0) { out.push({ kind: 'boss-block', x: s.x }); continue; }   // piscando: não conta
-          b.hp -= 1; b.hurtT = C.BOSS_INV;
-          out.push({ kind: 'boss-hit', hp: b.hp });
-          if (b.hp <= 0) { b.dead = true; W.done = true; out.push({ kind: 'boss-win' }); return; }
-          if (rng(W) < 0.5) {             // foge para o outro lado na fumaça
-            const to = b.x < C.W / 2 ? C.W - 70 - rng(W) * 60 : 70 + rng(W) * 60;
-            out.push({ kind: 'boss-tele', from: b.x, to }); b.tele = 0.35; b.teleTo = to;
-          }
+      if (s.own === 'j' && b.tele === 0 && Math.abs(s.x - b.x) < 20 && Math.abs(s.ay - C.BOSS_AY) < 30) {
+        s.dead = true;
+        if (b.hurtT > 0) { out.push({ kind: 'boss-block', x: s.x }); continue; }   // piscando: não conta
+        b.hp -= 1; b.hurtT = C.BOSS_INV;
+        out.push({ kind: 'boss-hit', hp: b.hp });
+        if (b.hp <= 0) { b.dead = true; W.done = true; W.shots = []; out.push({ kind: 'boss-win' }); return; }
+        if (rng(W) < 0.5) {             // foge para o outro lado na fumaça
+          const to = b.x < C.W / 2 ? C.W - 70 - rng(W) * 60 : 70 + rng(W) * 60;
+          out.push({ kind: 'boss-tele', from: b.x, to }); b.tele = 0.35; b.teleTo = to;
         }
-      } else if (overlap(p.x, 22, 28, 52, s.x, s.ay, 12, 12) && p.inv <= 0) {   // corpo, do pé à cabeça
+      }
+    }
+    for (const s of W.shots) {
+      if (s.dead) continue;
+      if (s.own === 'y' && overlap(p.x, 22, 28, 52, s.x, s.ay, 12, 12) && p.inv <= 0) {   // corpo, do pé à cabeça
         s.dead = true; hurt(W, 'yorukage', out);
       }
       if (s.ay > C.BOSS_AY + 120 || s.ay < -120 || s.x < -30 || s.x > C.W + 30) s.dead = true;
@@ -239,7 +242,7 @@
     p.step += p.speed * dt + (W.boss && input.dir ? C.MOVE * dt : 0);
 
     // pulo e abaixar
-    if (ctrl && input.jumpPressed && p.z === 0 && !p.duck) { p.vz = C.JUMP_V; out.push({ kind: 'jump' }); }
+    if (ctrl && input.jumpPressed && p.z === 0 && !p.duck && !W.boss) { p.vz = C.JUMP_V; out.push({ kind: 'jump' }); }   // na luta não pula
     if (p.z > 0 || p.vz > 0) {
       p.z += p.vz * dt; p.vz -= C.GRAV * dt;
       if (p.z <= 0) { p.z = 0; p.vz = 0; out.push({ kind: 'land' }); }

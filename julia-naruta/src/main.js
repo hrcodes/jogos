@@ -158,12 +158,12 @@
 
   // ---------- controles ----------
   const keys = { left: false, right: false, up: false, down: false, duck: false };
-  let jumpBuffer = 0, tapAny = false;
+  let jumpBuffer = 0, shootBuffer = 0, tapAny = false;
   const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
     ArrowDown: 'down', KeyS: 'down', ShiftLeft: 'duck', ShiftRight: 'duck', KeyC: 'duck', KeyX: 'duck', KeyZ: 'duck' };
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('jogando')) return;
-    if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
+    if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; if (KEYMAP[e.code] === 'duck' && !e.repeat) shootBuffer = 0.15; e.preventDefault(); }
     if (e.code === 'Space') { if (!e.repeat) { jumpBuffer = 0.12; tapAny = true; } e.preventDefault(); }
     if (e.code === 'Enter') tapAny = true;
     if (e.code === 'Escape' && (state === 'dead' || state === 'pause')) toTitle();
@@ -185,6 +185,7 @@
     const down = e => {
       e.preventDefault(); b.classList.add('on'); audio();
       if (k === 'jump') { jumpBuffer = 0.12; tapAny = true; } else keys[k] = true;
+      if (k === 'duck') shootBuffer = 0.15;   // toque rápido no ATIRA também atira
     };
     const up = e => { e.preventDefault(); b.classList.remove('on'); if (k !== 'jump') keys[k] = false; };
     b.addEventListener('pointerdown', down);
@@ -235,7 +236,7 @@
   function startPhase(from) {
     W = Logic.newWorld(PHASES[0], Logic.MODES[modeId], from);
     state = 'play'; jumpBuffer = 0; tapAny = false;
-    musicTrack('fase'); puffs.length = 0; sparks.length = 0;
+    musicTrack('fase'); puffs.length = 0; sparks.length = 0; popups.length = 0; shake = 0; flash = 0; shootBuffer = 0;
     banner = { text: from ? 'DO PERGAMINHO!' : 'FASE 1: FLORESTA', t: 2 };
   }
   function togglePause() {
@@ -244,7 +245,7 @@
   }
   function toTitle() {
     document.body.classList.remove('jogando');
-    state = 'title'; W = null; musicStop();
+    state = 'title'; W = null; musicStop(); setArenaButtons(false);
   }
 
   // ---------- desenho do cenário ----------
@@ -740,6 +741,12 @@
   const sparks = [], popups = [];
   let vicT = 0;
   const duckBtn = document.querySelector('#controls [data-k="duck"]');
+  const jumpBtn = document.querySelector('#controls [data-k="jump"]');
+  let arenaUI = false;
+  function setArenaButtons(on) {                   // na luta: ABAIXA vira ATIRA e o PULA some
+    if (on === arenaUI) return;
+    arenaUI = on; duckBtn.textContent = on ? 'ATIRA' : 'ABAIXA'; jumpBtn.style.visibility = on ? 'hidden' : '';
+  }
   function drawBoss(dt) {
     const b = W.boss;
     if (b.tele > 0) return;                         // sumiu na fumaça
@@ -846,7 +853,7 @@
     else {
       if (state === 'play') {
         const input = { dir: (keys.right ? 1 : 0) - (keys.left ? 1 : 0), spd: (keys.up ? 1 : 0) - (keys.down ? 1 : 0),
-          jumpPressed: jumpBuffer > 0, duck: !W.boss && keys.duck, shoot: !!W.boss && keys.duck };
+          jumpPressed: jumpBuffer > 0, duck: !W.boss && keys.duck, shoot: !!W.boss && (keys.duck || shootBuffer > 0) };
         const { out } = Logic.stepWorld(W, input, dt);
         if (out.some(o => o.kind === 'jump')) jumpBuffer = 0;
         for (const o of out) {
@@ -858,10 +865,10 @@
           else if (o.kind === 'fall' && o.type === 'vao') { sfx('ponte'); banner = { text: 'PULE OS VAOS!', t: 1.3 }; }
           else if (o.kind === 'damage') {
             sfx('hit'); shake = 0.25;
-            if (o.result === 'dead') { sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false; break; }
+            if (o.result === 'dead' && !out.some(x => x.kind === 'boss-win')) { sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false; break; }
           } else if (o.kind === 'end') { musicStop(); sfx('win'); state = 'end'; endT = 0; tapAny = false; }
           else if (o.kind === 'boss-start') { banner = { text: 'YORUKAGE APARECEU!', t: 2.2 }; musicTrack('boss'); }
-          else if (o.kind === 'throw') sfx('throw');
+          else if (o.kind === 'throw') { sfx('throw'); shootBuffer = 0; }
           else if (o.kind === 'boss-throw') sfx('bossthrow');
           else if (o.kind === 'boss-tele') { sfx('puf'); smokeBurst(o.from, BOSS_Y, 14, 0.5); smokeBurst(o.to, BOSS_Y, 14, 0.5); }
           else if (o.kind === 'boss-block') { sfx('tink'); for (let i = 0; i < 8; i++) sparks.push({ x: o.x, y: BOSS_Y + 20, vx: (Math.random() - .5) * 240, vy: -Math.random() * 200, life: 0.4 }); popups.push({ text: 'TINK!', x: o.x, y: BOSS_Y - 40, t: 0.8 }); }
@@ -870,7 +877,7 @@
         }
         tapAny = false;
       }
-      jumpBuffer = Math.max(0, jumpBuffer - dt);
+      jumpBuffer = Math.max(0, jumpBuffer - dt); shootBuffer = Math.max(0, shootBuffer - dt);
       music.fast = state === 'play' && bridgeNow();
       drawDepth();
       drawBranches();
@@ -894,7 +901,7 @@
       if (state === 'dead') drawDead(dt);
       if (state === 'end') drawEnd(dt);
       if (state === 'victory') drawVictory(dt);
-      duckBtn.textContent = W && W.boss ? 'ATIRA' : 'ABAIXA';
+      setArenaButtons(!!(W && W.boss));
     }
     ctx.restore();
     requestAnimationFrame(frame);
