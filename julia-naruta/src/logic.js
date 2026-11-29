@@ -25,6 +25,10 @@
     BOSS_AY: 300, BOSS_HP: 6, BOSS_INTRO: 1.6, BOSS_MOVE: 115, BOSS_INV: 1.3,   // BOSS_INV: piscando, acerto não conta
     SHOT_V: 330, SHOT_CD: 0.6, SHOT_MAX: 2,          // shuriken da Julia
     YSHOT_V: 255,                                      // shuriken da Yorukage
+    // chefona Momohana (fase 2): soca onde a Julia está; quem fica ao lado de uma pedra e sai na hora
+    // faz ela socar a pedra e se machucar. Pedras na linha da Julia; a onda do soco na água se pula.
+    MOMO_AIM: 1.2, SLAM_R: 34, ROCK_W: 40, ROCK_RESP: 1.2, WAVE_V: 170, MOMO_HURT: 1.1, MOMO_BACK: 0.6,
+    MOMO_TRACK: 260,
   };
 
   /* Modos: speed = velocidade do caminho; foe = velocidade dos inimigos; inv = tempo
@@ -32,11 +36,15 @@
   const MODES = {
     // na luta: dodge = chance de a Yorukage sumir na fumaça; block = defender com a kunai (desligado,
     // decisão do Helder 2026-11-29: TINK só no Impossível; fumaça e o piscar de 1,3 s em todos); fire = s entre ataques
-    facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true, dodge: 0.35, block: 0, fire: 1.7, rage: 1 },
-    normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true, dodge: 0.4, block: 0, fire: 1.4, rage: 2 },
+    // Momohana: lock = tempo com o alvo travado (para sair); cd = descanso entre socos; rocks = pedras; double = dois socos
+    facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true, dodge: 0.35, block: 0, fire: 1.7, rage: 1,
+      lock: 0.6, cd: 1.4, rocks: 3 },
+    normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true, dodge: 0.4, block: 0, fire: 1.4, rage: 2,
+      lock: 0.5, cd: 1.1, rocks: 3 },
     // Impossível: bem mais rápido, galhos mais estreitos, chuva mais apertada e obstáculos extras
     impossivel: { id: 'impossivel', name: 'IMPOSSIVEL', speed: 1.4, foe: 1.65, inv: 0.45, lives: 3, items: false,
-      hard: true, narrow: 22, rain: 0.82, dodge: 0.45, block: 0.35, fire: 1.15, rage: 3 },
+      hard: true, narrow: 22, rain: 0.82, dodge: 0.45, block: 0.35, fire: 1.15, rage: 3,
+      lock: 0.42, cd: 0.8, rocks: 2, double: true },
   };
 
   const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
@@ -121,7 +129,92 @@
   function rng(W) { W.rng = (Math.imul(W.rng, 1664525) + 1013904223) >>> 0; return W.rng / 4294967296; }
 
   /* ---------- chefona Yorukage ---------- */
+  /* ---------- chefona Momohana (fase 2) ---------- */
+  function rockSpot(W, avoid) {               // lugar novo para uma pedra: longe da antiga, das outras e da Julia
+    const rocks = W.boss.rocks;
+    for (let i = 0; i < 30; i++) {
+      const x = 50 + rng(W) * (C.W - 100);
+      if (avoid != null && Math.abs(x - avoid) < 70) continue;
+      if (Math.abs(x - W.p.x) < C.ROCK_W / 2 + C.PW / 2 + 12) continue;
+      if (rocks.some(r => r.alive && Math.abs(r.x - x) < 90)) continue;
+      return x;
+    }
+    return W.p.x < C.W / 2 ? C.W - 60 : 60;
+  }
+  function startMomo(W, e, out) {
+    const m = W.mode, n = m.rocks || 3;
+    W.boss = { kind: 'momo', x: C.W / 2, vx: 60, hp: C.BOSS_HP, t: 0, phase: 'idle', pt: C.BOSS_INTRO + 0.6, tx: C.W / 2,
+      hurtT: 0, dead: false, deadT: 0, rocks: [], waves: [], combo: 0 };
+    W.arena = e.wy; W.shots = [];
+    const xs = n === 2 ? [100, 260] : [70, 180, 290];
+    for (const x of xs) W.boss.rocks.push({ x, alive: true, resp: 0, broke: 0 });
+    // a Julia começa num lugar livre
+    W.p.x = n === 2 ? 180 : 125;
+    out.push({ kind: 'boss-start', boss: 'momo' });
+  }
+  function stepMomo(W, input, dt, out) {
+    const b = W.boss, p = W.p, m = W.mode;
+    if (b.dead) { b.deadT += dt; b.waves = []; return; }
+    b.t += dt;
+    if (b.hurtT > 0) b.hurtT = Math.max(0, b.hurtT - dt);
+    for (const r of b.rocks) {                      // pedra quebrada ressurge em outro lugar
+      if (r.broke > 0) r.broke = Math.max(0, r.broke - dt);
+      if (!r.alive && (r.resp -= dt) <= 0) { r.x = rockSpot(W, r.x); r.alive = true; out.push({ kind: 'rock-back', x: r.x }); }
+    }
+    b.pt -= dt;
+    if (b.phase === 'idle') {                       // anda lá no alto, descansando
+      b.x += b.vx * dt;
+      if (b.x < 70 || b.x > C.W - 70) { b.x = Math.max(70, Math.min(C.W - 70, b.x)); b.vx = -b.vx; }
+      if (b.pt <= 0 && b.t > C.BOSS_INTRO) { b.phase = 'aim'; b.pt = C.MOMO_AIM * (b.combo ? 0.5 : 1); b.tx = p.x; out.push({ kind: 'momo-aim' }); }
+    } else if (b.phase === 'aim') {                 // o alvo rosa segue a Julia
+      const d = p.x - b.tx, st = C.MOMO_TRACK * m.foe * dt;
+      b.tx += Math.abs(d) <= st ? d : Math.sign(d) * st;
+      if (b.pt <= 0) { b.phase = 'lock'; b.pt = m.lock; b.fromX = b.x; out.push({ kind: 'momo-lock' }); }
+    } else if (b.phase === 'lock') {                // alvo travado: ela salta... hora de sair!
+      if (b.pt <= 0) {
+        b.x = b.tx;
+        const rock = b.rocks.find(r => r.alive && Math.abs(r.x - b.tx) < C.SLAM_R + 4);
+        if (Math.abs(p.x - b.tx) < C.SLAM_R + C.PW / 2 - 6) hurt(W, 'soco', out);
+        if (rock) {                                 // socou a pedra: se machuca
+          rock.alive = false; rock.resp = C.ROCK_RESP; rock.broke = 0.6;
+          b.hp -= 1; b.hurtT = C.MOMO_HURT; b.combo = 0;
+          out.push({ kind: 'boss-hit', hp: b.hp, x: rock.x });
+          if (b.hp <= 0) { b.dead = true; W.done = true; b.waves = []; out.push({ kind: 'boss-win' }); return; }
+          b.phase = 'back'; b.pt = C.MOMO_HURT;
+        } else {                                    // água: onda para os dois lados
+          b.waves.push({ x: b.tx - 8, dir: -1 }, { x: b.tx + 8, dir: 1 });
+          out.push({ kind: 'momo-slam', x: b.tx });
+          b.phase = 'back'; b.pt = C.MOMO_BACK;
+        }
+      }
+    } else if (b.phase === 'back') {                // volta para o alto (ou soca de novo no Impossível)
+      if (b.pt <= 0) {
+        if (m.double && !b.combo && b.hurtT === 0) { b.combo = 1; b.phase = 'idle'; b.pt = 0.05; }
+        else { b.combo = 0; b.phase = 'idle'; b.pt = m.cd; b.x = 70 + rng(W) * (C.W - 140); }
+      }
+    }
+    // ondas: andam pela água, param numa pedra; pulando passa
+    for (const w of b.waves) {
+      w.x += w.dir * C.WAVE_V * m.foe * dt;
+      if (b.rocks.some(r => r.alive && Math.abs(r.x - w.x) < C.ROCK_W / 2)) w.dead = true;
+      if (w.x < 0 || w.x > C.W) w.dead = true;
+      if (!w.dead && Math.abs(p.x - w.x) < 12 && p.z <= C.JUMP_CLEAR) { w.dead = true; hurt(W, 'onda', out); }
+    }
+    b.waves = b.waves.filter(w => !w.dead);
+  }
+  /* Pedras seguram a Julia no chão (pulando passa por cima). */
+  function rockBlock(W, prevX) {
+    const p = W.p;
+    if (!W.boss || W.boss.kind !== 'momo' || p.z > C.JUMP_CLEAR) return;
+    for (const r of W.boss.rocks) {
+      if (!r.alive) continue;
+      const lim = C.ROCK_W / 2 + C.PW / 2;
+      if (Math.abs(p.x - r.x) < lim) p.x = (prevX <= r.x ? r.x - lim : r.x + lim);
+    }
+  }
+
   function startBoss(W, e, out) {
+    if (W.level.boss === 'momo') return startMomo(W, e, out);
     W.boss = { x: C.W / 2, vx: C.BOSS_MOVE, hp: C.BOSS_HP, t: 0, cd: C.BOSS_INTRO + 0.4, guard: 0, tele: 0,
       teleTo: 0, block: 0, hurtT: 0, dead: false, deadT: 0, pending: 0 };
     W.arena = e.wy; W.shots = [];
@@ -246,7 +339,8 @@
     p.step += p.speed * dt + (W.boss && input.dir ? C.MOVE * dt : 0);
 
     // pulo e abaixar
-    if (ctrl && input.jumpPressed && p.z === 0 && !p.duck && !W.boss) { p.vz = C.JUMP_V; out.push({ kind: 'jump' }); }   // na luta não pula
+    const momo = W.boss && W.boss.kind === 'momo';
+    if (ctrl && input.jumpPressed && p.z === 0 && !p.duck && (!W.boss || momo)) { p.vz = C.JUMP_V; out.push({ kind: 'jump' }); }   // na luta não pula
     if (p.z > 0 || p.vz > 0) {
       p.z += p.vz * dt; p.vz -= C.GRAV * dt;
       if (p.z <= 0) { p.z = 0; p.vz = 0; out.push({ kind: 'land' }); }
@@ -254,6 +348,7 @@
     p.duck = ctrl && !!input.duck && p.z === 0 && !W.boss;
 
     // lateral: no ar dá para se ajeitar; no chão fica dentro do galho/ponte
+    const prevX = p.x;
     if (ctrl) p.x += (input.dir || 0) * C.MOVE * (p.duck ? 0.5 : 1) * dt;
     for (const e of W.ents) {            // correnteza empurra de lado (dá para vencer andando contra)
       if (e.type === 'correnteza' && e.alive && p.d >= e.wy && p.d <= e.wy1 && p.fallT === 0 && p.hurt <= 0) p.x += e.vx * m.foe * dt;
@@ -267,6 +362,7 @@
     // fora da faixa (entrando na ponte vinda de um galho largo): desliza para dentro, sem teletransporte
     const tx = Math.max(lo, Math.min(hi, p.x));
     p.x = Math.abs(tx - p.x) <= 260 * dt || !br ? tx : p.x + Math.sign(tx - p.x) * 260 * dt;
+    rockBlock(W, prevX);
 
     // pisando: guarda o galho; sem onde pisar, cai no vão e volta antes dele
     if (p.fallT === 0 && p.z === 0) {
@@ -375,7 +471,7 @@
           break;
       }
     }
-    if (W.boss) stepBoss(W, input, dt, out);
+    if (W.boss) (W.boss.kind === 'momo' ? stepMomo : stepBoss)(W, input, dt, out);
     return { out };
   }
 

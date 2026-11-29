@@ -581,3 +581,140 @@ test('fase 2: caída no chão depois de um golpe, a correnteza não arrasta a Ju
   run(W, 0.5);
   assert.strictEqual(W.p.x, x);
 });
+
+// ---------- chefona Momohana ----------
+const momoLvl = () => ({ id: 2, entities: [{ type: 'arena', wy: 100 }], bounds: [24, 336], water: true, boss: 'momo', end: 100 });
+function arenaMomo(mode) {
+  const W = L.newWorld(momoLvl(), mode || F);
+  run(W, 1);
+  assert.ok(W.boss && W.boss.kind === 'momo');
+  return W;
+}
+// espera até a fase do soco (aim/lock/idle...) com um comando fixo
+function until(W, phase, input, max) {
+  for (let t = 0; t < (max || 8) && W.boss.phase !== phase; t += DT) L.stepWorld(W, input || idle, DT);
+  assert.strictEqual(W.boss.phase, phase);
+}
+
+test('Momohana: a arena para a tela e tem pedras na linha da Julia (2 no Impossível)', () => {
+  const W = arenaMomo();
+  assert.strictEqual(W.boss.rocks.length, 3);
+  const d = W.p.d; run(W, 1, Object.assign({}, idle, { spd: 1 }));
+  assert.strictEqual(W.p.d, d);
+  assert.strictEqual(arenaMomo(L.MODES.impossivel).boss.rocks.length, 2);
+});
+
+test('Momohana: o alvo segue a Julia; parada embaixo do soco, ela leva', () => {
+  const W = arenaMomo();
+  W.boss.rocks.forEach(r => { r.alive = false; r.resp = 99; });
+  until(W, 'lock');
+  assert.ok(Math.abs(W.boss.tx - W.p.x) < 20);
+  const out = run(W, 1);
+  assert.strictEqual(damages(out).length, 1);
+});
+
+test('Momohana: ao lado da pedra e saindo na hora, ela soca a pedra, se machuca e a pedra ressurge em outro lugar', () => {
+  const W = arenaMomo();
+  const r = W.boss.rocks[1];
+  W.p.x = r.x - (L.C.ROCK_W / 2 + L.C.PW / 2);           // colada na pedra
+  until(W, 'lock');
+  const out = run(W, 1.2, Object.assign({}, idle, { dir: -1 }));  // sai para longe
+  assert.strictEqual(damages(out).length, 0);
+  assert.ok(out.some(o => o.kind === 'boss-hit'));
+  assert.strictEqual(W.boss.hp, 5);
+  const old = r.x;
+  run(W, 1.5);
+  assert.ok(r.alive && Math.abs(r.x - old) >= 70, `${old} → ${r.x}`);
+});
+
+test('Momohana: a pedra segura a Julia no chão; pulando passa por cima', () => {
+  const W = arenaMomo();
+  const r = W.boss.rocks[1], lim = L.C.ROCK_W / 2 + L.C.PW / 2;
+  W.p.x = r.x - lim - 2;
+  run(W, 0.4, Object.assign({}, idle, { dir: 1 }));
+  assert.ok(W.p.x <= r.x - lim + 0.01);
+  run(W, 0.6, w => Object.assign({}, idle, { dir: 1, jumpPressed: w.p.z === 0 && w.p.x < r.x }));
+  assert.ok(W.p.x > r.x);
+});
+
+test('Momohana: soco na água faz onda; pulando passa, parada leva; atrás da pedra fica protegida', () => {
+  const W = arenaMomo();
+  W.boss.rocks.forEach(r => { r.alive = false; r.resp = 99; });
+  W.p.x = 60;
+  until(W, 'lock');
+  W.p.x = 160;                                           // longe do soco, no caminho da onda
+  const out = run(W, 1.2);
+  assert.ok(out.some(o => o.kind === 'momo-slam'));
+  assert.strictEqual(damages(out).filter(o => o.type === 'onda').length, 1);
+  const V = arenaMomo();
+  V.boss.rocks.forEach(r => { r.alive = false; r.resp = 99; });
+  V.p.x = 60; until(V, 'lock'); V.p.x = 160;
+  const o2 = run(V, 1.2, w => Object.assign({}, idle, { jumpPressed: w.p.z === 0 && w.boss.waves.some(k => Math.abs(k.x - w.p.x) < 40) }));
+  assert.strictEqual(damages(o2).length, 0);
+  const R = arenaMomo();
+  R.boss.rocks = [{ x: 130, alive: true, resp: 0, broke: 0 }];
+  R.p.x = 60; until(R, 'lock'); R.p.x = 108;              // pedra entre o soco e a Julia
+  R.boss.tx = 220;
+  assert.strictEqual(damages(run(R, 1.2)).length, 0);
+});
+
+test('Momohana: 6 machucados vencem a luta (fim da fase)', () => {
+  const W = arenaMomo();
+  let wins = 0;
+  for (let i = 0; i < 6; i++) {
+    W.p.inv = 99;
+    const r = W.boss.rocks.find(k => k.alive);
+    W.p.x = r.x - (L.C.ROCK_W / 2 + L.C.PW / 2);
+    until(W, 'lock', idle, 12);
+    W.boss.tx = r.x;
+    const out = run(W, 1.3);
+    wins += out.filter(o => o.kind === 'boss-win').length;
+  }
+  assert.strictEqual(W.boss.hp, 0); assert.ok(W.done); assert.strictEqual(wins, 1);
+});
+
+test('Momohana: no Impossível ela soca duas vezes seguidas', () => {
+  const W = arenaMomo(L.MODES.impossivel);
+  W.boss.rocks.forEach(r => { r.alive = false; r.resp = 99; });
+  W.p.inv = 99;
+  let slams = 0, t0 = null, t1 = null;
+  for (let t = 0; t < 6 && slams < 2; t += DT) for (const o of L.stepWorld(W, idle, DT).out) if (o.kind === 'momo-slam') { slams++; if (slams === 1) t0 = W.t; else t1 = W.t; }
+  assert.strictEqual(slams, 2);
+  assert.ok(t1 - t0 < 2, `${t1 - t0}`);   // sem os dois socos, o próximo vem só depois de ~3 s
+});
+
+test('Momohana: quem fica parada perde todas as vidas', () => {
+  const W = arenaMomo();
+  let dead = false;
+  for (let t = 0; t < 60 && !dead; t += DT) for (const o of L.stepWorld(W, idle, DT).out) if (o.result === 'dead') dead = true;
+  assert.ok(dead && !W.done);
+});
+
+test('fase 2: a arena vem depois do segundo pergaminho; morrer na luta volta dele sem chefona', () => {
+  const saves = fase2.entities.filter(e => e.type === 'pergaminho').map(e => e.wy);
+  const arena = fase2.entities.find(e => e.type === 'arena').wy;
+  assert.strictEqual(saves.length, 2);
+  assert.ok(saves[1] < arena);
+  const W = L.newWorld(fase2, F, saves[1]);
+  W.checkpoint = saves[1];
+  for (let t = 0; t < 6 && !W.boss; t += DT) L.stepWorld(W, idle, DT);
+  assert.ok(W.boss && W.boss.kind === 'momo');
+  const R = L.restart(W);
+  assert.strictEqual(R.p.d, saves[1]); assert.strictEqual(R.boss, null);
+});
+
+test('robô zera a fase 2 a partir do pergaminho do meio', () => {
+  const save = fase2.entities.find(e => e.type === 'pergaminho').wy;
+  const r = playPhase(fase2, { mode: 'normal', from: save });
+  assert.ok(r.done, `parou em ${Math.round(r.d)}`); assert.strictEqual(r.hits, 0, r.hitAt.join(' '));
+});
+
+for (const mode of Object.keys(L.MODES)) {
+  test(`robô vence a Momohana sem dano no ${mode}, com várias sementes (a luta é justa)`, () => {
+    for (const from of [11750, 11800, 11900, 11990]) {
+      const r = playPhase(fase2, { mode, from });
+      assert.ok(r.done, `de ${from}: Momohana ficou com ${r.bossHp}`);
+      assert.strictEqual(r.hits, 0, `de ${from}: ` + r.hitAt.join(' '));
+    }
+  });
+}

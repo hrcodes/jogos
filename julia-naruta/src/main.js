@@ -655,6 +655,8 @@
     ellipse(bx, py, 5, 5, '#ffd23f');
     if (bridgeNow()) text('ACELERE! ▲', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
     else if (birdsNow()) text('ABAIXE! ▼', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
+    else if (W.boss && W.boss.kind === 'momo' && !W.boss.dead && W.boss.phase === 'aim') text('FIQUE PERTO DA PEDRA!', C.W / 2, 64, 8, '#ffd6e8');
+    else if (W.boss && W.boss.kind === 'momo' && !W.boss.dead && W.boss.phase === 'lock') text('SAIA!', C.W / 2, 62, 12, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#ff8cbe');
     else if (W.ents.some(e => e.type === 'tubarao' && e.warn && e.wy - W.p.d < 300 && e.wy - W.p.d > -20)) text('SAIA DA SOMBRA!', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
     else { const cur = W.ents.find(e => e.type === 'correnteza' && W.p.d >= e.wy - 120 && W.p.d <= e.wy1); if (cur) text(cur.vx > 0 ? 'CORRENTEZA ▶' : '◀ CORRENTEZA', C.W / 2, 44, 9, '#ecfaff'); }
     drawBossBar();
@@ -898,8 +900,53 @@
     if (on === arenaUI) return;
     arenaUI = on; duckBtn.textContent = on ? 'ATIRA' : 'ABAIXA'; jumpBtn.style.visibility = on ? 'hidden' : '';
   }
+  // ---------- chefona Momohana ----------
+  function momoFrame(f, x, y, sc) { ctx.drawImage(SPR.momo, f * SW, 0, SW, SH, Math.round(x - SW * sc / 2), Math.round(y), SW * sc, SH * sc); }
+  function drawRocks() {
+    for (const r of W.boss.rocks) {
+      if (r.alive) { ripple(r.x, C.PY + 8, 26 + Math.sin(W.t * 3 + r.x) * 2, 0.6); obj2('pedra', r.x, C.PY - 6, 1); }
+      else if (r.broke > 0) { ctx.globalAlpha = r.broke / 0.6; obj2('quebrada', r.x, C.PY - 6 + (0.6 - r.broke) * 20, 1); ctx.globalAlpha = 1; }
+    }
+    for (const w of W.boss.waves) {                 // onda do soco correndo pela água
+      const x = w.x;
+      rect(x - 6, C.PY - 6, 12, 14, 'rgba(236,250,255,.85)'); rect(x - 3 - w.dir * 4, C.PY - 12, 8, 6, 'rgba(236,250,255,.9)');
+      rect(x - w.dir * 14, C.PY - 2, 8, 8, 'rgba(236,250,255,.5)');
+    }
+  }
+  function drawMomo() {
+    const b = W.boss, top = BOSS_Y - 70, low = C.PY - SH + 6;
+    if (b.dead) {
+      const k = Math.min(1, b.deadT / 0.9);
+      ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(b.x, C.PY - 50); ctx.rotate(k * 3); ctx.scale(1 - k * 0.6, 1 - k * 0.6);
+      ctx.drawImage(SPR.momo, 2 * SW, 0, SW, SH, -SW / 2, -SH / 2, SW, SH); ctx.restore(); ctx.globalAlpha = 1;
+      return;
+    }
+    // alvo rosa na água: segue a Julia (mirando) e fica vermelho quando trava
+    if (b.phase === 'aim' || b.phase === 'lock') {
+      const lock = b.phase === 'lock', r = Logic.C.SLAM_R + (lock ? 0 : Math.sin(W.t * 12) * 3);
+      ctx.strokeStyle = lock ? '#e2231a' : 'rgba(255,120,180,.95)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(b.tx, C.PY + 4, r, r * 0.38, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = lock ? 'rgba(226,35,26,.22)' : 'rgba(255,120,180,.18)'; ctx.fill();
+      rect(b.tx - 1, C.PY - 2, 2, 12, ctx.strokeStyle); rect(b.tx - 6, C.PY + 3, 12, 2, ctx.strokeStyle);
+    }
+    let x = b.x, y = top, f = 0;
+    if (b.phase === 'aim') { f = 1; y = top - Math.min(1, (Logic.C.MOMO_AIM - b.pt) * 3) * 8; }
+    else if (b.phase === 'lock') {                  // salta em arco até o alvo
+      const k = 1 - Math.max(0, b.pt) / W.mode.lock;
+      x = b.fromX + (b.tx - b.fromX) * k; y = top + (low - top) * k * k - Math.sin(k * Math.PI) * 60; f = 1;
+    } else if (b.phase === 'back') {                 // no lugar do soco; machucada ou voltando
+      x = b.x; y = low; f = b.hurtT > 0 ? 2 : 1;
+      if (b.pt < 0.25 && b.hurtT <= 0.25) y = low - (1 - b.pt / 0.25) * 120;
+    } else if (b.hurtT > 0) f = 2;
+    ellipse(x, (b.phase === 'back' ? C.PY : BOSS_Y) + 36 - (b.phase === 'back' ? 30 : 0), 18, 5, 'rgba(10,40,70,.35)');
+    if (f === 1 && b.phase === 'aim') { const r = 10 + Math.sin(W.t * 30) * 3; ellipse(x + 22, y + 22, r, r, 'rgba(255,120,180,.45)'); sparkle(x + 22, y + 22, 8, '#ffe0ef'); }
+    momoFrame(f, x, y, 1);
+    if (b.hurtT > 0 && Math.floor(b.hurtT * 14) % 2) { const wh = white(SPR.momo); if (wh) ctx.drawImage(wh, f * SW, 0, SW, SH, Math.round(x - SW / 2), Math.round(y), SW, SH); }
+  }
+
   function drawBoss(dt) {
     const b = W.boss;
+    if (b.kind === 'momo') return drawMomo();
     if (b.tele > 0) return;                         // sumiu na fumaça
     const x = Math.round(b.x - SW / 2), y = BOSS_Y - 70;
     if (b.dead) {                                   // derrotada: cai girando e some
@@ -947,8 +994,18 @@
     ellipse(x, y, 7, 7, full ? '#fff0aa' : 'rgba(255,255,255,.18)');
     if (full) ellipse(x + 3, y - 2, 5.5, 5.5, '#3a1a5a');
   }
+  function flower(x, y, full) {
+    for (let i = 0; i < 5; i++) { const a = i * 1.2566 - 1.57; ellipse(x + Math.cos(a) * 4, y + Math.sin(a) * 4, 3.4, 3.4, full ? '#ff8cbe' : 'rgba(255,255,255,.18)'); }
+    ellipse(x, y, 2.2, 2.2, full ? '#f0be3c' : 'rgba(255,255,255,.18)');
+  }
   function drawBossBar() {
     const b = W.boss; if (!b) return;
+    if (b.kind === 'momo') {
+      rect(0, 30, C.W, 26, 'rgba(110,30,70,.65)');
+      text('MOMOHANA', 70, 39, 8, '#ffd6e8');
+      for (let i = 0; i < Logic.C.BOSS_HP; i++) flower(150 + i * 26, 43, i < b.hp);
+      return;
+    }
     rect(0, 30, C.W, 26, 'rgba(30,20,60,.65)');
     text('YORUKAGE', 70, 39, 8, '#e8d4ff');
     for (let i = 0; i < Logic.C.BOSS_HP; i++) moon(150 + i * 26, 43, i < b.hp);
@@ -956,7 +1013,7 @@
   // medalha por modo, guardada no navegador
   const MEDAL = { facil: ['BRONZE', '#cd7f32'], normal: ['PRATA', '#d8d8e0'], impossivel: ['OURO', '#ffd23f'] };
   function saveMedal() {
-    try { const m = JSON.parse(localStorage.getItem('jn-medalhas') || '{}'); m[modeId] = true; localStorage.setItem('jn-medalhas', JSON.stringify(m)); } catch (_) { /* ok */ }
+    try { const m = JSON.parse(localStorage.getItem('jn-medalhas') || '{}'); m[W.level.id === 1 ? modeId : `${modeId}-fase${W.level.id}`] = true; localStorage.setItem('jn-medalhas', JSON.stringify(m)); } catch (_) { /* ok */ }
   }
   function drawVictory(dt) {
     vicT += dt;
@@ -972,7 +1029,8 @@
     ctx.restore();
     const sc = 2.2 - 1.2 * ease((vicT - 1.2) / 0.3);
     ctx.save(); ctx.translate(C.W / 2, 80); ctx.scale(sc, sc); bigText('VITORIA!', 0, 0, 22, '#fff8e7', '#8a3300'); ctx.restore();
-    text('FASE 1 COMPLETA!', C.W / 2, 112, 10, '#fff3b0');
+    const id = W.level.id, next = PHASES[id];
+    text(`FASE ${id} COMPLETA!`, C.W / 2, 112, 10, '#fff3b0');
     ctx.drawImage(SPR.ninja, C.W / 2 - SW - 50, 160 - Math.abs(Math.sin(vicT * 4)) * 6, SW * 2, SH * 2);
     // medalha
     const [nome, cor] = MEDAL[modeId], mx = C.W / 2 + 80, my = 250;
@@ -981,13 +1039,13 @@
     sparkle(mx, my + 2, 14, '#fffbe8');
     text(nome, mx, my + 38, 8, '#fff8e7');
     for (let i = 0; i < 7; i++) { const a = hash(i * 7) * 6.28, r = 90 + hash(i) * 70, kk = (vicT * 1.5 + hash(i * 3)) % 1; sparkle(C.W / 2 + Math.cos(a) * r, 260 + Math.sin(a) * r * 0.7, 8 * Math.sin(kk * Math.PI), '#fffbe8'); }
-    text('A YORUKAGE FOI VENCIDA!', C.W / 2, 362, 8, '#fff8e7');
-    text('FASE 2 LIBERADA!', C.W / 2, 380, 7, '#ffd23f');
+    text(id === 1 ? 'A YORUKAGE FOI VENCIDA!' : 'A MOMOHANA FOI VENCIDA!', C.W / 2, 378, 8, '#fff8e7');
+    text(next ? `FASE ${next.id} LIBERADA!` : `FASE ${id + 1} EM BREVE`, C.W / 2, 394, 7, '#ffd23f');
     ctx.globalAlpha = 1;
     if (vicT > 1.8) {
-      button('FASE 2', 410, () => { choosePhase(2); startPhase(0); }, true);
-      button('JOGAR DE NOVO', 464, () => startPhase(0));
-      button('MENU', 518, toTitle);
+      if (next) button(`FASE ${next.id}`, 418, () => { choosePhase(next.id); startPhase(0); }, true);
+      button('JOGAR DE NOVO', next ? 470 : 424, () => startPhase(0), !next);
+      button('MENU', next ? 522 : 478, toTitle);
     }
     tapAny = false;
   }
@@ -1019,13 +1077,22 @@
             sfx('hit'); shake = 0.25;
             if (o.result === 'dead' && !out.some(x => x.kind === 'boss-win')) { sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false; break; }
           } else if (o.kind === 'end') { musicStop(); sfx('win'); state = 'end'; endT = 0; tapAny = false; }
-          else if (o.kind === 'boss-start') { banner = { text: 'YORUKAGE APARECEU!', t: 2.2 }; musicTrack('boss'); }
+          else if (o.kind === 'boss-start') { banner = { text: o.boss === 'momo' ? 'MOMOHANA APARECEU!' : 'YORUKAGE APARECEU!', t: 2.2 }; musicTrack('boss'); }
+          else if (o.kind === 'momo-aim') sfx('brilho');
+          else if (o.kind === 'momo-lock') sfx('jump');
+          else if (o.kind === 'momo-slam') { sfx('ponte'); shake = 0.2; for (let i = 0; i < 10; i++) sparks.push({ x: o.x, y: C.PY, vx: (Math.random() - .5) * 200, vy: -Math.random() * 260, life: 0.5 }); }
+          else if (o.kind === 'rock-back') smokeBurst(o.x, C.PY, 8, 0.35);
           else if (o.kind === 'throw') { sfx('throw'); shootBuffer = 0; }
           else if (o.kind === 'boss-throw') sfx('bossthrow');
           else if (o.kind === 'boss-tele') { sfx('puf'); smokeBurst(o.from, BOSS_Y, 14, 0.5); smokeBurst(o.to, BOSS_Y, 14, 0.5); }
           else if (o.kind === 'boss-block') { sfx('tink'); for (let i = 0; i < 8; i++) sparks.push({ x: o.x, y: BOSS_Y + 20, vx: (Math.random() - .5) * 240, vy: -Math.random() * 200, life: 0.4 }); popups.push({ text: 'TINK!', x: o.x, y: BOSS_Y - 40, t: 0.8 }); }
+          else if (o.kind === 'boss-hit' && W.boss.kind === 'momo') {
+            sfx('bosshit'); sfx('ponte'); shake = 0.3;
+            for (let i = 0; i < 14; i++) sparks.push({ x: o.x, y: C.PY - 10, vx: (Math.random() - .5) * 300, vy: -Math.random() * 280, life: 0.6 });
+            popups.push({ text: 'AI!', x: o.x + 30, y: C.PY - 120, t: 1 });
+          }
           else if (o.kind === 'boss-hit') { sfx('bosshit'); shake = 0.15; popups.push({ text: 'AI!', x: W.boss.x + 30, y: BOSS_Y - 50, t: 0.8 }); }
-          else if (o.kind === 'boss-win') { musicStop(); sfx('win'); shake = 0.4; smokeBurst(W.boss.x, BOSS_Y, 40, 0.9); state = 'victory'; vicT = 0; tapAny = false; saveMedal(); unlockNext(W.level.id); }
+          else if (o.kind === 'boss-win') { musicStop(); sfx('win'); shake = 0.4; smokeBurst(W.boss.x, W.boss.kind === 'momo' ? C.PY - 50 : BOSS_Y, 40, 0.9); state = 'victory'; vicT = 0; tapAny = false; saveMedal(); unlockNext(W.level.id); }
         }
         tapAny = false;
       }
@@ -1034,8 +1101,10 @@
       if (W.level.water) { drawWater(); drawWakes(state === 'play' ? dt : 0); }
       else { drawDepth(); drawBranches(); }
       drawEntities(0);
-      if (W.boss) drawBoss(dt);
+      if (W.boss && W.boss.kind === 'momo') drawRocks();
+      if (W.boss && !(W.boss.kind === 'momo' && W.boss.phase === 'back')) drawBoss(dt);
       drawJulia();
+      if (W.boss && W.boss.kind === 'momo' && W.boss.phase === 'back') drawBoss(dt);
       drawEntities(1);
       if (W.boss) drawShots();
       drawSmoke(state === 'play' || state === 'victory' ? dt : 0);
@@ -1052,7 +1121,7 @@
       if (state === 'dead') drawDead(dt);
       if (state === 'end') drawEnd(dt);
       if (state === 'victory') drawVictory(dt);
-      setArenaButtons(!!(W && W.boss));
+      setArenaButtons(!!(W && W.boss && W.boss.kind !== 'momo'));
     }
     ctx.restore();
     requestAnimationFrame(frame);

@@ -1,6 +1,6 @@
 # Julia-Naruta
 
-Status: fase 1 completa (floresta + chefona Yorukage). Fase 2 (mar): primeira metade jogável até o pergaminho; segunda metade e a chefona Momohana em seguida.
+Status: fase 1 completa (floresta + chefona Yorukage). Fase 2 (mar + chefona Momohana) completa.
 
 Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 
@@ -93,7 +93,21 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
     lado ao outro da faixa; saia para o lado ou freie.
   - **Correnteza:** empurra para um lado ("CORRENTEZA ▶"); ande contra ela.
   - **Pássaros:** iguais aos da fase 1 (abaixe).
-- Lamen, pergaminho, vidas e modos iguais aos da fase 1. No Impossível: +8 obstáculos.
+- Lamen, pergaminho, vidas e modos iguais aos da fase 1. Dois pergaminhos: no meio e antes da
+  chefona. Segunda metade: troncos em fila, peixes alto/rasante/alto, tubarões na correnteza e em
+  zigue-zague, correnteza forte para a esquerda. No Impossível: +16 obstáculos.
+- **Chefona Momohana:** a tela para; pedras na água, na linha da Julia (3; 2 no Impossível).
+  A Julia anda e pula (pedra segura no chão; pulando passa por cima). A Momohana mira com um
+  alvo rosa que segue a Julia ("FIQUE PERTO DA PEDRA!"); o alvo trava vermelho ("SAIA!") e ela
+  salta e soca. Se o alvo pegou uma pedra, ela soca a pedra, se machuca ("AI!"), a pedra quebra
+  e ressurge em outro lugar. Soco na água faz uma onda para os dois lados: pule (atrás de uma
+  pedra fica protegida). **6 machucados** vencem → VITÓRIA com medalha do modo (por fase).
+
+| Modo | Alvo travado (tempo para sair) | Descanso entre socos | Pedras | Extra |
+|---|---|---|---|---|
+| Fácil | 0,6 s | 1,4 s | 3 | — |
+| Normal | 0,5 s | 1,1 s | 3 | — |
+| Impossível | 0,42 s | 0,8 s | 2 | dois socos seguidos |
 - Arte: `arte/sprite_fase2.py` → `arte/momohana.png` (parada, soco, machucada) e
   `arte/fase2-objetos.png` (bichos de lado, com mais detalhe; pedra e tronco).
 

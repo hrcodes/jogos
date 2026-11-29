@@ -155,14 +155,37 @@
   fin(800, 'R'); hard2(); fish(1350, 'L', 'high'); hard2(); shark(2350, 250, 160); hard2();
   fin(3250, 'R'); hard2(); birds2(4050, 200); hard2(); fish(5200, 'L', 'low'); hard2();
   fin(5650, 'L'); hard2(); shark(6250, 250, 160); hard2();
-  // 8) pergaminho do meio; a segunda metade e a chefona Momohana vêm na próxima entrega
+  // 8) pergaminho do meio
   M.push({ type: 'pergaminho', wy: 6750, x: 180 });
-  M.push({ type: 'fim', wy: 6950 });
+
+  // ---- segunda metade: tudo junto ----
+  // 9) troncos em fila andando e barbatanas
+  log(7050, 120, 130, 50); fin(7200, 'R'); log(7350, 240, 130, -50); fin(7500, 'L');
+  // 10) peixes em sequência: alto, rasante, alto
+  fish(7750, 'L', 'high'); fish(7900, 'R', 'low'); fish(8050, 'L', 'high');
+  lamen2(8250, 120);
+  // 11) tubarões dentro da correnteza, tronco no fim
+  current(8450, 9250, 70); shark(8650, 110, 170); shark(8950, 260, 160); log(9150, 180, 160);
+  // 12) pássaros e peixes juntos
+  birds2(9450, 120); fish(9600, 'R', 'low'); birds2(9750, 240); fin(9900, 'L');
+  // 13) tubarões em zigue-zague
+  shark(10150, 250, 200); shark(10400, 110, 200); shark(10650, 250, 200);
+  // 14) correnteza forte para a esquerda com troncos, barbatana e peixe
+  current(10850, 11450, -90); log(11000, 200, 120, 40); fin(11200, 'R'); fish(11350, 'L', 'high');
+  // 15) último lamen e o pergaminho antes da chefona
+  lamen2(11550, 180);
+  M.push({ type: 'pergaminho', wy: 11750, x: 180 });
+  // extras do Impossível na segunda metade
+  fish(7350, 'R', 'high'); hard2(); shark(7650, 180, 160); hard2(); fin(8150, 'R'); hard2();
+  fish(9050, 'L', 'low'); hard2(); shark(9300, 250, 150); hard2(); birds2(10000, 180); hard2();
+  fin(10500, 'L'); hard2(); fish(11100, 'R', 'low'); hard2();
+  // 16) chefona: Momohana
+  M.push({ type: 'arena', wy: 12000 });
   M.sort((a, b) => a.wy - b.wy);
 
   const PHASES = [
     { id: 1, name: 'FLORESTA', entities: E, branches, end: 13000 },
-    { id: 2, name: 'MAR', entities: M, bounds: [24, 336], water: true, end: 6950 },
+    { id: 2, name: 'MAR', entities: M, bounds: [24, 336], water: true, boss: 'momo', end: 12000 },
   ];
 
   const api = { PHASES };

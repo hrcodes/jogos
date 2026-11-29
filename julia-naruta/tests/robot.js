@@ -13,6 +13,10 @@ const OPTS_B = OPTS.filter(o => o.a !== 'jump' || o.dir === 0);
 const BOSS_A = [], BOSS_B = [];
 for (const dir of [-1, 0, 1]) for (const a of ['none', 'shoot']) BOSS_A.push({ dir, spd: 0, a });
 for (const dir of [-1, 0, 1]) BOSS_B.push({ dir, spd: 0, a: 'shoot' });
+// na luta com a Momohana: lados e pular (as ondas)
+const MOMO_A = [], MOMO_B = [];
+for (const dir of [-1, 0, 1]) for (const a of ['none', 'jump']) MOMO_A.push({ dir, spd: 0, a });
+for (const dir of [-1, 0, 1]) MOMO_B.push({ dir, spd: 0, a: 'none' });
 
 const inputOf = (o, k) => ({ dir: o.dir, spd: o.spd, jumpPressed: o.a === 'jump' && k === 0, duck: o.a === 'duck', shoot: o.a === 'shoot' });
 
@@ -21,7 +25,8 @@ function clone(W) {
   return Object.assign({}, W, {
     p: Object.assign({}, W.p, { inv: 0 }),
     ents: W.ents.filter(e => e.alive && (e.wy1 != null ? e.wy1 > lo && e.wy < hi : e.wy > lo && e.wy < hi)).map(e => Object.assign({}, e)),
-    boss: W.boss && Object.assign({}, W.boss), shots: W.shots.map(s => Object.assign({}, s)),
+    boss: W.boss && Object.assign({}, W.boss, W.boss.rocks ? {
+      rocks: W.boss.rocks.map(r => Object.assign({}, r)), waves: W.boss.waves.map(w => Object.assign({}, w)) } : {}), shots: W.shots.map(s => Object.assign({}, s)),
   });
 }
 
@@ -38,13 +43,18 @@ function simulate(W, a, b) {
 
 function choose(W) {
   let best = null;
-  const boss = !!W.boss;
-  for (const a of boss ? BOSS_A : OPTS) for (const b of boss ? BOSS_B : OPTS_B) {
+  const boss = !!W.boss, momo = boss && W.boss.kind === 'momo';
+  for (const a of momo ? MOMO_A : boss ? BOSS_A : OPTS) for (const b of momo ? MOMO_B : boss ? BOSS_B : OPTS_B) {
     const r = simulate(W, a, b);
     const cost = (a.a !== 'none' ? 1 : 0) + Math.abs(a.dir) * 0.3 + Math.abs(a.spd) * 0.5;
     // na luta: ficar embaixo dela ajuda a mirar, mas longe das beiradas (encurralada não tem para onde fugir)
     const edge = Math.max(0, 90 - r.S.p.x) + Math.max(0, r.S.p.x - (L.C.W - 90));
-    const aimBonus = boss && W.boss && !W.boss.dead ? -Math.abs(r.S.p.x - r.S.boss.x) * 0.05 - edge * 0.5 : 0;
+    let aimBonus = boss && W.boss && !W.boss.dead ? -Math.abs(r.S.p.x - r.S.boss.x) * 0.05 - edge * 0.5 : 0;
+    if (momo && !W.boss.dead) {           // Momohana: ficar colado numa pedra (para ela socar a pedra)
+      const rocks = r.S.boss.rocks.filter(k => k.alive);
+      const near = rocks.length ? Math.min(...rocks.map(k => Math.abs(Math.abs(r.S.p.x - k.x) - (L.C.ROCK_W / 2 + L.C.PW / 2)))) : 0;
+      aimBonus = -near * 0.3 - edge * 0.2;
+    }
     const score = (r.hit === Infinity ? 1e6 : r.hit * 100) + r.bossHits * 5e3 + aimBonus +
       (r.S.p.d - W.p.d) * 0.02 - (boss ? 0 : Math.abs(r.S.p.x - 180) * 0.01) - cost;
     if (!best || score > best.score) best = { a, score, safe: r.hit === Infinity };
