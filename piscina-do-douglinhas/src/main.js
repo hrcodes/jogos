@@ -830,6 +830,12 @@
     const bob = Math.round(Math.sin(S.t * 2.5) * 3);
     ctx.drawImage(front, 0, 0, FRONT_W, FRONT_H, 70, 70 + bob, FRONT_W * 2, FRONT_H * 2);
     S.ui.push({ x: 76, y: 70, w: 116, h: 196, action: () => { S.photo = true; } });   // clicar nele mostra a foto
+    if (!S.photo) {                       // "clique aqui" na camiseta, piscando de leve
+      ctx.globalAlpha = 0.65 + 0.35 * Math.sin(S.t * 4);
+      text('CLIQUE', 134, 190 + bob, 6, '#ad1457', 'center');
+      text('AQUI', 134, 200 + bob, 6, '#ad1457', 'center');
+      ctx.globalAlpha = 1;
+    }
     text('Atravesse a sprint e', 380, 122, 8, '#ffffff', 'center');
     text('chegue na piscina!', 380, 136, 8, '#ffffff', 'center');
     // fases
