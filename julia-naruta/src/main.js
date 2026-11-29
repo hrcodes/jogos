@@ -284,7 +284,7 @@
   }
   function toTitle() {
     document.body.classList.remove('jogando');
-    state = 'title'; W = null; musicStop(); setArenaButtons(false);
+    state = 'title'; W = null; musicStop(); setArenaButtons(null);
   }
 
   // ---------- desenho do cenário ----------
@@ -895,10 +895,15 @@
   let vicT = 0;
   const duckBtn = document.querySelector('#controls [data-k="duck"]');
   const jumpBtn = document.querySelector('#controls [data-k="jump"]');
-  let arenaUI = false;
-  function setArenaButtons(on) {                   // na luta: ABAIXA vira ATIRA e o PULA some
-    if (on === arenaUI) return;
-    arenaUI = on; duckBtn.textContent = on ? 'ATIRA' : 'ABAIXA'; jumpBtn.style.visibility = on ? 'hidden' : '';
+  let arenaUI = null;
+  // Yorukage: ABAIXA vira ATIRA e o PULA some; Momohana: só PULA (o ABAIXA some); fora da luta: normal
+  function setArenaButtons(kind) {
+    kind = kind || null;
+    if (kind === arenaUI) return;
+    arenaUI = kind;
+    duckBtn.textContent = kind === 'yoru' ? 'ATIRA' : 'ABAIXA';
+    duckBtn.style.visibility = kind === 'momo' ? 'hidden' : '';
+    jumpBtn.style.visibility = kind === 'yoru' ? 'hidden' : '';
   }
   // ---------- chefona Momohana ----------
   function momoFrame(f, x, y, sc) { ctx.drawImage(SPR.momo, f * SW, 0, SW, SH, Math.round(x - SW * sc / 2), Math.round(y), SW * sc, SH * sc); }
@@ -1121,7 +1126,7 @@
       if (state === 'dead') drawDead(dt);
       if (state === 'end') drawEnd(dt);
       if (state === 'victory') drawVictory(dt);
-      setArenaButtons(!!(W && W.boss && W.boss.kind !== 'momo'));
+      setArenaButtons(W && W.boss && !W.boss.dead ? (W.boss.kind === 'momo' ? 'momo' : 'yoru') : null);
     }
     ctx.restore();
     requestAnimationFrame(frame);

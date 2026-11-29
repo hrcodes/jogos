@@ -624,7 +624,7 @@ test('Momohana: ao lado da pedra e saindo na hora, ela soca a pedra, se machuca 
   assert.strictEqual(W.boss.hp, 5);
   const old = r.x;
   run(W, 1.5);
-  assert.ok(r.alive && Math.abs(r.x - old) >= 70, `${old} → ${r.x}`);
+  assert.ok(r.alive && Math.abs(r.x - old) >= L.C.ROCK_W, `não pode voltar no mesmo lugar: ${old} → ${r.x}`);
 });
 
 test('Momohana: a pedra segura a Julia no chão; pulando passa por cima', () => {
@@ -718,3 +718,40 @@ for (const mode of Object.keys(L.MODES)) {
     }
   });
 }
+
+test('Momohana no Impossível: depois de se machucar na pedra ela descansa (sem soco duplo)', () => {
+  const W = arenaMomo(L.MODES.impossivel);
+  const r = W.boss.rocks[0];
+  W.p.x = r.x + (L.C.ROCK_W / 2 + L.C.PW / 2); W.p.inv = 99;
+  until(W, 'lock', idle, 8);
+  W.boss.tx = r.x;
+  run(W, 0.5, Object.assign({}, idle, { dir: 1 }));
+  assert.strictEqual(W.boss.hp, 5);
+  until(W, 'idle', idle, 3);
+  assert.ok(W.boss.pt >= L.MODES.impossivel.cd - 0.05, `descanso ${W.boss.pt}`);
+  assert.strictEqual(W.boss.combo, 0);
+});
+
+test('Momohana: pedra perto da borda não empurra a Julia para fora da água', () => {
+  const W = arenaMomo();
+  const lo = 24 + L.C.PW / 2;
+  W.boss.rocks = [{ x: 60, alive: true, resp: 0, broke: 0 }];
+  W.p.x = lo + 1;
+  run(W, 0.5, Object.assign({}, idle, { dir: -1 }));
+  assert.ok(W.p.x >= lo, `${W.p.x}`);
+  assert.ok(Math.abs(W.p.x - 60) >= L.C.ROCK_W / 2 + L.C.PW / 2 - 0.01, 'não fica dentro da pedra');
+});
+
+test('Momohana: pedra ressurge dentro da água, longe da Julia e das outras pedras', () => {
+  for (let seed = 1; seed < 40; seed++) {
+    const W = arenaMomo(L.MODES.impossivel);
+    W.rng = seed * 7919;
+    W.p.x = 180;
+    const r = W.boss.rocks[0];
+    r.alive = false; r.resp = 0.01;
+    run(W, 0.1);
+    const lim = L.C.ROCK_W / 2 + L.C.PW / 2;
+    assert.ok(r.alive && r.x - lim >= 24 + L.C.PW / 2 && r.x + lim <= 336 - L.C.PW / 2, `semente ${seed}: ${r.x}`);
+    assert.ok(Math.abs(r.x - W.p.x) >= lim, `semente ${seed}: em cima da Julia`);
+  }
+});
