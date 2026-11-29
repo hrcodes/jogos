@@ -3,32 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1c0f2e">
+<meta name="theme-color" content="#ff7a00">
 <title>Julia-Naruta</title>
 <meta name="description" content="O jogo da Julia-Naruta.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-  :root { --bg: #1c0f2e; --ink: #fff4e6; --sun: #ffd166; --pink: #ff8fb1; --muted: #c9b6e4; }
+  :root { --bg: #ff9f1c; --ink: #fff8e7; --sun: #fff3b0; --laranja: #ff6b00; --amarelo: #ffd23f; --marrom: #8a3300; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; }
-  body { background: radial-gradient(ellipse 90% 60% at 50% 110%, #5a2a5e, transparent 70%), var(--bg);
+  body { background: linear-gradient(#ff7a00 0%, #ff9f1c 45%, #ffd23f 100%) fixed, var(--bg);
     color: var(--ink); font-family: 'Press Start 2P', system-ui, monospace; overflow: hidden;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
     padding: 16px; user-select: none; -webkit-user-select: none; }
   #ceu { position: fixed; inset: 0; z-index: -1; }
-  .lua { position: fixed; top: 7vh; right: 10vw; width: 72px; height: 72px; border-radius: 50%;
-    background: #fff1c9; box-shadow: 0 0 60px rgba(255,241,201,.45); z-index: -1; }
-  h1 { font-size: clamp(22px, 6vw, 44px); color: var(--sun); text-align: center; line-height: 1.3;
-    text-shadow: 4px 4px 0 #7b2d6b; letter-spacing: 2px; }
-  h1 span { color: var(--pink); }
+  .sol { position: fixed; top: 7vh; right: 10vw; width: 84px; height: 84px; border-radius: 50%;
+    background: var(--sun); box-shadow: 0 0 0 14px rgba(255,243,176,.35), 0 0 80px rgba(255,243,176,.8); z-index: -1; }
+  h1 { font-size: clamp(22px, 6vw, 44px); color: var(--ink); text-align: center; line-height: 1.3;
+    text-shadow: 4px 4px 0 var(--marrom); letter-spacing: 2px; }
+  h1 span { color: var(--amarelo); }
   #julia { position: relative; background: none; border: 0; cursor: pointer; padding: 0;
     -webkit-tap-highlight-color: transparent; animation: pula 1.6s ease-in-out infinite; }
   #julia img { display: block; width: calc(64px * var(--z)); image-rendering: pixelated; }
   #julia .egg { position: absolute; left: 50%; top: calc(60px * var(--z)); transform: translateX(-50%);
     font-size: calc(2.6px * var(--z)); color: #ffd6e4; white-space: nowrap; animation: pisca 2s steps(2) infinite; }
-  #julia:focus-visible { outline: 3px dashed var(--sun); outline-offset: 8px; }
-  .sombra { width: calc(40px * var(--z)); height: 10px; border-radius: 50%; background: rgba(0,0,0,.35);
+  #julia:focus-visible { outline: 3px dashed var(--marrom); outline-offset: 8px; }
+  .sombra { width: calc(40px * var(--z)); height: 10px; border-radius: 50%; background: rgba(138,51,0,.3);
     margin-top: -14px; animation: sombra 1.6s ease-in-out infinite; }
   :root { --z: 3; }
   @media (max-height: 560px) { :root { --z: 2; } }
@@ -37,7 +37,7 @@
   @keyframes sombra { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(.85); opacity: .7; } }
   @keyframes pisca { 50% { opacity: .35; } }
 
-  #foto { position: fixed; inset: 0; background: rgba(12,6,20,.86); display: flex; flex-direction: column;
+  #foto { position: fixed; inset: 0; background: rgba(60,20,0,.86); display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 16px; opacity: 0; pointer-events: none;
     transition: opacity .25s; z-index: 5; padding: 16px; }
   #foto.on { opacity: 1; pointer-events: auto; }
@@ -46,9 +46,9 @@
     transition: transform .35s cubic-bezier(.2,1.4,.4,1); }
   #foto.on .moldura { transform: rotate(-3deg) scale(1); }
   #foto img { display: block; height: min(62vh, 640px); }
-  #foto p { font-size: 11px; color: var(--sun); text-align: center; line-height: 1.6; }
-  .petala { position: fixed; top: -12px; width: 8px; height: 8px; background: var(--pink);
-    border-radius: 0 60% 0 60%; opacity: .8; z-index: -1; animation: cai linear forwards; }
+  #foto p { font-size: 11px; color: var(--amarelo); text-align: center; line-height: 1.6; }
+  .petala { position: fixed; top: -12px; width: 8px; height: 8px; background: var(--c, var(--laranja));
+    border-radius: 0 60% 0 60%; opacity: .85; z-index: -1; animation: cai linear forwards; }
   @keyframes cai { to { transform: translate(var(--dx), 105vh) rotate(540deg); } }
   @media (prefers-reduced-motion: reduce) {
     #julia, .sombra, #julia .egg { animation: none; } .petala { display: none; }
@@ -57,7 +57,7 @@
 </head>
 <body>
 <canvas id="ceu"></canvas>
-<div class="lua"></div>
+<div class="sol"></div>
 <h1>JULIA<span>-</span>NARUTA</h1>
 <button id="julia" aria-label="Julia — toque para o easter egg">
   <img src="arte/julia-frente.png" alt="Julia em pixel art">
@@ -71,24 +71,26 @@
 </div>
 
 <script>
-  // céu estrelado
+  // céu de fim de tarde com nuvens em pixel
   const cv = document.getElementById('ceu'), cx = cv.getContext('2d');
   function ceu() {
     cv.width = innerWidth; cv.height = innerHeight;
-    for (let i = 0; i < 90; i++) {
-      cx.fillStyle = `rgba(255,244,230,${.3 + Math.random() * .6})`;
-      const s = Math.random() < .15 ? 3 : 2;
-      cx.fillRect(Math.random() * cv.width | 0, Math.random() * cv.height * .7 | 0, s, s);
+    const n = Math.max(4, cv.width / 160 | 0), u = 8;
+    for (let i = 0; i < n; i++) {
+      const x = Math.random() * cv.width, y = cv.height * (.08 + Math.random() * .5);
+      cx.fillStyle = `rgba(255,248,231,${.35 + Math.random() * .3})`;
+      cx.fillRect(x, y, u * 9, u * 2); cx.fillRect(x + u * 2, y - u, u * 4, u); cx.fillRect(x + u, y + u * 2, u * 6, u);
     }
   }
   ceu(); addEventListener('resize', ceu);
 
-  // pétalas caindo
+  // folhas laranja e amarelas caindo
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!calmo) setInterval(() => {
     const p = document.createElement('div');
     p.className = 'petala';
     p.style.left = Math.random() * 100 + 'vw';
+    p.style.setProperty('--c', Math.random() < .5 ? '#ff6b00' : '#ffe066');
     p.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px');
     p.style.animationDuration = 6 + Math.random() * 5 + 's';
     p.addEventListener('animationend', () => p.remove());

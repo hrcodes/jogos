@@ -11,6 +11,7 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 - Jogo de ambiente, não só de rolagem lateral: cada fase tem um estilo diferente.
   Fase 1 é vertical: o cenário vem de cima e a Julia corre para cima desviando,
   pulando, abaixando, acelerando ou freando até o fim.
+- Cores do jogo: amarelo e laranja (as favoritas da Julia).
 - Tocar na Julia na tela inicial abre o easter egg com a foto dela.
 - Tela inicial só com o título e o avatar dela.
 - O easter egg mostra a foto real (`arte/julia-foto.jpg`, gravada sem metadados). Decisão do
