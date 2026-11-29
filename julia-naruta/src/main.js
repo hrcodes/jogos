@@ -158,12 +158,12 @@
 
   // ---------- controles ----------
   const keys = { left: false, right: false, up: false, down: false, duck: false };
-  let jumpBuffer = 0, shootBuffer = 0, tapAny = false;
+  let jumpBuffer = 0, shootBuffer = 0, duckHold = 0, tapAny = false;
   const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
     ArrowDown: 'down', KeyS: 'down', ShiftLeft: 'duck', ShiftRight: 'duck', KeyC: 'duck', KeyX: 'duck', KeyZ: 'duck' };
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('jogando')) return;
-    if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; if (KEYMAP[e.code] === 'duck' && !e.repeat) shootBuffer = 0.15; e.preventDefault(); }
+    if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; if (KEYMAP[e.code] === 'duck' && !e.repeat) { shootBuffer = 0.15; duckHold = 0.5; } e.preventDefault(); }
     if (e.code === 'Space') { if (!e.repeat) { jumpBuffer = 0.12; tapAny = true; } e.preventDefault(); }
     if (e.code === 'Enter') tapAny = true;
     if (e.code === 'Escape' && (state === 'dead' || state === 'pause')) toTitle();
@@ -185,7 +185,7 @@
     const down = e => {
       e.preventDefault(); b.classList.add('on'); audio();
       if (k === 'jump') { jumpBuffer = 0.12; tapAny = true; } else keys[k] = true;
-      if (k === 'duck') shootBuffer = 0.15;   // toque rápido no ATIRA também atira
+      if (k === 'duck') { shootBuffer = 0.15; duckHold = 0.5; }   // toque rápido: atira (luta) ou fica abaixada 0,5 s
     };
     const up = e => { e.preventDefault(); b.classList.remove('on'); if (k !== 'jump') keys[k] = false; };
     b.addEventListener('pointerdown', down);
@@ -236,7 +236,7 @@
   function startPhase(from) {
     W = Logic.newWorld(PHASES[0], Logic.MODES[modeId], from);
     state = 'play'; jumpBuffer = 0; tapAny = false;
-    musicTrack('fase'); puffs.length = 0; sparks.length = 0; popups.length = 0; shake = 0; flash = 0; shootBuffer = 0;
+    musicTrack('fase'); puffs.length = 0; sparks.length = 0; popups.length = 0; shake = 0; flash = 0; shootBuffer = 0; duckHold = 0;
     banner = { text: from ? 'DO PERGAMINHO!' : 'FASE 1: FLORESTA', t: 2 };
   }
   function togglePause() {
@@ -510,8 +510,11 @@
     const py = by1 - (by1 - by0) * Math.min(1, W.p.d / end);
     ellipse(bx, py, 5, 5, '#ffd23f');
     if (bridgeNow()) text('ACELERE! ▲', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
+    else if (birdsNow()) text('ABAIXE! ▼', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
     drawBossBar();
   }
+  // pássaros chegando perto: avisa para abaixar
+  function birdsNow() { return W.ents.some(e => e.type === 'passaros' && e.alive && e.on && e.wy - W.p.d < 320 && e.wy - W.p.d > -20); }
   function bridgeNow() { return W.ents.some(e => e.type === 'ponte' && e.cf != null && W.p.d < e.wy1 && W.p.d > e.wy); }
 
   function drawBanner(dt) {
@@ -853,7 +856,7 @@
     else {
       if (state === 'play') {
         const input = { dir: (keys.right ? 1 : 0) - (keys.left ? 1 : 0), spd: (keys.up ? 1 : 0) - (keys.down ? 1 : 0),
-          jumpPressed: jumpBuffer > 0, duck: !W.boss && keys.duck, shoot: !!W.boss && (keys.duck || shootBuffer > 0) };
+          jumpPressed: jumpBuffer > 0, duck: !W.boss && (keys.duck || duckHold > 0), shoot: !!W.boss && (keys.duck || shootBuffer > 0) };
         const { out } = Logic.stepWorld(W, input, dt);
         if (out.some(o => o.kind === 'jump')) jumpBuffer = 0;
         for (const o of out) {
@@ -877,7 +880,7 @@
         }
         tapAny = false;
       }
-      jumpBuffer = Math.max(0, jumpBuffer - dt); shootBuffer = Math.max(0, shootBuffer - dt);
+      jumpBuffer = Math.max(0, jumpBuffer - dt); shootBuffer = Math.max(0, shootBuffer - dt); duckHold = Math.max(0, duckHold - dt);
       music.fast = state === 'play' && bridgeNow();
       drawDepth();
       drawBranches();

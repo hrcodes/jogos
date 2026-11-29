@@ -47,7 +47,8 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   - **Tronco:** caído no caminho; pule (ou passe pelo vão).
   - **Kunai:** cai de cima em linha reta (um "!" vermelho avisa); desvie para o lado.
   - **Shuriken:** atravessa a tela girando; baixa = pule, alta = abaixe.
-  - **Pássaros:** bando em voo rasante; abaixe ou desvie.
+  - **Pássaros:** bando em voo rasante; abaixe ou desvie. "ABAIXE! ▼" pisca quando chegam;
+    um toque rápido no ABAIXA já deixa a Julia abaixada por 0,5 s (segurar também vale).
   - **Ponte de cordas:** desaba atrás dela, mais rápido que o passo normal; acelere.
     Se cair, perde vida e volta para o início (o pergaminho fica depois da ponte).
   - **Chuva de kunais:** fileiras que batem no chão em ritmo; a sombra vermelha avisa.
