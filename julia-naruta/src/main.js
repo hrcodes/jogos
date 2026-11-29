@@ -166,9 +166,10 @@
   showMode();
 
   // ---------- fases (destravam ao vencer a anterior; ?liberar abre todas) ----------
-  let unlocked = 1, phaseIdx = 0;
-  try { unlocked = Logic.parseUnlocked(localStorage.getItem('jn-fases'), PHASES.length); } catch (_) { /* ok */ }
-  if (/[?&]liberar\b/.test(location.search)) unlocked = PHASES.length;
+  // `saved` = o que a pessoa destravou jogando (gravado); ?liberar só abre nesta visita, sem gravar
+  let saved = 1, unlocked = 1, phaseIdx = 0;
+  try { saved = Logic.parseUnlocked(localStorage.getItem('jn-fases'), PHASES.length); } catch (_) { /* ok */ }
+  unlocked = /[?&]liberar\b/.test(location.search) ? PHASES.length : saved;
   try { const f = parseInt(localStorage.getItem('jn-fase'), 10); if (f >= 1 && f <= unlocked) phaseIdx = f - 1; } catch (_) { /* ok */ }
   const faseBtns = document.querySelectorAll('.fases button');
   function showPhases() {
@@ -181,8 +182,9 @@
   function choosePhase(n) { phaseIdx = n - 1; try { localStorage.setItem('jn-fase', String(n)); } catch (_) { /* ok */ } showPhases(); }
   faseBtns.forEach(b => b.addEventListener('click', () => { if (+b.dataset.fase <= unlocked) { choosePhase(+b.dataset.fase); sfx('click'); } }));
   function unlockNext(id) {
-    unlocked = Logic.unlockAfter(unlocked, id, PHASES.length);
-    try { localStorage.setItem('jn-fases', String(unlocked)); } catch (_) { /* ok */ }
+    saved = Logic.unlockAfter(saved, id, PHASES.length);
+    unlocked = Math.max(unlocked, saved);
+    try { localStorage.setItem('jn-fases', String(saved)); } catch (_) { /* ok */ }
     showPhases();
   }
   showPhases();
@@ -653,7 +655,7 @@
     ellipse(bx, py, 5, 5, '#ffd23f');
     if (bridgeNow()) text('ACELERE! ▲', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
     else if (birdsNow()) text('ABAIXE! ▼', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
-    else if (W.ents.some(e => e.type === 'tubarao' && e.warn && e.wy - W.p.d < 300)) text('SAIA DA SOMBRA!', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
+    else if (W.ents.some(e => e.type === 'tubarao' && e.warn && e.wy - W.p.d < 300 && e.wy - W.p.d > -20)) text('SAIA DA SOMBRA!', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
     else { const cur = W.ents.find(e => e.type === 'correnteza' && W.p.d >= e.wy - 120 && W.p.d <= e.wy1); if (cur) text(cur.vx > 0 ? 'CORRENTEZA ▶' : '◀ CORRENTEZA', C.W / 2, 44, 9, '#ecfaff'); }
     drawBossBar();
   }

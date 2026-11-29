@@ -256,7 +256,7 @@
     // lateral: no ar dá para se ajeitar; no chão fica dentro do galho/ponte
     if (ctrl) p.x += (input.dir || 0) * C.MOVE * (p.duck ? 0.5 : 1) * dt;
     for (const e of W.ents) {            // correnteza empurra de lado (dá para vencer andando contra)
-      if (e.type === 'correnteza' && e.alive && p.d >= e.wy && p.d <= e.wy1 && p.fallT === 0) p.x += e.vx * m.foe * dt;
+      if (e.type === 'correnteza' && e.alive && p.d >= e.wy && p.d <= e.wy1 && p.fallT === 0 && p.hurt <= 0) p.x += e.vx * m.foe * dt;
     }
     let lo = C.PATH_L + C.PW / 2, hi = C.PATH_R - C.PW / 2;
     if (W.level.bounds) { lo = W.level.bounds[0] + C.PW / 2; hi = W.level.bounds[1] - C.PW / 2; }

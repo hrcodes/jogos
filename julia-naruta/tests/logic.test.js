@@ -573,3 +573,11 @@ test('fases destravam: começa só a 1; vencer a 1 libera a 2; valor estranho vo
   assert.strictEqual(L.unlockAfter(2, 1, 2), 2);
   assert.strictEqual(L.unlockAfter(2, 2, 2), 2);
 });
+
+test('fase 2: caída no chão depois de um golpe, a correnteza não arrasta a Julia', () => {
+  const W = L.newWorld(water([{ type: 'correnteza', wy: 0, wy1: 2000, vx: 75 }]), F);
+  W.p.hurt = 0.8;
+  const x = W.p.x;
+  run(W, 0.5);
+  assert.strictEqual(W.p.x, x);
+});
