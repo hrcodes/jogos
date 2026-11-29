@@ -190,16 +190,20 @@ def julia():
         for x in range(16, 48):
             if ((x + .5 - 32) / 15) ** 2 + ((y + .5 - 32) / 15.5) ** 2 <= 1:
                 g.set(x, y, 's')
-    # topo liso com risca do lado; mecha varrendo para a direita
+    # topo liso, dividido no meio: o cabelo abre em cortina dos dois lados e a testa aparece
     g.ellipse(32, 20, 17.5, 7, 'h')
-    g.rows(20, 26, ["hhhhhhhhhhhhhhhhh", "  hhhhhhhhhhhhhhh", "     hhhhhhhhhhhh",
-                    "         hhhhhhhh", "             hhh"])
+    for y in range(17, 28):
+        k = (y - 16) * 1.35                       # testa alarga descendo a partir da risca
+        for x in range(16, 48):
+            if abs(x + .5 - 32) < k and ((x + .5 - 32) / 15) ** 2 + ((y + .5 - 32) / 15.5) ** 2 <= 1:
+                g.set(x, y, 's')
     g.rows(22, 15, ["hhhh", "hhh", "hh", "hh", "h", "h", "h"])
     g.rows(22, 45, ["hhhh", " hhh", "  hh", "  hh", "   h", "   h", "   h"])
-    # brilho do cabelo liso: faixas finas acompanhando a cabeça
-    g.rows(12, 19, ["    HHHH", "  HH", " H", "H"])
-    g.rows(12, 36, ["HHHHHH  ", "      HH", "        H", "         H"])
-    g.set(26, 11, 'J'); g.set(26, 12, 'J'); g.set(25, 13, 'H')  # risca
+    # brilho do cabelo liso: faixas finas acompanhando a cabeça, saindo da risca
+    g.rows(13, 20, ["     HHH", "   HH", " HH", "H"])
+    g.rows(13, 36, ["HHH     ", "   HH", "     HH", "       H"])
+    for y in range(9, 18):                        # risca no meio
+        g.set(31 + (y % 2), y, 'J')
     for x0 in (14, 44):
         for y in range(42, 70):
             sway = (0, 0, 1, 1, 1, 0, 0, -1, -1, -1)[(y // 2) % 10]
