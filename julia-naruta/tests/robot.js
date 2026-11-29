@@ -20,7 +20,7 @@ function clone(W) {
   const lo = W.p.d - 250, hi = W.p.d + 900;
   return Object.assign({}, W, {
     p: Object.assign({}, W.p, { inv: 0 }),
-    ents: W.ents.filter(e => e.alive && (e.type === 'ponte' ? e.wy1 > lo : e.wy > lo && e.wy < hi)).map(e => Object.assign({}, e)),
+    ents: W.ents.filter(e => e.alive && (e.wy1 != null ? e.wy1 > lo && e.wy < hi : e.wy > lo && e.wy < hi)).map(e => Object.assign({}, e)),
     boss: W.boss && Object.assign({}, W.boss), shots: W.shots.map(s => Object.assign({}, s)),
   });
 }

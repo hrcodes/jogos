@@ -187,7 +187,7 @@ class SG(sj.G):
         for y in range(self.h):
             for x in range(self.w):
                 if src[y][x] == '.' and any(0 <= x + dx < self.w and 0 <= y + dy < self.h
-                                            and src[y + dy][x + dx] not in '.o~'
+                                            and src[y + dy][x + dx] not in '.o~uD'
                                             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                     self.px[y][x] = 'o'
 
@@ -212,42 +212,135 @@ OBJ.update({
 })
 
 
+A = {                       # paleta dos bichos (de lado, saltando)
+    'o': (24, 30, 48),      # contorno
+    'B': (28, 78, 150),     # peixe: costas
+    'b': (58, 132, 210),    # peixe: lado
+    'c': (150, 206, 245),   # peixe: brilho
+    'C': (240, 248, 252),   # barriga branca
+    'y': (255, 196, 40),    # nadadeira amarela
+    'Y': (226, 128, 20),    # raio da nadadeira
+    'T': (70, 86, 112),     # tubarão: costas
+    't': (108, 126, 154),   # tubarão: lado
+    'l': (160, 176, 198),   # tubarão: claro
+    'q': (110, 24, 40),     # boca por dentro
+    'Q': (200, 70, 90),     # língua/gengiva
+    'v': (255, 255, 255),   # dente / brilho do olho
+    'u': (30, 84, 118),     # corpo embaixo d'água
+    '~': (236, 250, 255),   # espuma
+    'D': (170, 226, 250),   # gotas
+}
+
+
+def poly(g, pts, c):
+    """Polígono cheio (regra par-ímpar)."""
+    ys = [p[1] for p in pts]
+    for y in range(int(min(ys)), int(max(ys)) + 1):
+        for x in range(g.w):
+            px, py, inside = x + .5, y + .5, False
+            for i in range(len(pts)):
+                (x1, y1), (x2, y2) = pts[i], pts[i - 1]
+                if (y1 > py) != (y2 > py) and px < (x2 - x1) * (py - y1) / (y2 - y1) + x1:
+                    inside = not inside
+            if inside:
+                g.set(x, y, c)
+
+
+def shade(g, mark, bands):
+    """Pinta a máscara `mark` em faixas de cima para baixo (costas escuras, barriga clara)."""
+    cols = {}
+    for y in range(g.h):
+        for x in range(g.w):
+            if g.px[y][x] == mark:
+                cols.setdefault(x, []).append(y)
+    for x, ys in cols.items():
+        y0, y1 = min(ys), max(ys)
+        for y in ys:
+            k = (y - y0) / max(1, y1 - y0)
+            for lim, c in bands:
+                if k <= lim:
+                    g.px[y][x] = c
+                    break
+
+
 def peixe():
-    g = SG(30, 14)
-    g.ellipse(12, 7, 10, 4.6, 'b')
-    g.ellipse(13, 6, 7, 2, 'c')
-    g.rows(1, 21, ["yy", "yyyy", " yyyyy", "  yyyyy", "   yyyy", "  yyyyy", " yyyyy", "yyyy", "yy"])
-    g.rows(1, 10, ["yyy", " yy"]); g.rows(11, 10, [" yy", "yyy"])
-    g.set(5, 5, 'o'); g.set(5, 8, 'o')
-    for x in range(8, 18, 3):
-        g.set(x, 9, 'B')
+    g = SG(46, 28)
+    poly(g, [(9, 14), (1, 3), (4, 3), (12, 12)], 'y')                    # cauda em forquilha
+    poly(g, [(9, 14), (1, 25), (4, 25), (12, 16)], 'y')
+    for i in range(3):
+        g.set(4 + i * 2, 6 + i * 2, 'Y'); g.set(4 + i * 2, 22 - i * 2, 'Y')
+    poly(g, [(15, 8), (21, 1), (25, 1), (31, 8)], 'y')                   # nadadeira de cima
+    for x in (19, 23, 27):
+        g.set(x, 4, 'Y'); g.set(x, 6, 'Y')
+    poly(g, [(18, 20), (22, 26), (26, 21)], 'y')                         # nadadeira de baixo
+    g.ellipse(24, 14, 15, 8, 'X')
+    poly(g, [(34, 8), (43, 13), (43, 15), (34, 21)], 'X')                # cabeça afinando
+    shade(g, 'X', [(.25, 'B'), (.5, 'b'), (.72, 'c'), (1, 'C')])
+    for y in range(9, 20, 3):                                             # escamas em arco
+        for x in range(13 + (y // 3) % 2 * 2, 33, 4):
+            if g.get(x, y) in 'bc' and g.get(x + 1, y) in 'bc':
+                g.set(x, y, 'B' if g.get(x, y) == 'b' else 'b'); g.set(x + 1, y + 1, g.get(x, y))
+    for x in range(12, 34):                                               # faixa amarela no lado
+        if g.get(x, 15) in 'bcB':
+            g.set(x, 15, 'y')
+    for y in range(8, 21):                                                # guelra
+        if g.get(33 - abs(y - 14) // 3, y) not in '.':
+            g.set(33 - abs(y - 14) // 3, y, 'B')
+    g.rect(36, 10, 39, 13, 'v'); g.rect(37, 11, 39, 13, 'o'); g.set(37, 11, 'v')   # olho
+    g.rect(41, 16, 43, 16, 'o')                                           # boca
+    poly(g, [(26, 15), (22, 21), (29, 17)], 'Y')                          # nadadeira do lado
     g.outline()
     return g
 
 
 def barbatana():
-    g = SG(30, 18)
-    for i in range(12):                                  # espuma em V atrás
-        g.set(15 - i, 9 + i // 2, '~'); g.set(15 - i, 8 - i // 2, '~')
-    g.rows(4, 14, ["   tT", "  ttT", " tttT", "ttttT", "tttttT", "ttttTT", "tttttTT", "llllTTTT", " ~~~~~~~ "])
+    g = SG(40, 26)
+    g.ellipse(20, 20, 17, 4, 'u')                                         # corpo embaixo d'água
+    poly(g, [(12, 19), (19, 2), (22, 1), (23, 4), (26, 19)], 'X')        # barbatana com a ponta curva
+    shade(g, 'X', [(1, 't')])
+    for y in range(2, 19):                                                # luz à esquerda, sombra à direita
+        row = [x for x in range(g.w) if g.px[y][x] == 't']
+        if row:
+            g.set(row[0], y, 'l'); g.set(row[0] + 1, y, 'l')
+            g.set(row[-1], y, 'T'); g.set(row[-1] - 1, y, 'T')
+    g.rows(13, 18, ["o", " o"])                                           # cicatriz
     g.outline()
+    for x in range(4, 36):                                                # espuma ondulando na linha d'água
+        g.set(x, 19 + (1 if (x // 3) % 2 else 0), '~')
+    for i in range(10):                                                   # rastro em V atrás
+        g.set(10 - i, 20 + i // 3, '~'); g.set(10 - i, 18 - i // 3, '~')
+    for x, y in [(29, 14), (32, 11), (34, 15), (27, 9), (31, 17)]:       # gotas espirrando
+        g.set(x, y, 'D')
     return g
 
 
 def tubarao():
-    g = SG(76, 30)
-    g.ellipse(34, 15, 26, 8, 't')
-    for x in range(8, 70):                               # focinho pontudo à direita
-        pass
-    g.rows(11, 56, ["tttt", "tttttt", "tttttttt", "ttttttttt", "tttttttt", "tttttt", "tttt"])
-    g.ellipse(36, 15, 20, 3, 'l')
-    g.rows(1, 36, ["  TT", " TTT", "TTTT", "TTTT", "TTTT", "TTTT", "TTTT"])        # nadadeiras laterais
-    g.rows(22, 36, ["TTTT", "TTTT", "TTTT", "TTTT", " TTT", "  TT"])
-    g.rows(4, 1, ["TT", "TTT", " TTT", "  TTTT", "   TTTTT", "    TTTTT", "     TTTT", "      TTT",
-                  "      TTT", "      TTT", "     TTTT", "    TTTTT", "   TTTTT", "  TTTT", " TTT", "TTT", "TT"])
-    g.set(58, 12, 'o'); g.set(58, 18, 'o')               # olhos
-    for x in (48, 50, 52):
-        g.set(x, 11, 'T'); g.set(x, 19, 'T')             # guelras
+    g = SG(106, 48)
+    poly(g, [(20, 24), (3, 4), (7, 3), (24, 20)], 'X')                   # cauda alta
+    poly(g, [(44, 15), (54, 0), (57, 0), (64, 15)], 'X')                 # barbatana de cima
+    poly(g, [(28, 16), (31, 10), (34, 16)], 'X')
+    g.ellipse(52, 24, 34, 11, 'X')
+    poly(g, [(78, 14), (103, 22), (101, 26), (82, 34)], 'X')             # focinho
+    shade(g, 'X', [(.3, 'T'), (.55, 't'), (.68, 'l'), (1, 'C')])
+    # nadadeiras de baixo e rabo de baixo: cinza (não pegam a barriga branca)
+    poly(g, [(20, 26), (6, 42), (10, 42), (25, 28)], 't')
+    poly(g, [(60, 31), (50, 46), (54, 46), (70, 32)], 't')
+    poly(g, [(57, 33), (51, 44), (53, 44)], 'T')
+    poly(g, [(32, 34), (35, 39), (38, 34)], 't')
+    # boca aberta com dentes
+    poly(g, [(83, 28), (101, 25), (98, 31), (86, 33)], 'q')
+    poly(g, [(86, 30), (97, 29), (95, 31), (88, 32)], 'Q')
+    for x in range(85, 100, 3):
+        g.set(x, 28 + (101 - x) // 8, 'v'); g.set(x + 1, 29 + (101 - x) // 8, 'v')
+        g.set(x, 32, 'v')
+    for gx in (70, 73, 76, 79):                                           # guelras
+        for y in range(19, 29):
+            if g.get(gx + (y - 19) // 5, y) in 'tlT':
+                g.set(gx + (y - 19) // 5, y, 'T')
+    g.rect(88, 19, 90, 21, 'o'); g.set(88, 19, 'v')                       # olho
+    g.rows(17, 86, ["oo", "  o"])                                         # sobrancelha brava
+    for x, y in [(40, 18), (47, 20), (36, 21), (58, 17)]:                # pintinhas
+        g.set(x, y, 'T')
     g.outline()
     return g
 
@@ -309,7 +402,7 @@ def cena(costas, momo, objs):
     d = ImageDraw.Draw(img)
     for y in range(S[1]):                                # mar ao pôr do sol
         t = y / S[1]
-        d.line([(0, y), (S[0], y)], fill=(int(28 + 30 * t), int(92 + 40 * t), int(130 + 20 * t), 255))
+        d.line([(0, y), (S[0], y)], fill=(int(46 + 30 * t), int(122 + 36 * t), int(160 + 16 * t), 255))
     for i in range(70):                                  # reflexos laranja e amarelos
         x, y = (i * 97) % 360, (i * 61) % 640
         d.line([(x, y), (x + 10 + i % 14, y)], fill=(255, 170 + i % 60, 60, 255), width=2)
@@ -329,10 +422,10 @@ def cena(costas, momo, objs):
         d.ellipse([150 - k * 18, 316 + k * 3, 160 - k * 18, 322 + k * 3], fill=(236, 250, 255, 200 - k * 40))
     d.ellipse([60, 150, 260, 200], fill=(20, 50, 80, 120))
     img.alpha_composite(fx)
-    img.alpha_composite(objs['peixe'].resize((60, 28), Image.NEAREST), (170, 300))
+    img.alpha_composite(objs['peixe'].resize((92, 56), Image.NEAREST), (150, 285))
     # barbatana cruzando e tubarão saltando lá na frente
-    img.alpha_composite(objs['barbatana'].resize((60, 36), Image.NEAREST), (250, 400))
-    img.alpha_composite(objs['tubarao'].resize((152, 60), Image.NEAREST), (80, 120))
+    img.alpha_composite(objs['barbatana'].resize((80, 52), Image.NEAREST), (240, 390))
+    img.alpha_composite(objs['tubarao'].resize((212, 96), Image.NEAREST), (60, 90))
     # tronco boiando e pedra
     img.alpha_composite(objs['tronco'].resize((152, 40), Image.NEAREST), (30, 230))
     img.alpha_composite(objs['pedra'].resize((72, 57), Image.NEAREST), (260, 230))
@@ -352,7 +445,7 @@ if __name__ == '__main__':
 
     objs = {'peixe': peixe(), 'barbatana': barbatana(), 'tubarao': tubarao(),
             'pedra': pedra(), 'pedra-quebrada': pedra(True), 'tronco': tronco()}
-    objs = {k: render_grid(v.px, OBJ) for k, v in objs.items()}
+    objs = {k: render_grid(v.px, A if k in ('peixe', 'barbatana', 'tubarao') else OBJ) for k, v in objs.items()}
     order = ['peixe', 'barbatana', 'tubarao', 'pedra', 'pedra-quebrada', 'tronco']
     ow = sum(objs[k].width for k in order); oh = max(objs[k].height for k in order)
     osheet = Image.new('RGBA', (ow, oh))
@@ -369,6 +462,10 @@ if __name__ == '__main__':
     prev.alpha_composite(sc, (40, 20))
     x = 620
     for b in big:
-        prev.alpha_composite(b, (x, 280)); x += b.width + 40
+        prev.alpha_composite(b, (x, 120)); x += b.width + 40
+    x = 620                                    # bichos ampliados embaixo
+    for k, sc in (('peixe', 3), ('barbatana', 3), ('tubarao', 3)):
+        im = objs[k].resize((objs[k].width * sc, objs[k].height * sc), Image.NEAREST)
+        prev.alpha_composite(im, (x, 870 - im.height)); x += im.width + 30
     prev.save(out / 'previa-fase2.png')
     print('ok', prev.size)

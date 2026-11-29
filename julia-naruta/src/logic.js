@@ -18,6 +18,9 @@
     BODY_W: 34, BODY_H: 78,               // corpo em pé com os braços (o que a kunai acerta), na tela
     COLLAPSE: 1.3,                        // ponte desaba a 1,3× a velocidade base (▲ escapa)
     KUNAI_V: 260, BIRD_V: 110, STAR_V: 250,
+    // fase 2 (mar): o que cruza a tela e o salto do tubarão
+    CROSS_V: { shuriken: 250, peixe: 230, barbatana: 200 },
+    SHARK_HOT: 0.5, SHARK_WARN: 1.1,      // tubarão: sombra avisa por 1,1 s, salto pega por 0,5 s
     // chefona Yorukage (arena: a tela para; distâncias em "ay" = quanto à frente da Julia)
     BOSS_AY: 300, BOSS_HP: 6, BOSS_INTRO: 1.6, BOSS_MOVE: 115, BOSS_INV: 1.3,   // BOSS_INV: piscando, acerto não conta
     SHOT_V: 330, SHOT_CD: 0.6, SHOT_MAX: 2,          // shuriken da Julia
@@ -48,8 +51,8 @@
   function buildLevel(level, from, mode) {
     const ents = [];
     for (const src of level.entities) {
-      if (src.wy < (from || 0) + 1 && src.type !== 'ponte') continue;
-      if (src.type === 'ponte' && src.wy1 < (from || 0)) continue;
+      if (src.wy < (from || 0) + 1 && src.type !== 'ponte' && src.type !== 'correnteza') continue;
+      if ((src.type === 'ponte' || src.type === 'correnteza') && src.wy1 < (from || 0)) continue;
       if (src.type === 'lamen' && !mode.items) continue;
       if (src.hard && !mode.hard) continue;              // obstáculo só do Impossível
       const e = Object.assign({ alive: true, on: false }, src);
@@ -252,7 +255,11 @@
 
     // lateral: no ar dá para se ajeitar; no chão fica dentro do galho/ponte
     if (ctrl) p.x += (input.dir || 0) * C.MOVE * (p.duck ? 0.5 : 1) * dt;
+    for (const e of W.ents) {            // correnteza empurra de lado (dá para vencer andando contra)
+      if (e.type === 'correnteza' && e.alive && p.d >= e.wy && p.d <= e.wy1 && p.fallT === 0) p.x += e.vx * m.foe * dt;
+    }
     let lo = C.PATH_L + C.PW / 2, hi = C.PATH_R - C.PW / 2;
+    if (W.level.bounds) { lo = W.level.bounds[0] + C.PW / 2; hi = W.level.bounds[1] - C.PW / 2; }
     if (W.branches) { lo = 16; hi = C.W - 16; }
     const br = bridgeAt(W, p.d), gb = branchAt(W, p.d);
     if (p.z === 0 && br) { lo = br.x0 + C.PW / 2; hi = br.x1 - C.PW / 2; }
@@ -274,6 +281,12 @@
       const ahead = e.wy - p.d;
       switch (e.type) {
         case 'tronco':
+          if (e.vx) {                    // fase 2: boiando na correnteza, vai e volta
+            e.x += e.vx * m.foe * dt;
+            const [b0, b1] = W.level.bounds || [C.PATH_L, C.PATH_R];
+            if (e.x - e.w / 2 < b0) { e.x = b0 + e.w / 2; e.vx = Math.abs(e.vx); }
+            if (e.x + e.w / 2 > b1) { e.x = b1 - e.w / 2; e.vx = -Math.abs(e.vx); }
+          }
           if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, e.w, 14) && !dodged(p, 'low')) hurt(W, 'tronco', out);
           break;
         case 'kunai':                    // cai de cima em linha reta
@@ -283,16 +296,34 @@
           if (overlap(p.x, p.d + C.BODY_H / 2 - 8, C.BODY_W, C.BODY_H, e.x, e.wy, 8, 6)) hurt(W, 'kunai', out);
           if (e.wy < p.d - 140) e.alive = false;
           break;
-        case 'shuriken': {               // atravessa a tela girando, baixa (pula) ou alta (abaixa)
+        case 'shuriken':                 // atravessa a tela girando, baixa (pula) ou alta (abaixa)
+        case 'peixe':                    // fase 2: pula alto (abaixa) ou vem rasante (pula)
+        case 'barbatana': {              // fase 2: corta a água rente (pula)
           // lança na hora certa para cruzar a Julia quando ela chega andando normal
+          const v = C.CROSS_V[e.type] * m.foe, alt = e.type === 'barbatana' ? 'low' : e.alt;
           const sx = e.from === 'R' ? C.W + 20 : -20;
-          const lead = C.SPEED * m.speed * Math.abs(sx - p.x) / (C.STAR_V * m.foe);
+          const lead = C.SPEED * m.speed * Math.abs(sx - p.x) / v;
           if (!e.on && ahead <= lead) { e.on = true; e.x = sx; }
-          if (e.on) e.x += (e.from === 'R' ? -1 : 1) * C.STAR_V * m.foe * dt;
-          if (e.on && overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, 16, 12) && !dodged(p, e.alt)) hurt(W, 'shuriken', out);
+          if (e.on) e.x += (e.from === 'R' ? -1 : 1) * v * dt;
+          if (e.on && overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, 16, 12) && !dodged(p, alt)) hurt(W, e.type, out);
           if (e.x < -60 || e.x > C.W + 60) e.alive = false;
           break;
         }
+        case 'tubarao': {                // fase 2: a sombra avisa a faixa; ele salta e pega quem estiver nela
+          // marcado para saltar bem quando ela chegaria andando normal: desvie para o lado ou freie
+          if (!e.on && ahead < 420) { e.on = true; e.t0 = W.t + ahead / (C.SPEED * m.speed) - C.SHARK_HOT / 2; }
+          if (!e.on) break;
+          const k = W.t - e.t0;
+          e.warn = k < 0 && k > -C.SHARK_WARN;
+          e.hot = k >= 0 && k < C.SHARK_HOT;
+          e.k = k;
+          if (e.hot && overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, e.w, 30)) hurt(W, 'tubarao', out);
+          if (k > 1.5 && e.wy < p.d - 100) e.alive = false;
+          break;
+        }
+        case 'correnteza':               // fase 2: empurra de lado (aplicada antes do limite lateral)
+          if (e.wy1 < p.d - 50) e.alive = false;
+          break;
         case 'passaros':                 // bando em voo rasante na altura da cabeça
           if (!e.on && ahead < 560) e.on = true;
           if (e.on) e.wy -= C.BIRD_V * m.foe * dt;
@@ -353,7 +384,14 @@
     return newWorld(W.level, W.mode, W.checkpoint);
   }
 
-  const api = { C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged, branchAt, rng };
+  /* Fases liberadas (guardadas no navegador): começa com a 1; vencer a fase n libera a n+1. */
+  function parseUnlocked(raw, total) {
+    const n = parseInt(raw, 10);
+    return Number.isInteger(n) && n >= 1 ? Math.min(n, total) : 1;
+  }
+  function unlockAfter(unlocked, phaseId, total) { return Math.min(total, Math.max(unlocked, phaseId + 1)); }
+
+  const api = { parseUnlocked, unlockAfter, C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged, branchAt, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -1,6 +1,6 @@
 # Julia-Naruta
 
-Status: fase 1 completa (floresta + chefona Yorukage). Fase 2 (mar + chefona Momohana): arte em aprovação.
+Status: fase 1 completa (floresta + chefona Yorukage). Fase 2 (mar): primeira metade jogável até o pergaminho; segunda metade e a chefona Momohana em seguida.
 
 Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 
@@ -79,6 +79,23 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 - Transformação (~7 s, um toque pula): chega, "!", carga com aura, raios e folhas em
   espiral, sobe num feixe de luz, POF! com fumaça, a ninja aparece em silhueta branca que
   ganha cor, brilhos, e o título bate na tela.
+
+## Como joga (fase 2: mar)
+- Liberada ao vencer a Yorukage (botão FASE 2 na vitória e no menu, com cadeado até lá;
+  `?liberar` na URL abre todas para testar). Começa direto, sem a transformação.
+- A Julia corre sobre a água, sem vãos; cada passo deixa ondinhas que se abrem atrás dela
+  (mais compridas acelerando). Água azul clara com reflexos laranja do pôr do sol.
+- Obstáculos:
+  - **Tronco boiando:** pule; alguns andam de lado na correnteza e voltam na borda.
+  - **Barbatana:** corta a água de um lado ao outro, rente; pule.
+  - **Peixe:** atravessa a tela saltando. Alto (na altura da cabeça) = abaixe; rasante = pule.
+  - **Tubarão:** a sombra cresce embaixo d'água por 1,1 s ("SAIA DA SOMBRA!") e ele salta de um
+    lado ao outro da faixa; saia para o lado ou freie.
+  - **Correnteza:** empurra para um lado ("CORRENTEZA ▶"); ande contra ela.
+  - **Pássaros:** iguais aos da fase 1 (abaixe).
+- Lamen, pergaminho, vidas e modos iguais aos da fase 1. No Impossível: +8 obstáculos.
+- Arte: `arte/sprite_fase2.py` → `arte/momohana.png` (parada, soco, machucada) e
+  `arte/fase2-objetos.png` (bichos de lado, com mais detalhe; pedra e tronco).
 
 Modos (`Logic.MODES`), escolhidos na tela inicial e salvos no navegador:
 

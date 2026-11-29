@@ -119,7 +119,51 @@
   E.push({ type: 'arena', wy: 13000 });
 
   E.sort((a, b) => a.wy - b.wy);
-  const PHASES = [{ id: 1, name: 'FLORESTA', entities: E, branches, end: 13000 }];
+
+  /* Fase 2 "Mar": correndo sobre a água (sem vãos). Peixe alto = abaixe, peixe rasante e
+   * barbatana = pule, tubarão = saia da sombra ou freie, troncos boiando = pule, correnteza
+   * empurra de lado. Entrega 2 vai até o pergaminho do meio. */
+  const M = [];
+  const log = (wy, x, w, vx) => M.push({ type: 'tronco', wy, x, w, vx: vx || 0 });
+  const fish = (wy, from, alt) => M.push({ type: 'peixe', wy, from, alt, x: from === 'R' ? 400 : -40 });
+  const fin = (wy, from) => M.push({ type: 'barbatana', wy, from, x: from === 'R' ? 400 : -40 });
+  const shark = (wy, x, w) => M.push({ type: 'tubarao', wy, x, w: w || 180 });
+  const birds2 = (wy, x, w) => M.push({ type: 'passaros', wy, x, w: w || 90 });
+  const lamen2 = (wy, x) => M.push({ type: 'lamen', wy, x });
+  const current = (wy, wy1, vx) => M.push({ type: 'correnteza', wy, wy1, vx });
+  const hard2 = () => { M[M.length - 1].hard = true; };
+
+  // 1) aquecimento: troncos boiando (alguns andam na correnteza)
+  log(450, 180, 200); lamen2(650, 110);
+  log(950, 120, 130, 40); log(1200, 240, 130, -40);
+  // 2) barbatanas cortando a água (pule)
+  fin(1500, 'L'); fin(1750, 'R'); log(1950, 180, 150, 30); fin(2200, 'L');
+  // 3) peixes: alto (abaixe) e rasante (pule)
+  fish(2500, 'R', 'high'); fish(2700, 'L', 'low'); fish(2900, 'R', 'high');
+  lamen2(3050, 250);
+  // 4) correnteza para a direita com tronco e peixe
+  current(3250, 3950, 75);
+  log(3450, 150, 140); fish(3700, 'L', 'high'); log(3900, 220, 120, -30);
+  // 5) pássaros em voo rasante (abaixe) e barbatana
+  birds2(4200, 120); birds2(4350, 240); fin(4550, 'R'); birds2(4750, 180, 140);
+  // 6) tubarões saltando: saia da sombra (ou freie)
+  shark(5050, 110, 180); shark(5350, 250, 180); log(5550, 180, 200); shark(5800, 180, 200);
+  // 7) correnteza para a esquerda com peixes
+  current(6000, 6500, -75); fish(6150, 'L', 'low'); fish(6350, 'R', 'high');
+  lamen2(6550, 180);
+  // extras do Impossível
+  fin(800, 'R'); hard2(); fish(1350, 'L', 'high'); hard2(); shark(2350, 250, 160); hard2();
+  fin(3250, 'R'); hard2(); birds2(4050, 200); hard2(); fish(5200, 'L', 'low'); hard2();
+  fin(5650, 'L'); hard2(); shark(6250, 250, 160); hard2();
+  // 8) pergaminho do meio; a segunda metade e a chefona Momohana vêm na próxima entrega
+  M.push({ type: 'pergaminho', wy: 6750, x: 180 });
+  M.push({ type: 'fim', wy: 6950 });
+  M.sort((a, b) => a.wy - b.wy);
+
+  const PHASES = [
+    { id: 1, name: 'FLORESTA', entities: E, branches, end: 13000 },
+    { id: 2, name: 'MAR', entities: M, bounds: [24, 336], water: true, end: 6950 },
+  ];
 
   const api = { PHASES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

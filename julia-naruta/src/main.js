@@ -8,7 +8,16 @@
 
   const img = src => { const i = new Image(); i.src = src; return i; };
   const SPR = { costas: img('arte/julia-costas.png'), casual: img('arte/julia-frente.png'),
-    ninja: img('arte/julia-ninja.png'), yoru: img('arte/yorukage.png') };
+    ninja: img('arte/julia-ninja.png'), yoru: img('arte/yorukage.png'),
+    momo: img('arte/momohana.png'), obj2: img('arte/fase2-objetos.png') };
+  // recortes de arte/fase2-objetos.png (gerado por arte/sprite_fase2.py)
+  const OBJ2 = { peixe: [0, 46, 28], barbatana: [46, 40, 26], tubarao: [86, 106, 48], pedra: [192, 48, 38],
+    quebrada: [240, 48, 38], tronco: [288, 76, 20] };
+  function obj2(name, cx, cy, sc, flip) {         // desenha centrado; flip = virado para a esquerda
+    const [sx, w, h] = OBJ2[name], dw = w * sc, dh = h * sc;
+    ctx.save(); ctx.translate(Math.round(cx), Math.round(cy)); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(SPR.obj2, sx, 0, w, h, -dw / 2, -dh / 2, dw, dh); ctx.restore();
+  }
 
   // ---------- tela ----------
   const canvas = document.getElementById('game');
@@ -148,13 +157,35 @@
   // ---------- modo ----------
   let modeId = 'facil';
   try { const m = localStorage.getItem('jn-modo'); if (Logic.MODES[m]) modeId = m; } catch (_) { /* ok */ }
-  const modeBtns = document.querySelectorAll('.modos button');
+  const modeBtns = document.querySelectorAll('.modos button[data-modo]');
   function showMode() { modeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modo === modeId))); }
   modeBtns.forEach(b => b.addEventListener('click', () => {
     modeId = b.dataset.modo; showMode(); sfx('click');
     try { localStorage.setItem('jn-modo', modeId); } catch (_) { /* ok */ }
   }));
   showMode();
+
+  // ---------- fases (destravam ao vencer a anterior; ?liberar abre todas) ----------
+  let unlocked = 1, phaseIdx = 0;
+  try { unlocked = Logic.parseUnlocked(localStorage.getItem('jn-fases'), PHASES.length); } catch (_) { /* ok */ }
+  if (/[?&]liberar\b/.test(location.search)) unlocked = PHASES.length;
+  try { const f = parseInt(localStorage.getItem('jn-fase'), 10); if (f >= 1 && f <= unlocked) phaseIdx = f - 1; } catch (_) { /* ok */ }
+  const faseBtns = document.querySelectorAll('.fases button');
+  function showPhases() {
+    faseBtns.forEach(b => {
+      const n = +b.dataset.fase, open = n <= unlocked;
+      b.disabled = !open; b.textContent = open ? `FASE ${n}` : `FASE ${n} 🔒`;
+      b.setAttribute('aria-pressed', String(n === phaseIdx + 1));
+    });
+  }
+  function choosePhase(n) { phaseIdx = n - 1; try { localStorage.setItem('jn-fase', String(n)); } catch (_) { /* ok */ } showPhases(); }
+  faseBtns.forEach(b => b.addEventListener('click', () => { if (+b.dataset.fase <= unlocked) { choosePhase(+b.dataset.fase); sfx('click'); } }));
+  function unlockNext(id) {
+    unlocked = Logic.unlockAfter(unlocked, id, PHASES.length);
+    try { localStorage.setItem('jn-fases', String(unlocked)); } catch (_) { /* ok */ }
+    showPhases();
+  }
+  showPhases();
 
   // ---------- controles ----------
   const keys = { left: false, right: false, up: false, down: false, duck: false };
@@ -233,15 +264,17 @@
     audio(); sfx('click');
     document.body.classList.add('jogando');
     resize();
-    state = 'intro'; introT = 0; tapAny = false; jumpBuffer = 0; puffs.length = 0;
+    tapAny = false; jumpBuffer = 0; puffs.length = 0;
+    if (phaseIdx === 0) { state = 'intro'; introT = 0; } else startPhase(0);   // a transformação abre só a fase 1
   }
   document.getElementById('jogar').addEventListener('click', startGame);
 
   function startPhase(from) {
-    W = Logic.newWorld(PHASES[0], Logic.MODES[modeId], from);
+    W = Logic.newWorld(PHASES[phaseIdx], Logic.MODES[modeId], from);
+    wakes.length = 0; lastWake = from || 0;
     state = 'play'; jumpBuffer = 0; tapAny = false;
     musicTrack('fase'); puffs.length = 0; sparks.length = 0; popups.length = 0; shake = 0; flash = 0; shootBuffer = 0; duckHold = 0;
-    banner = { text: from ? 'DO PERGAMINHO!' : 'FASE 1: FLORESTA', t: 2 };
+    banner = { text: from ? 'DO PERGAMINHO!' : `FASE ${W.level.id}: ${W.level.name}`, t: 2 };
   }
   function togglePause() {
     if (state === 'play') { state = 'pause'; musicStop(); }
@@ -349,6 +382,105 @@
     }
   }
 
+  // ---------- fase 2: mar ao pôr do sol ----------
+  const wakes = [];                                  // rastro: ondinhas presas na água atrás dela
+  let lastWake = 0;
+  function drawWater() {
+    const g = ctx.createLinearGradient(0, 0, 0, C.H);
+    g.addColorStop(0, '#2e7aa0'); g.addColorStop(1, '#4c9eb0');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, C.W, C.H);
+    // reflexos laranja e amarelos do pôr do sol, presos na água (andam com ela)
+    const d = W.p.d, step = 22;
+    const top = Math.floor((d - C.PY) / step) - 1, bot = Math.ceil((d + C.H - C.PY) / step) + 1;
+    for (let k = top; k <= bot; k++) {
+      const y = SY(k * step);
+      for (let j = 0; j < 2; j++) {
+        const h = hash(k * 31 + j * 7), x = h * C.W, w = 8 + hash(k * 13 + j) * 16;
+        const tw = Math.sin(W.t * 3 + k + j * 2) > -0.3;           // cintila
+        if (tw) rect(x, y + j * 11, w, 2, j ? 'rgba(255,170,60,.75)' : 'rgba(255,224,120,.8)');
+      }
+      if (hash(k * 5) > .7) rect(hash(k * 9) * C.W, y + 5, 14, 1, 'rgba(255,255,255,.25)');   // marolinha
+    }
+  }
+  function drawWakes(dt) {
+    const p = W.p;
+    if (state === 'play' && p.speed > 0 && p.z === 0 && p.fallT === 0 && p.d - lastWake > 18) {
+      lastWake = p.d; wakes.push({ wy: p.d, x: p.x, t: 0, big: p.speed > C.SPEED * 1.2 });
+    }
+    for (let i = wakes.length - 1; i >= 0; i--) {
+      const k = wakes[i]; k.t += dt;
+      const life = k.big ? 1.6 : 1.2;
+      if (k.t > life) { wakes.splice(i, 1); continue; }
+      const y = SY(k.wy) + 4, r = 8 + k.t * 34, a = 0.75 * (1 - k.t / life);
+      ctx.strokeStyle = `rgba(236,250,255,${a})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(k.x, y, r, r * 0.32, 0, Math.PI * 0.05, Math.PI * 0.95); ctx.stroke();
+    }
+  }
+  function ripple(x, y, r, a) {
+    ctx.strokeStyle = `rgba(236,250,255,${a})`; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  function drawCurrent(e) {                       // correnteza: riscos andando de lado
+    const yTop = SY(e.wy1), yBot = SY(e.wy);
+    if (yBot < -10 || yTop > C.H + 10) return;
+    ctx.fillStyle = 'rgba(20,70,110,.18)'; ctx.fillRect(0, Math.max(-10, yTop), C.W, Math.min(C.H + 10, yBot) - Math.max(-10, yTop));
+    for (let wy = e.wy + 12; wy < e.wy1; wy += 24) {
+      const y = SY(wy); if (y < -10 || y > C.H + 10) continue;
+      for (let j = 0; j < 3; j++) {
+        const x = ((hash(wy + j) * C.W + W.t * e.vx * 1.4) % (C.W + 40) + C.W + 40) % (C.W + 40) - 20;
+        rect(x, y + j * 7, 18, 2, 'rgba(236,250,255,.55)');
+        const tip = e.vx > 0 ? x + 18 : x - 4;
+        rect(tip, y + j * 7 - 2, 4, 2, 'rgba(236,250,255,.55)'); rect(tip, y + j * 7 + 2, 4, 2, 'rgba(236,250,255,.55)');
+      }
+    }
+  }
+  function drawFloatLog(e) {
+    const y = SY(e.wy) + Math.sin(W.t * 2.4 + e.wy) * 1.5;
+    if (y < -30 || y > C.H + 30) return;
+    ripple(e.x, y + 8, e.w / 2 + 6, 0.5);
+    ctx.save(); ctx.translate(e.x, y); ctx.scale(e.w / 76, 1.1);
+    obj2('tronco', 0, 0, 1); ctx.restore();
+  }
+  function drawCrosser(e, y) {                    // peixe e barbatana atravessando a tela
+    const flip = e.from === 'R';
+    if (e.type === 'barbatana') {
+      obj2('barbatana', e.x, y - 8, 1.4, flip);
+      return;
+    }
+    // peixe: salta em arcos; alto = na altura da cabeça (abaixe), rasante = pula na linha d'água (pule)
+    const hop = Math.abs(Math.sin(e.x / 46));
+    const lift = e.alt === 'high' ? 34 + hop * 10 : 4 + hop * 8;
+    ellipse(e.x, y + 4, 12, 3, 'rgba(10,40,70,.35)');
+    if (hop < 0.25) for (let i = 0; i < 3; i++) rect(e.x - 10 + i * 9, y + 1 - i % 2 * 3, 3, 3, '#aae2fa');
+    ctx.save(); ctx.translate(e.x, y - lift); ctx.rotate((flip ? -1 : 1) * Math.cos(e.x / 46) * 0.35);
+    obj2('peixe', 0, 0, 1.25, flip); ctx.restore();
+  }
+  function drawShark(e) {
+    const y = SY(e.wy);
+    if (y < -60 || y > C.H + 60 || !e.on) return;
+    const x0 = e.x - e.w / 2;
+    if (e.warn) {                                   // sombra crescendo embaixo d'água
+      const k = 1 + e.k / Logic.C.SHARK_WARN;      // 0 → 1
+      ctx.fillStyle = `rgba(10,40,70,${0.2 + 0.35 * k})`;
+      ctx.beginPath(); ctx.ellipse(e.x, y, e.w / 2 * (0.5 + 0.5 * k), 15, 0, 0, Math.PI * 2); ctx.fill();
+      if (Math.floor(W.t * 8) % 2 && k > 0.4) { ctx.strokeStyle = '#e2231a'; ctx.lineWidth = 2; ctx.strokeRect(x0, y - 15, e.w, 30); }
+      return;
+    }
+    if (e.hot) {                                    // salta de um lado da faixa ao outro
+      const k = e.k / Logic.C.SHARK_HOT, flip = e.x > C.W / 2;
+      const sx = flip ? x0 + e.w - e.w * k : x0 + e.w * k, lift = Math.sin(k * Math.PI) * 46;
+      ellipse(sx, y + 4, 40, 8, 'rgba(10,40,70,.35)');
+      ctx.save(); ctx.translate(sx, y - lift); ctx.rotate((flip ? 1 : -1) * (0.5 - k) * 0.8);
+      obj2('tubarao', 0, 0, 1.1, flip); ctx.restore();
+      if (k < 0.2 || k > 0.8) for (let i = 0; i < 6; i++) rect(sx - 20 + hash(i + Math.floor(W.t * 20)) * 40, y - 6 - hash(i * 3) * 18, 3, 3, '#ecfaff');
+      return;
+    }
+    if (e.k > 0 && e.k < Logic.C.SHARK_HOT + 0.8) {  // espirro e anel depois do mergulho
+      const k = (e.k - Logic.C.SHARK_HOT) / 0.8, sx = e.x > C.W / 2 ? x0 : x0 + e.w;
+      ripple(sx, y, 10 + k * 40, 0.8 * (1 - k));
+    }
+  }
+
   // ---------- desenho dos obstáculos ----------
   function drawLog(e) {
     const y = SY(e.wy), x0 = e.x - e.w / 2;
@@ -444,7 +576,8 @@
       const y = SY(e.wy);
       if (layer === 0) {
         if (e.type === 'ponte') drawBridge(e);
-        else if (e.type === 'tronco') drawLog(e);
+        else if (e.type === 'correnteza') drawCurrent(e);
+        else if (e.type === 'tronco') (W.level.water ? drawFloatLog : drawLog)(e);
         else if (e.type === 'cortina') drawCurtain(e);
         else if (e.type === 'lamen') drawLamen(e);
         else if (e.type === 'pergaminho') drawScroll(e);
@@ -453,6 +586,10 @@
           if (!e.on) continue;
           if (y < 0) warn(e.x, 6);
           else { ellipse(e.x, y + 10, 5, 2, 'rgba(60,30,0,.3)'); drawKunai(e.x, y - 14, 0); }
+        } else if ((e.type === 'peixe' || e.type === 'barbatana') && e.on) {
+          drawCrosser(e, y);
+        } else if (e.type === 'tubarao') {
+          drawShark(e);
         } else if (e.type === 'shuriken' && e.on) {
           const lift = e.alt === 'high' ? 30 : 6;
           ellipse(e.x, y + 4, 9, 3, 'rgba(60,30,0,.3)');
@@ -481,7 +618,8 @@
       ctx.drawImage(SPR.costas, SW * 1, 0, SW, SH, -SW / 2, -SH / 2, SW, SH); ctx.restore();
       return;
     }
-    ellipse(p.x, C.PY + 6, 16 - Math.min(8, p.z / 8), 5, 'rgba(0,0,0,.35)');
+    if (W.level.water) { ellipse(p.x, C.PY + 6, 16 - Math.min(8, p.z / 8), 5, 'rgba(10,40,70,.35)'); if (p.z === 0) ripple(p.x, C.PY + 6, 14 + Math.sin(W.t * 8) * 2, 0.6); }
+    else ellipse(p.x, C.PY + 6, 16 - Math.min(8, p.z / 8), 5, 'rgba(0,0,0,.35)');
     if (p.hurt > 0) {                         // caída no chão
       ctx.save(); ctx.translate(p.x, C.PY - 6); ctx.rotate(Math.PI / 2 * 0.9);
       ctx.drawImage(SPR.costas, SW, 0, SW, SH, -SW / 2, -SH / 2, SW, SH); ctx.restore();
@@ -515,6 +653,8 @@
     ellipse(bx, py, 5, 5, '#ffd23f');
     if (bridgeNow()) text('ACELERE! ▲', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
     else if (birdsNow()) text('ABAIXE! ▼', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
+    else if (W.ents.some(e => e.type === 'tubarao' && e.warn && e.wy - W.p.d < 300)) text('SAIA DA SOMBRA!', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
+    else { const cur = W.ents.find(e => e.type === 'correnteza' && W.p.d >= e.wy - 120 && W.p.d <= e.wy1); if (cur) text(cur.vx > 0 ? 'CORRENTEZA ▶' : '◀ CORRENTEZA', C.W / 2, 44, 9, '#ecfaff'); }
     drawBossBar();
   }
   // pássaros chegando perto: avisa para abaixar
@@ -734,9 +874,11 @@
     endT += dt;
     rect(0, 0, C.W, C.H, 'rgba(30,20,60,.78)');
     text('PERGAMINHO SELADO!', C.W / 2, 120, 12, '#ffd23f');
-    text('MAS A YORUKAGE', C.W / 2, 160, 10, '#fff8e7');
+    const momo = W.level.id === 2;
+    text(momo ? 'MAS A MOMOHANA' : 'MAS A YORUKAGE', C.W / 2, 160, 10, '#fff8e7');
     text('TE ESPERA...', C.W / 2, 180, 10, '#fff8e7');
-    ctx.drawImage(SPR.yoru, C.W / 2 - SW, 220 + Math.sin(endT * 2) * 3, SW * 2, SH * 2);
+    if (momo) ctx.drawImage(SPR.momo, 0, 0, SW, SH, C.W / 2 - SW, 220 + Math.sin(endT * 2) * 3, SW * 2, SH * 2);
+    else ctx.drawImage(SPR.yoru, C.W / 2 - SW, 220 + Math.sin(endT * 2) * 3, SW * 2, SH * 2);
     text('CONTINUA EM BREVE', C.W / 2, 460, 10, '#fff3b0');
     if (Math.floor(endT * 2) % 2) text('toque para voltar', C.W / 2, 500, 7, '#ffd23f');
     if (tapAny && endT > 1) { tapAny = false; toTitle(); }
@@ -837,12 +979,13 @@
     sparkle(mx, my + 2, 14, '#fffbe8');
     text(nome, mx, my + 38, 8, '#fff8e7');
     for (let i = 0; i < 7; i++) { const a = hash(i * 7) * 6.28, r = 90 + hash(i) * 70, kk = (vicT * 1.5 + hash(i * 3)) % 1; sparkle(C.W / 2 + Math.cos(a) * r, 260 + Math.sin(a) * r * 0.7, 8 * Math.sin(kk * Math.PI), '#fffbe8'); }
-    text('A YORUKAGE FOI VENCIDA!', C.W / 2, 392, 8, '#fff8e7');
-    text('FASE 2 EM BREVE', C.W / 2, 410, 7, '#ffd23f');
+    text('A YORUKAGE FOI VENCIDA!', C.W / 2, 362, 8, '#fff8e7');
+    text('FASE 2 LIBERADA!', C.W / 2, 380, 7, '#ffd23f');
     ctx.globalAlpha = 1;
     if (vicT > 1.8) {
-      button('JOGAR DE NOVO', 440, () => startPhase(0), true);
-      button('MENU', 500, toTitle);
+      button('FASE 2', 410, () => { choosePhase(2); startPhase(0); }, true);
+      button('JOGAR DE NOVO', 464, () => startPhase(0));
+      button('MENU', 518, toTitle);
     }
     tapAny = false;
   }
@@ -880,14 +1023,14 @@
           else if (o.kind === 'boss-tele') { sfx('puf'); smokeBurst(o.from, BOSS_Y, 14, 0.5); smokeBurst(o.to, BOSS_Y, 14, 0.5); }
           else if (o.kind === 'boss-block') { sfx('tink'); for (let i = 0; i < 8; i++) sparks.push({ x: o.x, y: BOSS_Y + 20, vx: (Math.random() - .5) * 240, vy: -Math.random() * 200, life: 0.4 }); popups.push({ text: 'TINK!', x: o.x, y: BOSS_Y - 40, t: 0.8 }); }
           else if (o.kind === 'boss-hit') { sfx('bosshit'); shake = 0.15; popups.push({ text: 'AI!', x: W.boss.x + 30, y: BOSS_Y - 50, t: 0.8 }); }
-          else if (o.kind === 'boss-win') { musicStop(); sfx('win'); shake = 0.4; smokeBurst(W.boss.x, BOSS_Y, 40, 0.9); state = 'victory'; vicT = 0; tapAny = false; saveMedal(); }
+          else if (o.kind === 'boss-win') { musicStop(); sfx('win'); shake = 0.4; smokeBurst(W.boss.x, BOSS_Y, 40, 0.9); state = 'victory'; vicT = 0; tapAny = false; saveMedal(); unlockNext(W.level.id); }
         }
         tapAny = false;
       }
       jumpBuffer = Math.max(0, jumpBuffer - dt); shootBuffer = Math.max(0, shootBuffer - dt); duckHold = Math.max(0, duckHold - dt);
       music.fast = state === 'play' && bridgeNow();
-      drawDepth();
-      drawBranches();
+      if (W.level.water) { drawWater(); drawWakes(state === 'play' ? dt : 0); }
+      else { drawDepth(); drawBranches(); }
       drawEntities(0);
       if (W.boss) drawBoss(dt);
       drawJulia();
@@ -895,8 +1038,7 @@
       if (W.boss) drawShots();
       drawSmoke(state === 'play' || state === 'victory' ? dt : 0);
       drawSparks(state === 'play' ? dt : 0);
-      drawTrunks();
-      drawFallingLeaves(state === 'play' ? dt : 0);
+      if (!W.level.water) { drawTrunks(); drawFallingLeaves(state === 'play' ? dt : 0); }
       if (flash > 0) { flash -= dt; ctx.globalAlpha = Math.max(0, flash * 2); rect(0, 0, C.W, C.H, '#fff3b0'); ctx.globalAlpha = 1; }
       drawHUD();
       if (state === 'play') drawBanner(dt);
@@ -915,5 +1057,5 @@
   }
   requestAnimationFrame(frame);
 
-  if (/[?&]debug\b/.test(location.search)) window.__jn = { get W() { return W; }, get state() { return state; }, keys, startGame, startPhase };
+  if (/[?&]debug\b/.test(location.search)) window.__jn = { get W() { return W; }, get state() { return state; }, keys, startGame, startPhase, choosePhase };
 })();

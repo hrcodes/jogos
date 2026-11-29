@@ -457,3 +457,119 @@ for (const mode of Object.keys(L.MODES)) {
     }
   });
 }
+
+// ---------- fase 2: mar ----------
+const fase2 = PHASES[1];
+const water = ents => ({ id: 0, entities: ents, bounds: [24, 336], water: true, end: 99999 });
+
+test('fase 2: na água a Julia vai quase de borda a borda e não cai em vão', () => {
+  const W = L.newWorld(water([]), F);
+  run(W, 3, Object.assign({}, idle, { dir: 1 }));
+  assert.strictEqual(W.p.x, 336 - L.C.PW / 2);
+  assert.strictEqual(W.p.lives, 3);
+});
+
+test('fase 2: barbatana corta a água rente — pulando passa, parada leva', () => {
+  const a = L.newWorld(water([{ type: 'barbatana', wy: 300, from: 'L', x: -40 }]), F);
+  assert.strictEqual(damages(run(a, 4)).length, 1);
+  const b = L.newWorld(water([{ type: 'barbatana', wy: 300, from: 'L', x: -40 }]), F);
+  assert.strictEqual(damages(run(b, 4, W => Object.assign({}, idle, { jumpPressed: W.p.d > 270 && W.p.z === 0 }))).length, 0);
+});
+
+test('fase 2: peixe alto passa abaixando; peixe rasante passa pulando', () => {
+  const hi = () => L.newWorld(water([{ type: 'peixe', wy: 300, from: 'R', alt: 'high', x: 400 }]), F);
+  assert.strictEqual(damages(run(hi(), 4)).length, 1);
+  assert.strictEqual(damages(run(hi(), 4, Object.assign({}, idle, { duck: true }))).length, 0);
+  const lo = () => L.newWorld(water([{ type: 'peixe', wy: 300, from: 'L', alt: 'low', x: -40 }]), F);
+  assert.strictEqual(damages(run(lo(), 4, Object.assign({}, idle, { duck: true }))).length, 1, 'abaixar não adianta no rasante');
+  assert.strictEqual(damages(run(lo(), 4, W => Object.assign({}, idle, { jumpPressed: W.p.d > 270 && W.p.z === 0 }))).length, 0);
+});
+
+test('fase 2: tubarão salta na sombra — parada leva; saindo para o lado ou freando escapa', () => {
+  const mk = () => L.newWorld(water([{ type: 'tubarao', wy: 400, x: 180, w: 180 }]), F);
+  assert.strictEqual(damages(run(mk(), 5)).length, 1);
+  assert.strictEqual(damages(run(mk(), 5, Object.assign({}, idle, { dir: 1 }))).length, 0, 'saiu da sombra');
+  assert.strictEqual(damages(run(mk(), 5, W => Object.assign({}, idle, { spd: W.p.d > 300 && W.t < 3.2 ? -1 : 0 }))).length, 0, 'freou e esperou');
+});
+
+test('fase 2: tubarão avisa com a sombra antes de saltar', () => {
+  const W = L.newWorld(water([{ type: 'tubarao', wy: 600, x: 180, w: 180 }]), F);
+  let warnAt = null, hotAt = null;
+  for (let t = 0; t < 5; t += DT) {
+    L.stepWorld(W, Object.assign({}, idle, { dir: 1 }), DT);
+    const e = W.ents[0];
+    if (e.warn && warnAt === null) warnAt = W.t;
+    if (e.hot && hotAt === null) hotAt = W.t;
+  }
+  assert.ok(warnAt !== null && hotAt !== null && hotAt - warnAt >= 1, `${warnAt} → ${hotAt}`);
+});
+
+test('fase 2: tronco boiando anda de lado e volta na borda', () => {
+  const W = L.newWorld(water([{ type: 'tronco', wy: 5000, x: 180, w: 100, vx: 60 }]), F);
+  const log = W.ents[0];
+  run(W, 1);
+  assert.ok(log.x > 220);
+  run(W, 4);
+  assert.ok(log.vx < 0 && log.x + log.w / 2 <= 336);
+});
+
+test('fase 2: correnteza empurra de lado; andando contra ela dá para ficar', () => {
+  const W = L.newWorld(water([{ type: 'correnteza', wy: 0, wy1: 2000, vx: 75 }]), F);
+  run(W, 1);
+  assert.ok(W.p.x > 240, `${W.p.x}`);
+  const V = L.newWorld(water([{ type: 'correnteza', wy: 0, wy1: 2000, vx: 75 }]), F);
+  run(V, 1, Object.assign({}, idle, { dir: -1 }));
+  assert.ok(V.p.x < 180);
+});
+
+test('fase 2: voltando do pergaminho dentro de uma correnteza, ela continua valendo', () => {
+  const ph = water([{ type: 'correnteza', wy: 0, wy1: 2000, vx: 75 }]);
+  const W = L.newWorld(ph, F, 500);
+  assert.ok(W.ents.some(e => e.type === 'correnteza'));
+});
+
+for (const mode of Object.keys(L.MODES)) {
+  test(`robô zera a fase 2 sem dano no ${mode}`, () => {
+    const r = playPhase(fase2, { mode });
+    assert.ok(r.done, `parou em ${Math.round(r.d)}`);
+    assert.strictEqual(r.hits, 0, r.hitAt.join(' '));
+  });
+}
+
+test('fase 2: não é passeio — quem não faz nada perde todas as vidas', () => {
+  const W = L.newWorld(fase2, F);
+  let dead = false;
+  for (let t = 0; t < 120 && !dead && !W.done; t += DT) {
+    for (const o of L.stepWorld(W, idle, DT).out) if (o.result === 'dead') dead = true;
+  }
+  assert.ok(dead && !W.done);
+});
+
+for (const type of ['tronco', 'peixe', 'barbatana', 'tubarao', 'passaros']) {
+  test(`fase 2 de verdade: ${type} acerta quem fica parada no meio`, () => {
+    for (const mode of Object.keys(L.MODES)) {
+      const ph = Object.assign({}, fase2, { entities: fase2.entities.filter(e => e.type === type || e.type === 'fim') });
+      const W = L.newWorld(ph, L.MODES[mode]);
+      W.p.lives = 99;
+      let hits = 0;
+      for (let t = 0; t < 120 && !W.done; t += DT) for (const o of L.stepWorld(W, idle, DT).out) if (o.kind === 'damage') hits++;
+      assert.ok(hits > 0, `${type} não acertou ninguém no ${mode}`);
+    }
+  });
+}
+
+test('fase 2: Impossível tem obstáculos extras e não tem lamen', () => {
+  const f = L.newWorld(fase2, L.MODES.facil), i = L.newWorld(fase2, L.MODES.impossivel);
+  const perigo = W => W.ents.filter(e => !['lamen', 'pergaminho', 'fim', 'correnteza'].includes(e.type)).length;
+  assert.ok(perigo(i) >= perigo(f) + 6, `${perigo(i)} contra ${perigo(f)}`);
+  assert.strictEqual(i.ents.filter(e => e.type === 'lamen').length, 0);
+});
+
+test('fases destravam: começa só a 1; vencer a 1 libera a 2; valor estranho volta para 1', () => {
+  assert.strictEqual(L.parseUnlocked(null, 2), 1);
+  assert.strictEqual(L.parseUnlocked('lixo', 2), 1);
+  assert.strictEqual(L.parseUnlocked('9', 2), 2);
+  assert.strictEqual(L.unlockAfter(1, 1, 2), 2);
+  assert.strictEqual(L.unlockAfter(2, 1, 2), 2);
+  assert.strictEqual(L.unlockAfter(2, 2, 2), 2);
+});

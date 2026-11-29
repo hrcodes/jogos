@@ -59,6 +59,7 @@
   .modos button { font: 9px 'Press Start 2P', monospace; color: var(--marrom); background: rgba(255,248,231,.55);
     border: 2px solid transparent; border-radius: 8px; padding: 8px 10px; cursor: pointer; }
   .modos button[aria-pressed="true"] { background: var(--ink); border-color: var(--marrom); }
+  .modos button:disabled { opacity: .55; cursor: default; }
   #game { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
     image-rendering: pixelated; touch-action: none; }
   body.jogando #inicio, body.jogando .sol { display: none; }
@@ -101,6 +102,10 @@
   </button>
   <div class="sombra"></div>
   <button id="jogar">JOGAR</button>
+  <div class="modos fases" role="group" aria-label="Fase">
+    <button data-fase="1">FASE 1</button>
+    <button data-fase="2">FASE 2</button>
+  </div>
   <div class="modos" role="group" aria-label="Modo">
     <button data-modo="facil">FACIL</button>
     <button data-modo="normal">NORMAL</button>
