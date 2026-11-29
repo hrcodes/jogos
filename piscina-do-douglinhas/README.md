@@ -17,6 +17,8 @@ banho e, com o traje completo, ele pula na piscina. Água sempre limpa.
   Code review com 47 comentários, Daily de 1 hora; chefão "Bug em produção" na fase 5.
 - 2026-11-28 (entrega 2): fase 1 estava fácil → mais difícil. Sem Chamado: no lugar,
   Bug caindo do céu (e mais vezes). Na daily do cenário, o horário é 10h30.
+- Dificuldade (2026-11-28): a fase 2 ficou "bem difícil" e é para manter — ela é a
+  régua das próximas fases (não aliviar; fases 3–5 no mesmo nível ou um pouco acima).
 - Personagem em pixel art feito a partir de foto. A foto original não entra no repo; só a
   versão pixelizada (`arte/douglas-pixel.png`, gerada por `arte/foto_pixel.py`), que abre
   ao clicar no Douglinhas na tela inicial (decisão do Helder, 2026-11-28).
