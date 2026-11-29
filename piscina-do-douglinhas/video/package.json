@@ -8,8 +8,9 @@
     "mapa": "node scripts/capturar.mjs mapa",
     "capturar": "node scripts/capturar.mjs",
     "studio": "remotion studio",
-    "render": "remotion render Propaganda saida/propaganda.mp4",
-    "tudo": "npm run musica && npm run capturar && npm run render"
+    "render": "remotion render Propaganda saida/propaganda.mp4 && remotion render PropagandaDeitada saida/propaganda-16x9.mp4",
+    "tudo": "npm run musica && npm run capturar && npm run render && npm run previa",
+    "previa": "ffmpeg -loglevel error -y -ss 3.77 -t 7.48 -i saida/propaganda-16x9.mp4 -an -vf scale=640:360:flags=lanczos -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p -movflags +faststart saida/previa.mp4 && ffmpeg -loglevel error -y -ss 4.6 -i saida/propaganda-16x9.mp4 -frames:v 1 -vf scale=640:360 -q:v 4 saida/previa.jpg && ffmpeg -loglevel error -y -ss 27.5 -i saida/propaganda-16x9.mp4 -frames:v 1 -vf scale=1280:720 -q:v 4 saida/capa-16x9.jpg && ffmpeg -loglevel error -y -ss 27.5 -i saida/propaganda.mp4 -frames:v 1 -vf scale=720:1280 -q:v 4 saida/capa-9x16.jpg"
   },
   "dependencies": {
     "@remotion/cli": "4.0.547",

@@ -20,6 +20,9 @@ vendas (decisão dele, 2026-11-29).
 
 - Cada `index.html` vira um link: `https://hrcodes.github.io/jogos/<caminho da pasta>/`.
 - A página inicial (`index.html` na raiz) lista os jogos; acrescente um card ao publicar um novo.
+- Card com vídeo (2026-11-29, Piscina do Douglinhas): prévia muda em loop (mp4 pequeno, não GIF) e
+  botão "▶ Ver vídeo" que abre o vídeo completo com som numa janela — só baixa no clique; em pé no
+  celular, deitado no PC. Os arquivos ficam na pasta do jogo (`<jogo>/video/saida/`).
 
 ## Jogos
 

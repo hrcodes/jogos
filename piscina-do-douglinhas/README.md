@@ -87,8 +87,9 @@ Velocidade por fase: 1 → 1,00; 2 e 3 → 1,06; 4 → 1,08; 5 → 1,15 (a mais 
   com SOM: NÃO. É a mesma do vídeo de propaganda.
 
 ## Vídeo de propaganda (2026-11-29)
-`video/`: vertical, 30 s, letreiros + música tema, gameplay real jogado pelo robô.
-Pronto em `video/saida/propaganda.mp4`; como refazer em `video/README.md`.
+`video/`: 30 s, letreiros + música tema, gameplay real jogado pelo robô. Em `video/saida/`:
+`propaganda.mp4` (em pé, 9:16), `propaganda-16x9.mp4` (deitado) e `previa.mp4` (7,5 s muda, para o
+card da página inicial dos jogos). Como refazer em `video/README.md`.
 
 ## Testes
 `node --test tests/` — lógica pura e música (`tests/musica.test.js`). `tests/robot.js` é um robô que planeja os

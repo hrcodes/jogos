@@ -7,7 +7,6 @@ type Quadro = { x: number; y: number; ev: string[]; mode: string };
 const DADOS = gameplay as Record<string, Quadro[]>;
 
 const NATIVO_W = 1600, NATIVO_H = 900, ESCALA = 2.5;   // captura = 2,5× a tela lógica 640×360
-export const JANELA_W = 1000;
 
 // eventos do jogo que viram efeito no vídeo
 const FX: Record<string, { txt: string; cor: string; tremor: number; grande?: boolean }> = {
@@ -26,8 +25,9 @@ const quadroJpg = (id: string, i: number) => staticFile(`gameplay/${id}/${String
 /* Janela com o gameplay capturado: segue o Douglinhas, dá soco de zoom e glitch no corte,
  * treme e solta "POW!"/"HOTFIX!" nos eventos reais do jogo (gameplay.json). */
 export const Jogo: React.FC<{
-  id: string; centroY: number; inicio?: number; zoom?: number; cam?: number; alerta?: number; esconder?: number;
-}> = ({ id, centroY, inicio = 0, zoom = 1, cam, alerta = 0, esconder = 0 }) => {
+  id: string; centroY: number; centroX?: number; largura?: number; inicio?: number; zoom?: number; cam?: number; alerta?: number; esconder?: number;
+}> = ({ id, centroY, centroX = 540, largura = 1000, inicio = 0, zoom = 1, cam, alerta = 0, esconder = 0 }) => {
+  const JANELA_W = largura;
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
   const q = DADOS[id];
@@ -85,7 +85,7 @@ export const Jogo: React.FC<{
   );
 
   return (
-    <div style={{ position: "absolute", left: (1080 - JANELA_W) / 2, top: centroY - imgH / 2, width: JANELA_W, height: imgH,
+    <div style={{ position: "absolute", left: centroX - JANELA_W / 2, top: centroY - imgH / 2, width: JANELA_W, height: imgH,
       transform: `translate(${tx}px, ${ty + saida * 1400}px) scale(${soco * (1 - saida * 0.4)}) rotate(${saida * 8}deg)`,
       borderRadius: 26, overflow: "hidden", background: cor.noite,
       boxShadow: `0 0 0 10px #fff, 0 0 0 20px ${alerta > 0 ? cor.vermelho : cor.noite}, 0 0 ${40 + pulso * 50}px ${20 + pulso * 25}px ${alerta > 0 ? "rgba(255,59,59,.8)" : "rgba(157,230,250,.55)"}, 0 30px 0 20px rgba(6,38,61,.5)` }}>

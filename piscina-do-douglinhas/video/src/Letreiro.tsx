@@ -3,19 +3,19 @@ import { interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { cor as paleta, pixel } from "./tema";
 
 /* Letreiro de fliperama: cada letra entra com mola (escala + giro), depois as letras
- * ondulam. Tamanho se ajusta à linha mais comprida para caber em 1080 px. */
+ * ondulam. Tamanho se ajusta à linha mais comprida para caber em `caixa` px. */
 export const Letreiro: React.FC<{
-  linhas: string[]; cor: string; y: number; max?: number; atraso?: number; onda?: number;
-}> = ({ linhas, cor, y, max = 96, atraso = 0, onda = 1 }) => {
+  linhas: string[]; cor: string; y: number; max?: number; atraso?: number; onda?: number; esq?: number; larg?: number; caixa?: number;
+}> = ({ linhas, cor, y, max = 96, atraso = 0, onda = 1, esq = 0, larg = 1080, caixa = 960 }) => {
   const f = useCurrentFrame() - atraso;
   const { fps } = useVideoConfig();
   if (f < 0) return null;
   const maior = Math.max(...linhas.map(l => l.length));
-  const tam = Math.min(max, Math.floor(960 / maior));
+  const tam = Math.min(max, Math.floor(caixa / maior));
   const total = linhas.join("").length, passo = Math.min(1.1, 14 / total);   // todas as letras em ~14 quadros
   let n = 0;
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, top: y, display: "flex", flexDirection: "column",
+    <div style={{ position: "absolute", left: esq, width: larg, top: y, display: "flex", flexDirection: "column",
       alignItems: "center", gap: tam * 0.38, fontFamily: pixel, fontSize: tam, lineHeight: 1 }}>
       {linhas.map((l, li) => (
         <div key={li} style={{ display: "flex", whiteSpace: "pre" }}>

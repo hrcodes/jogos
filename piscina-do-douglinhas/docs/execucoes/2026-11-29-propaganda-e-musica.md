@@ -47,3 +47,36 @@
 ## Para o Helder decidir
 - Ouvir a música e o vídeo; ajustar letreiros/ordem dos cortes se quiser.
 - Commitar o `propaganda.mp4` (~14 MB) no repo público ou deixar só local.
+
+---
+
+# Etapa 2: versão deitada + vídeo na página inicial — 2026-11-29
+**Objetivo:** vídeo 16:9 e propaganda no card da Piscina em hrcodes.github.io/jogos.  **Modo:** passo a passo.
+
+## Feito
+- `video/`: dois layouts no mesmo roteiro (`EM_PE`, `DEITADO` em `src/Propaganda.tsx`); composição
+  `PropagandaDeitada` 1920×1080 → `saida/propaganda-16x9.mp4`. Prévia `saida/previa.mp4` (7,5 s,
+  mudo, ~400 KB) e capas (`previa.jpg`, `capa-16x9.jpg`, `capa-9x16.jpg`); `npm run tudo` refaz tudo.
+- `Jogos/index.html`: card com a prévia em loop (pausa fora da tela, com "reduzir movimento"/economia
+  de dados e com a janela aberta) e botão "▶ Ver vídeo" → `<dialog>` com o vídeo com som. A versão é
+  escolhida no clique (em pé no celular em pé, deitada no resto) e só baixa nessa hora. Sem
+  `<dialog>`, abre o mp4 direto.
+
+## Testes
+- Chrome sem janela, PC e celular: prévia toca; versão e capa certas; fechar pausa e a prévia volta;
+  arrastar a barra do vídeo e soltar fora não fecha; clique fora fecha; 0 erros.
+- `node --test tests/` → 111 passaram; `tsc` do vídeo sem erros.
+
+## Revisão
+- code-reviewer, corrigidos: clique-fora fechava ao arrastar a barra; sem `<dialog>` o botão quebrava;
+  `<source media>` não reagia ao giro e baixava o 16:9 em navegador sem suporte (agora escolhe no
+  clique); capa errada no celular; nome acessível do botão; prévia rodando fora da tela/atrás da
+  janela; grid esticando o card vizinho; ✕ cortado em telas médias; ffmpeg e tempos da prévia
+  documentados.
+- Pendente (aceito): a prévia parada (reduzir movimento) não tem botão próprio para tocar; o vídeo
+  completo continua acessível pelo "Ver vídeo".
+
+## Para o Helder decidir
+- Commitar juntos `index.html` e **todos** os arquivos de `piscina-do-douglinhas/video/saida/`
+  (sem eles a página dá 404 no Pages). São ~28 MB de vídeo no repo público; cada novo render
+  soma mais ao histórico.

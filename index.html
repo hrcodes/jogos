@@ -43,6 +43,24 @@ h3.sec{font-family:Fredoka,system-ui,sans-serif;font-size:24px;color:var(--ink);
 .recado p{font-family:Fredoka,system-ui,sans-serif;font-size:clamp(18px,2.8vw,22px);font-weight:500;margin-top:8px;color:var(--ink);line-height:1.35;max-width:640px}
 .recado p.chamada{color:var(--sun);font-weight:700}
 .links a{width:52px;height:52px;padding:0;justify-content:center}
+/* card com vídeo: prévia muda em loop; "Ver vídeo" abre o completo com som (só baixa no clique) */
+.card-video{background:var(--panel);border:1px solid rgba(167,199,221,.25);border-radius:16px;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.card-video:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 0 30px rgba(79,209,255,.2)}
+.previa{position:relative;aspect-ratio:16/9;background:#000}
+.previa video{display:block;width:100%;height:100%;object-fit:cover}
+.play{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font-family:Fredoka,system-ui,sans-serif;font-weight:700;font-size:16px;color:#06263d;background:var(--sun);padding:9px 16px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:transform .2s}
+.play:hover,.play:focus-visible{transform:scale(1.06)}
+.play:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.card-video a{display:block;text-decoration:none;color:inherit;padding:18px 22px 22px}
+.card-video b{display:block;font-family:Fredoka,system-ui,sans-serif;font-size:26px;margin-bottom:4px}
+.card-video span{color:var(--muted);font-size:15px;line-height:1.45}
+.card-video .jogar{display:block;margin-top:10px;color:var(--accent);font-weight:600}
+dialog.video{margin:auto;border:0;padding:0;background:transparent;max-width:min(96vw,1280px);max-height:92vh;overflow:visible}
+dialog.video::backdrop{background:rgba(3,18,30,.88)}
+dialog.video video{display:block;max-width:min(96vw,1280px);max-height:92vh;border-radius:14px;background:#000}
+dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;font-size:20px;background:var(--sun);color:#06263d;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+@media (min-width:1360px){dialog.video .fechar{top:-14px;right:-14px}}
+.grid{align-items:start}
 .links svg{width:24px;height:24px}
 </style>
 </head>
@@ -69,9 +87,49 @@ h3.sec{font-family:Fredoka,system-ui,sans-serif;font-size:24px;color:var(--ink);
   </section>
   <h3 class="sec">Jogos já feitos</h3>
   <div class="grid">
-    <a class="card" href="piscina-do-douglinhas/"><span class="i">🏊</span><b>Piscina do Douglinhas</b><span>Leve o tech lead pela sprint até a piscina. As 5 fases no ar, com chefão!</span></a>
+    <div class="card-video">
+      <div class="previa">
+        <video id="previa" src="piscina-do-douglinhas/video/saida/previa.mp4" poster="piscina-do-douglinhas/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
+        <button class="play" type="button" id="ver-video" aria-label="Ver o vídeo da Piscina do Douglinhas"><span aria-hidden="true">▶</span> Ver vídeo</button>
+      </div>
+      <a href="piscina-do-douglinhas/"><b>Piscina do Douglinhas</b><span>Leve o tech lead pela sprint até a piscina. As 5 fases no ar, com chefão!</span><span class="jogar">Jogar agora →</span></a>
+    </div>
     <a class="card" href="julia-naruta/"><span class="i">🥷</span><b>Julia-Naruta</b><span>A Julia vira ninja, corre nos galhos da floresta de outono e enfrenta a Yorukage. Fase 1 completa!</span></a>
   </div>
 </main>
+<dialog class="video" id="video-piscina" aria-label="Vídeo da Piscina do Douglinhas">
+  <button class="fechar" type="button" aria-label="Fechar">✕</button>
+  <video controls playsinline preload="none"></video>
+</dialog>
+<script>
+(() => {
+  const DIR = 'piscina-do-douglinhas/video/saida/';
+  const previa = document.getElementById('previa');
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
+  const tocarPrevia = () => { if (!calmo) previa.play().catch(() => {}); };   // iOS pode recusar: fica a capa
+  if (calmo) { previa.removeAttribute('autoplay'); previa.pause(); }
+  // prévia só roda quando está na tela
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => e.isIntersecting ? tocarPrevia() : previa.pause()).observe(previa);
+
+  const dlg = document.getElementById('video-piscina'), video = dlg.querySelector('video');
+  // versão escolhida na hora do clique: em pé (celular em pé) ou deitada
+  const qual = () => matchMedia('(orientation: portrait)').matches
+    ? { src: 'propaganda.mp4', capa: 'capa-9x16.jpg' } : { src: 'propaganda-16x9.mp4', capa: 'capa-16x9.jpg' };
+  document.getElementById('ver-video').addEventListener('click', () => {
+    const v = qual();
+    if (typeof dlg.showModal !== 'function') { location.href = DIR + v.src; return; }   // navegador sem <dialog>
+    if (!video.src.endsWith(v.src)) { video.poster = DIR + v.capa; video.src = DIR + v.src; }
+    previa.pause();
+    dlg.showModal();
+    video.play().catch(() => {});        // sem autoplay liberado, fica o play do player
+  });
+  dlg.querySelector('.fechar').addEventListener('click', () => dlg.close());
+  // fecha no clique fora do vídeo — só se o toque começou fora (arrastar a barra e soltar fora não fecha)
+  let comecouFora = false;
+  dlg.addEventListener('pointerdown', e => { comecouFora = e.target === dlg; });
+  dlg.addEventListener('click', e => { if (comecouFora && e.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', () => { video.pause(); tocarPrevia(); });
+})();
+</script>
 </body>
 </html>

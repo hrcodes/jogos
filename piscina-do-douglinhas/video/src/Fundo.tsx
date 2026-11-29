@@ -1,17 +1,18 @@
 import React from "react";
-import { AbsoluteFill, interpolate, random, useCurrentFrame } from "remotion";
+import { AbsoluteFill, interpolate, random, useCurrentFrame, useVideoConfig } from "remotion";
 import { BATIDA, cor } from "./tema";
 
 /* Fundo de piscina: azulejo, reflexo de luz (cáustica) mexendo, bolhas subindo e um pulso
  * de brilho a cada batida da música. alerta = 0..1 deixa tudo vermelho (chefão). */
 export const Fundo: React.FC<{ alerta?: number }> = ({ alerta = 0 }) => {
   const f = useCurrentFrame();
+  const { width, height } = useVideoConfig();
   const naBatida = (f % BATIDA) / BATIDA;
   const pulso = interpolate(naBatida, [0, 0.35], [1, 0], { extrapolateRight: "clamp" });
   const bolhas = Array.from({ length: 26 }, (_, i) => {
     const vel = 3 + random(`v${i}`) * 5, tam = 10 + random(`t${i}`) * 26;
-    const y = 1980 - ((f * vel + random(`y${i}`) * 2000) % 2100);
-    const x = random(`x${i}`) * 1080 + Math.sin((f + i * 20) / 18) * 14;
+    const y = height + 60 - ((f * vel + random(`y${i}`) * height) % (height + 180));
+    const x = random(`x${i}`) * width + Math.sin((f + i * 20) / 18) * 14;
     return <div key={i} style={{ position: "absolute", left: x, top: y, width: tam, height: tam, borderRadius: "50%",
       border: `3px solid ${cor.espuma}`, background: "rgba(255,255,255,.12)", opacity: 0.55 }} />;
   });
