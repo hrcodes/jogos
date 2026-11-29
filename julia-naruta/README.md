@@ -96,12 +96,17 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 - Lamen, pergaminho, vidas e modos iguais aos da fase 1. Dois pergaminhos: no meio e antes da
   chefona. Segunda metade: troncos em fila, peixes alto/rasante/alto, tubarões na correnteza e em
   zigue-zague, correnteza forte para a esquerda. No Impossível: +16 obstáculos.
-- **Chefona Momohana:** a tela para; pedras na água, na linha da Julia (3; 2 no Impossível).
-  A Julia anda e pula (pedra segura no chão; pulando passa por cima). A Momohana mira com um
-  alvo rosa que segue a Julia ("FIQUE PERTO DA PEDRA!"); o alvo trava vermelho ("SAIA!") e ela
-  salta e soca. Se o alvo pegou uma pedra, ela soca a pedra, se machuca ("AI!"), a pedra quebra
-  e ressurge em outro lugar. Soco na água faz uma onda para os dois lados: pule (atrás de uma
-  pedra fica protegida). **6 machucados** vencem → VITÓRIA com medalha do modo (por fase).
+- **Tubarão:** aparece assim que entra na tela (barbatana rodando na sombra). Se ela chega
+  acelerando, ele salta antes (a 70 px): acelerar não passa por baixo, tem que sair da sombra
+  ou frear (pedido do Helder: "se eu tiver acelerado, nem vejo eles").
+- **Chefona Momohana — arena livre (2026-11-29, pedido do Helder: "tipo Zelda"):** a tela para
+  e a Julia anda para qualquer lado (▲▼ sobem e descem, ◀▶ para os lados) e pula. A Momohana
+  fica no meio (sólida: esbarrar não tira vida). Pedras espalhadas pela arena (3; 2 no
+  Impossível), sólidas no chão (pulando passa por cima). Ela mira com um alvo rosa que segue a
+  Julia ("FIQUE PERTO DE UMA PEDRA!"), o alvo trava vermelho ("SAIA!"), ela salta e soca. Pedra
+  no alvo = ela se machuca ("AI!"), a pedra quebra e ressurge em outro lugar da arena (longe da
+  Julia, das outras pedras e do meio). Soco na água = onda em anel que se abre ("PULE A ONDA!").
+  Depois de cada soco ela volta para o meio. **6 machucados** vencem → VITÓRIA com medalha.
 
 | Modo | Alvo travado (tempo para sair) | Descanso entre socos | Pedras | Extra |
 |---|---|---|---|---|

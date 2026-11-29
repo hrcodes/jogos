@@ -13,10 +13,9 @@ const OPTS_B = OPTS.filter(o => o.a !== 'jump' || o.dir === 0);
 const BOSS_A = [], BOSS_B = [];
 for (const dir of [-1, 0, 1]) for (const a of ['none', 'shoot']) BOSS_A.push({ dir, spd: 0, a });
 for (const dir of [-1, 0, 1]) BOSS_B.push({ dir, spd: 0, a: 'shoot' });
-// na luta com a Momohana: lados e pular (as ondas)
-const MOMO_A = [], MOMO_B = [];
-for (const dir of [-1, 0, 1]) for (const a of ['none', 'jump']) MOMO_A.push({ dir, spd: 0, a });
-for (const dir of [-1, 0, 1]) MOMO_B.push({ dir, spd: 0, a: 'none' });
+// na luta com a Momohana (arena livre): 8 direções + parada, e pular (as ondas)
+const MOMO_A = [];
+for (const dir of [-1, 0, 1]) for (const spd of [-1, 0, 1]) for (const a of ['none', 'jump']) MOMO_A.push({ dir, spd, a });
 
 const inputOf = (o, k) => ({ dir: o.dir, spd: o.spd, jumpPressed: o.a === 'jump' && k === 0, duck: o.a === 'duck', shoot: o.a === 'shoot' });
 
@@ -44,19 +43,22 @@ function simulate(W, a, b) {
 function choose(W) {
   let best = null;
   const boss = !!W.boss, momo = boss && W.boss.kind === 'momo';
-  for (const a of momo ? MOMO_A : boss ? BOSS_A : OPTS) for (const b of momo ? MOMO_B : boss ? BOSS_B : OPTS_B) {
+  // na arena da Momohana o "depois" só continua o movimento de agora ou para: senão o robô escolhe
+  // "parado agora, ando depois" a cada replanejamento e nunca sai do lugar
+  const thenOf = a => momo ? [{ dir: a.dir, spd: a.spd, a: 'none' }, { dir: 0, spd: 0, a: 'none' }] : boss ? BOSS_B : OPTS_B;
+  for (const a of momo ? MOMO_A : boss ? BOSS_A : OPTS) for (const b of thenOf(a)) {
     const r = simulate(W, a, b);
     const cost = (a.a !== 'none' ? 1 : 0) + Math.abs(a.dir) * 0.3 + Math.abs(a.spd) * 0.5;
     // na luta: ficar embaixo dela ajuda a mirar, mas longe das beiradas (encurralada não tem para onde fugir)
     const edge = Math.max(0, 90 - r.S.p.x) + Math.max(0, r.S.p.x - (L.C.W - 90));
     let aimBonus = boss && W.boss && !W.boss.dead ? -Math.abs(r.S.p.x - r.S.boss.x) * 0.05 - edge * 0.5 : 0;
     if (momo && !W.boss.dead) {           // Momohana: ficar colado numa pedra (para ela socar a pedra)
-      const rocks = r.S.boss.rocks.filter(k => k.alive);
-      const near = rocks.length ? Math.min(...rocks.map(k => Math.abs(Math.abs(r.S.p.x - k.x) - (L.C.ROCK_W / 2 + L.C.PW / 2)))) : 0;
-      aimBonus = -near * 0.3 - edge * 0.2;
+      const rocks = r.S.boss.rocks.filter(k => k.alive), q = r.S.p;
+      const near = rocks.length ? Math.min(...rocks.map(k => Math.abs(Math.hypot(q.x - k.x, q.ay - k.y) - L.ROCK_LIM))) : 0;
+      aimBonus = -near * 0.3;
     }
     const score = (r.hit === Infinity ? 1e6 : r.hit * 100) + r.bossHits * 5e3 + aimBonus +
-      (r.S.p.d - W.p.d) * 0.02 - (boss ? 0 : Math.abs(r.S.p.x - 180) * 0.01) - cost;
+      (r.S.p.d - W.p.d) * 0.02 - (boss ? 0 : Math.abs(r.S.p.x - 180) * 0.01) - (momo ? (a.a !== 'none' ? 1 : 0) : cost);
     if (!best || score > best.score) best = { a, score, safe: r.hit === Infinity };
   }
   return best;
@@ -81,7 +83,7 @@ function playPhase(ph, opts) {
   return { dead, hits, hitAt, d: W.p.d, t, done: W.done, lives: W.p.lives, bossHp: W.boss ? W.boss.hp : null };
 }
 
-module.exports = { playPhase };
+module.exports = { playPhase, choose, inputOf };
 
 if (require.main === module) {
   const { PHASES } = require('../src/levels.js');

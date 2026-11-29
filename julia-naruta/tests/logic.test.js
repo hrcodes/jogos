@@ -582,7 +582,7 @@ test('fase 2: caída no chão depois de um golpe, a correnteza não arrasta a Ju
   assert.strictEqual(W.p.x, x);
 });
 
-// ---------- chefona Momohana ----------
+// ---------- chefona Momohana: arena livre ----------
 const momoLvl = () => ({ id: 2, entities: [{ type: 'arena', wy: 100 }], bounds: [24, 336], water: true, boss: 'momo', end: 100 });
 function arenaMomo(mode) {
   const W = L.newWorld(momoLvl(), mode || F);
@@ -590,72 +590,80 @@ function arenaMomo(mode) {
   assert.ok(W.boss && W.boss.kind === 'momo');
   return W;
 }
-// espera até a fase do soco (aim/lock/idle...) com um comando fixo
 function until(W, phase, input, max) {
   for (let t = 0; t < (max || 8) && W.boss.phase !== phase; t += DT) L.stepWorld(W, input || idle, DT);
   assert.strictEqual(W.boss.phase, phase);
 }
+const go = (dir, spd) => Object.assign({}, idle, { dir, spd });
+const at = (W, x, y) => { W.p.x = x; W.p.ay = y; };
+const noRocks = W => W.boss.rocks.forEach(r => { r.alive = false; r.resp = 99; });
 
-test('Momohana: a arena para a tela e tem pedras na linha da Julia (2 no Impossível)', () => {
+test('Momohana: arena livre — ▲▼ andam para cima e para baixo, ◀▶ para os lados; a tela não anda', () => {
   const W = arenaMomo();
-  assert.strictEqual(W.boss.rocks.length, 3);
-  const d = W.p.d; run(W, 1, Object.assign({}, idle, { spd: 1 }));
+  noRocks(W);
+  const d = W.p.d; at(W, 100, -60);
+  run(W, 0.5, go(0, 1));
+  assert.ok(W.p.ay > 20, `subiu ${W.p.ay}`);
   assert.strictEqual(W.p.d, d);
-  assert.strictEqual(arenaMomo(L.MODES.impossivel).boss.rocks.length, 2);
+  run(W, 0.5, go(1, -1));
+  assert.ok(W.p.x > 160 && W.p.ay < 0);
 });
 
-test('Momohana: o alvo segue a Julia; parada embaixo do soco, ela leva', () => {
+test('Momohana: a Julia não sai da água nem passa por dentro da Momohana', () => {
   const W = arenaMomo();
-  W.boss.rocks.forEach(r => { r.alive = false; r.resp = 99; });
-  until(W, 'lock');
-  assert.ok(Math.abs(W.boss.tx - W.p.x) < 20);
-  const out = run(W, 1);
-  assert.strictEqual(damages(out).length, 1);
+  noRocks(W);
+  run(W, 3, go(-1, -1));
+  assert.strictEqual(W.p.x, L.ARENA.x0); assert.strictEqual(W.p.ay, L.ARENA.y0);
+  at(W, L.MOMO_HOME.x, L.MOMO_HOME.y - 80);
+  W.boss.pt = 99;                                         // ela fica no meio, descansando
+  run(W, 1.5, go(0, 1));
+  assert.ok(L.MOMO_HOME.y - W.p.ay >= L.R_MOMO + L.C.PW / 2 - 0.01, `encostou: ${W.p.ay}`);
+  assert.strictEqual(W.p.lives, 3, 'esbarrar nela não tira vida');
 });
 
-test('Momohana: ao lado da pedra e saindo na hora, ela soca a pedra, se machuca e a pedra ressurge em outro lugar', () => {
+test('Momohana: o alvo segue a Julia para qualquer lado; parada embaixo do soco, ela leva', () => {
   const W = arenaMomo();
-  const r = W.boss.rocks[1];
-  W.p.x = r.x - (L.C.ROCK_W / 2 + L.C.PW / 2);           // colada na pedra
+  noRocks(W);
+  at(W, 80, 240);
   until(W, 'lock');
-  const out = run(W, 1.2, Object.assign({}, idle, { dir: -1 }));  // sai para longe
+  assert.ok(Math.hypot(W.boss.tx - 80, W.boss.ty - 240) < 20);
+  assert.strictEqual(damages(run(W, 1)).length, 1);
+});
+
+test('Momohana: colada numa pedra e saindo na hora, ela soca a pedra, se machuca e a pedra ressurge em outro lugar', () => {
+  const W = arenaMomo();
+  const r = W.boss.rocks[2];
+  at(W, r.x, r.y - L.ROCK_LIM);                            // encostada embaixo da pedra
+  until(W, 'lock');
+  const out = run(W, 1.2, go(-1, 0));                      // sai para o lado
   assert.strictEqual(damages(out).length, 0);
   assert.ok(out.some(o => o.kind === 'boss-hit'));
   assert.strictEqual(W.boss.hp, 5);
-  const old = r.x;
+  const [ox, oy] = [r.x, r.y];
   run(W, 1.5);
-  assert.ok(r.alive && Math.abs(r.x - old) >= L.C.ROCK_W, `não pode voltar no mesmo lugar: ${old} → ${r.x}`);
+  assert.ok(r.alive && Math.hypot(r.x - ox, r.y - oy) >= 70, `${ox},${oy} → ${r.x},${r.y}`);
 });
 
-test('Momohana: a pedra segura a Julia no chão; pulando passa por cima', () => {
+test('Momohana: pedra segura a Julia no chão; pulando passa por cima', () => {
   const W = arenaMomo();
-  const r = W.boss.rocks[1], lim = L.C.ROCK_W / 2 + L.C.PW / 2;
-  W.p.x = r.x - lim - 2;
-  run(W, 0.4, Object.assign({}, idle, { dir: 1 }));
-  assert.ok(W.p.x <= r.x - lim + 0.01);
-  run(W, 0.6, w => Object.assign({}, idle, { dir: 1, jumpPressed: w.p.z === 0 && w.p.x < r.x }));
+  const r = W.boss.rocks[2];
+  W.boss.pt = 99;
+  at(W, r.x - L.ROCK_LIM - 2, r.y);
+  run(W, 0.4, go(1, 0));
+  assert.ok(Math.hypot(W.p.x - r.x, W.p.ay - r.y) >= L.ROCK_LIM - 0.01);
+  at(W, r.x - L.ROCK_LIM - 2, r.y);
+  run(W, 0.7, w => Object.assign({}, go(1, 0), { jumpPressed: w.p.z === 0 && w.p.x < r.x }));
   assert.ok(W.p.x > r.x);
 });
 
-test('Momohana: soco na água faz onda; pulando passa, parada leva; atrás da pedra fica protegida', () => {
-  const W = arenaMomo();
-  W.boss.rocks.forEach(r => { r.alive = false; r.resp = 99; });
-  W.p.x = 60;
-  until(W, 'lock');
-  W.p.x = 160;                                           // longe do soco, no caminho da onda
-  const out = run(W, 1.2);
+test('Momohana: soco na água faz onda em anel — parada leva, pulando passa', () => {
+  const mk = () => { const W = arenaMomo(); noRocks(W); at(W, 80, -100); until(W, 'lock'); at(W, 200, -100); return W; };
+  const A = mk(), out = run(A, 1.5);
   assert.ok(out.some(o => o.kind === 'momo-slam'));
   assert.strictEqual(damages(out).filter(o => o.type === 'onda').length, 1);
-  const V = arenaMomo();
-  V.boss.rocks.forEach(r => { r.alive = false; r.resp = 99; });
-  V.p.x = 60; until(V, 'lock'); V.p.x = 160;
-  const o2 = run(V, 1.2, w => Object.assign({}, idle, { jumpPressed: w.p.z === 0 && w.boss.waves.some(k => Math.abs(k.x - w.p.x) < 40) }));
+  const B = mk();
+  const o2 = run(B, 1.5, w => Object.assign({}, idle, { jumpPressed: w.p.z === 0 && w.boss.waves.some(k => Math.abs(Math.hypot(w.p.x - k.x, w.p.ay - k.y) - k.r) < 40) }));
   assert.strictEqual(damages(o2).length, 0);
-  const R = arenaMomo();
-  R.boss.rocks = [{ x: 130, alive: true, resp: 0, broke: 0 }];
-  R.p.x = 60; until(R, 'lock'); R.p.x = 108;              // pedra entre o soco e a Julia
-  R.boss.tx = 220;
-  assert.strictEqual(damages(run(R, 1.2)).length, 0);
 });
 
 test('Momohana: 6 machucados vencem a luta (fim da fase)', () => {
@@ -664,23 +672,43 @@ test('Momohana: 6 machucados vencem a luta (fim da fase)', () => {
   for (let i = 0; i < 6; i++) {
     W.p.inv = 99;
     const r = W.boss.rocks.find(k => k.alive);
-    W.p.x = r.x - (L.C.ROCK_W / 2 + L.C.PW / 2);
     until(W, 'lock', idle, 12);
-    W.boss.tx = r.x;
-    const out = run(W, 1.3);
-    wins += out.filter(o => o.kind === 'boss-win').length;
+    W.boss.tx = r.x; W.boss.ty = r.y;
+    wins += run(W, 1.3).filter(o => o.kind === 'boss-win').length;
   }
   assert.strictEqual(W.boss.hp, 0); assert.ok(W.done); assert.strictEqual(wins, 1);
 });
 
-test('Momohana: no Impossível ela soca duas vezes seguidas', () => {
+test('Momohana no Impossível: errou na água → soca duas vezes seguidas; machucada → descansa', () => {
   const W = arenaMomo(L.MODES.impossivel);
-  W.boss.rocks.forEach(r => { r.alive = false; r.resp = 99; });
-  W.p.inv = 99;
+  noRocks(W); W.p.inv = 99;
   let slams = 0, t0 = null, t1 = null;
   for (let t = 0; t < 6 && slams < 2; t += DT) for (const o of L.stepWorld(W, idle, DT).out) if (o.kind === 'momo-slam') { slams++; if (slams === 1) t0 = W.t; else t1 = W.t; }
   assert.strictEqual(slams, 2);
   assert.ok(t1 - t0 < 2, `${t1 - t0}`);   // sem os dois socos, o próximo vem só depois de ~3 s
+  const V = arenaMomo(L.MODES.impossivel);
+  const r = V.boss.rocks[0]; V.p.inv = 99;
+  until(V, 'lock', idle, 8);
+  V.boss.tx = r.x; V.boss.ty = r.y;
+  run(V, 0.5);
+  assert.strictEqual(V.boss.hp, 5);
+  until(V, 'idle', idle, 3);
+  assert.ok(V.boss.pt >= L.MODES.impossivel.cd - 0.05, `descanso ${V.boss.pt}`);
+});
+
+test('Momohana: pedra ressurge dentro da água, longe da Julia, das outras pedras e do meio', () => {
+  for (let seed = 1; seed < 40; seed++) {
+    const W = arenaMomo(L.MODES.impossivel);
+    W.rng = seed * 7919;
+    const r = W.boss.rocks[0];
+    at(W, 40 + (seed * 37) % 280, -100 + (seed * 53) % 380);
+    r.alive = false; r.resp = 0.01;
+    W.boss.pt = 99;
+    run(W, 0.1);
+    assert.ok(r.alive && r.x - L.ROCK_LIM >= L.ARENA.x0 - 0.01 && r.x + L.ROCK_LIM <= L.ARENA.x1 + 0.01, `semente ${seed}: ${r.x}`);
+    assert.ok(Math.hypot(r.x - W.p.x, r.y - W.p.ay) >= L.ROCK_LIM, `semente ${seed}: em cima da Julia`);
+    assert.ok(Math.hypot(r.x - L.MOMO_HOME.x, r.y - L.MOMO_HOME.y) >= 60, `semente ${seed}: em cima da Momohana`);
+  }
 });
 
 test('Momohana: quem fica parada perde todas as vidas', () => {
@@ -700,7 +728,7 @@ test('fase 2: a arena vem depois do segundo pergaminho; morrer na luta volta del
   for (let t = 0; t < 6 && !W.boss; t += DT) L.stepWorld(W, idle, DT);
   assert.ok(W.boss && W.boss.kind === 'momo');
   const R = L.restart(W);
-  assert.strictEqual(R.p.d, saves[1]); assert.strictEqual(R.boss, null);
+  assert.strictEqual(R.p.d, saves[1]); assert.strictEqual(R.boss, null); assert.strictEqual(R.p.ay, 0);
 });
 
 test('robô zera a fase 2 a partir do pergaminho do meio', () => {
@@ -719,39 +747,10 @@ for (const mode of Object.keys(L.MODES)) {
   });
 }
 
-test('Momohana no Impossível: depois de se machucar na pedra ela descansa (sem soco duplo)', () => {
-  const W = arenaMomo(L.MODES.impossivel);
-  const r = W.boss.rocks[0];
-  W.p.x = r.x + (L.C.ROCK_W / 2 + L.C.PW / 2); W.p.inv = 99;
-  until(W, 'lock', idle, 8);
-  W.boss.tx = r.x;
-  run(W, 0.5, Object.assign({}, idle, { dir: 1 }));
-  assert.strictEqual(W.boss.hp, 5);
-  until(W, 'idle', idle, 3);
-  assert.ok(W.boss.pt >= L.MODES.impossivel.cd - 0.05, `descanso ${W.boss.pt}`);
-  assert.strictEqual(W.boss.combo, 0);
-});
-
-test('Momohana: pedra perto da borda não empurra a Julia para fora da água', () => {
-  const W = arenaMomo();
-  const lo = 24 + L.C.PW / 2;
-  W.boss.rocks = [{ x: 60, alive: true, resp: 0, broke: 0 }];
-  W.p.x = lo + 1;
-  run(W, 0.5, Object.assign({}, idle, { dir: -1 }));
-  assert.ok(W.p.x >= lo, `${W.p.x}`);
-  assert.ok(Math.abs(W.p.x - 60) >= L.C.ROCK_W / 2 + L.C.PW / 2 - 0.01, 'não fica dentro da pedra');
-});
-
-test('Momohana: pedra ressurge dentro da água, longe da Julia e das outras pedras', () => {
-  for (let seed = 1; seed < 40; seed++) {
-    const W = arenaMomo(L.MODES.impossivel);
-    W.rng = seed * 7919;
-    W.p.x = 180;
-    const r = W.boss.rocks[0];
-    r.alive = false; r.resp = 0.01;
-    run(W, 0.1);
-    const lim = L.C.ROCK_W / 2 + L.C.PW / 2;
-    assert.ok(r.alive && r.x - lim >= 24 + L.C.PW / 2 && r.x + lim <= 336 - L.C.PW / 2, `semente ${seed}: ${r.x}`);
-    assert.ok(Math.abs(r.x - W.p.x) >= lim, `semente ${seed}: em cima da Julia`);
-  }
+test('fase 2: tubarão aparece de longe e, se ela vem acelerando, salta antes (acelerar não passa por baixo)', () => {
+  const W = L.newWorld(water([{ type: 'tubarao', wy: 700, x: 180, w: 180 }]), F);
+  run(W, 0.6);
+  assert.ok(W.ents[0].on, 'já está na tela');
+  const A = L.newWorld(water([{ type: 'tubarao', wy: 700, x: 180, w: 180 }]), F);
+  assert.strictEqual(damages(run(A, 5, Object.assign({}, idle, { spd: 1 }))).length, 1);
 });

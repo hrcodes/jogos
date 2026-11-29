@@ -275,7 +275,7 @@
 
   function startPhase(from) {
     W = Logic.newWorld(PHASES[phaseIdx], Logic.MODES[modeId], from);
-    wakes.length = 0; lastWake = from || 0;
+    wakes.length = 0; lastWake = from || 0; arenaWake = null;
     state = 'play'; jumpBuffer = 0; tapAny = false;
     musicTrack('fase'); puffs.length = 0; sparks.length = 0; popups.length = 0; shake = 0; flash = 0; shootBuffer = 0; duckHold = 0;
     banner = { text: from ? 'DO PERGAMINHO!' : `FASE ${W.level.id}: ${W.level.name}`, t: 2 };
@@ -388,7 +388,7 @@
 
   // ---------- fase 2: mar ao pôr do sol ----------
   const wakes = [];                                  // rastro: ondinhas presas na água atrás dela
-  let lastWake = 0;
+  let lastWake = 0, arenaWake = null;
   function drawWater() {
     const g = ctx.createLinearGradient(0, 0, 0, C.H);
     g.addColorStop(0, '#2e7aa0'); g.addColorStop(1, '#4c9eb0');
@@ -410,6 +410,13 @@
     const p = W.p;
     if (state === 'play' && p.speed > 0 && p.z === 0 && p.fallT === 0 && p.d - lastWake > 18) {
       lastWake = p.d; wakes.push({ wy: p.d, x: p.x, t: 0, big: p.speed > C.SPEED * 1.2 });
+    }
+    // na arena livre: ondinha a cada 18 px andados, para qualquer lado
+    if (state === 'play' && W.boss && W.boss.kind === 'momo' && p.z === 0 && p.hurt <= 0) {
+      if (!arenaWake || Math.hypot(p.x - arenaWake.x, p.ay - arenaWake.y) > 18) {
+        if (arenaWake) wakes.push({ wy: p.d + p.ay, x: p.x, t: 0, big: false });
+        arenaWake = { x: p.x, y: p.ay };
+      }
     }
     for (let i = wakes.length - 1; i >= 0; i--) {
       const k = wakes[i]; k.t += dt;
@@ -463,8 +470,15 @@
     const y = SY(e.wy);
     if (y < -60 || y > C.H + 60 || !e.on) return;
     const x0 = e.x - e.w / 2;
+    if (e.warn && e.k < -Logic.C.SHARK_WARN) {      // de longe: sombra e barbatana rodando dentro da faixa
+      ctx.fillStyle = 'rgba(10,40,70,.22)';
+      ctx.beginPath(); ctx.ellipse(e.x, y, e.w / 2, 15, 0, 0, Math.PI * 2); ctx.fill();
+      const a = W.t * 2.2 + e.wy, fx = e.x + Math.cos(a) * (e.w / 2 - 22), fy = y + Math.sin(a) * 6;
+      obj2('barbatana', fx, fy - 8, 1.1, Math.sin(a) > 0);
+      return;
+    }
     if (e.warn) {                                   // sombra crescendo embaixo d'água
-      const k = 1 + e.k / Logic.C.SHARK_WARN;      // 0 → 1
+      const k = Math.max(0, 1 + e.k / Logic.C.SHARK_WARN);      // 0 → 1
       ctx.fillStyle = `rgba(10,40,70,${0.2 + 0.35 * k})`;
       ctx.beginPath(); ctx.ellipse(e.x, y, e.w / 2 * (0.5 + 0.5 * k), 15, 0, 0, Math.PI * 2); ctx.fill();
       if (Math.floor(W.t * 8) % 2 && k > 0.4) { ctx.strokeStyle = '#e2231a'; ctx.lineWidth = 2; ctx.strokeRect(x0, y - 15, e.w, 30); }
@@ -614,7 +628,7 @@
   function drawJulia() {
     const p = W.p;
     if (p.inv > 0 && p.hurt <= 0 && Math.floor(p.inv * 12) % 2) return;
-    const x = Math.round(p.x - SW / 2);
+    const x = Math.round(p.x - SW / 2), PYJ = C.PY - (p.ay || 0);   // na arena livre ela sobe e desce
     if (p.fallT > 0) {                        // caindo no vão: encolhe girando
       const k = p.fallT / Logic.C.FALL;
       ctx.save(); ctx.globalAlpha = Math.max(0.15, k); ctx.translate(p.x, C.PY - 40 + (1 - k) * 30);
@@ -622,19 +636,19 @@
       ctx.drawImage(SPR.costas, SW * 1, 0, SW, SH, -SW / 2, -SH / 2, SW, SH); ctx.restore();
       return;
     }
-    if (W.level.water) { ellipse(p.x, C.PY + 6, 16 - Math.min(8, p.z / 8), 5, 'rgba(10,40,70,.35)'); if (p.z === 0) ripple(p.x, C.PY + 6, 14 + Math.sin(W.t * 8) * 2, 0.6); }
-    else ellipse(p.x, C.PY + 6, 16 - Math.min(8, p.z / 8), 5, 'rgba(0,0,0,.35)');
+    if (W.level.water) { ellipse(p.x, PYJ + 6, 16 - Math.min(8, p.z / 8), 5, 'rgba(10,40,70,.35)'); if (p.z === 0) ripple(p.x, PYJ + 6, 14 + Math.sin(W.t * 8) * 2, 0.6); }
+    else ellipse(p.x, PYJ + 6, 16 - Math.min(8, p.z / 8), 5, 'rgba(0,0,0,.35)');
     if (p.hurt > 0) {                         // caída no chão
-      ctx.save(); ctx.translate(p.x, C.PY - 6); ctx.rotate(Math.PI / 2 * 0.9);
+      ctx.save(); ctx.translate(p.x, PYJ - 6); ctx.rotate(Math.PI / 2 * 0.9);
       ctx.drawImage(SPR.costas, SW, 0, SW, SH, -SW / 2, -SH / 2, SW, SH); ctx.restore();
       for (let i = 0; i < 3; i++) {
         const a = W.t * 6 + i * 2.1;
-        rect(p.x + Math.cos(a) * 18 - 2, C.PY - 50 + Math.sin(a) * 6, 4, 4, '#fff3b0');
+        rect(p.x + Math.cos(a) * 18 - 2, PYJ - 50 + Math.sin(a) * 6, 4, 4, '#fff3b0');
       }
       return;
     }
     const frame = p.duck ? 4 : p.z > 0 ? 1 : Math.floor(p.step / 20) % 4;
-    const y = C.PY + 8 - SH - Math.round(p.z * 0.7);
+    const y = PYJ + 8 - SH - Math.round(p.z * 0.7);
     ctx.drawImage(SPR.costas, frame * SW, 0, SW, SH, x, y, SW, SH);
   }
 
@@ -657,9 +671,10 @@
     ellipse(bx, py, 5, 5, '#ffd23f');
     if (bridgeNow()) text('ACELERE! ▲', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
     else if (birdsNow()) text('ABAIXE! ▼', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
-    else if (W.boss && W.boss.kind === 'momo' && !W.boss.dead && W.boss.phase === 'aim') text('FIQUE PERTO DA PEDRA!', C.W / 2, 64, 8, '#ffd6e8');
+    else if (W.boss && W.boss.kind === 'momo' && !W.boss.dead && W.boss.phase === 'aim') text('FIQUE PERTO DE UMA PEDRA!', C.W / 2, 64, 8, '#ffd6e8');
+    else if (W.boss && W.boss.kind === 'momo' && W.boss.waves.length) text('PULE A ONDA!', C.W / 2, 62, 10, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#aae2fa');
     else if (W.boss && W.boss.kind === 'momo' && !W.boss.dead && W.boss.phase === 'lock') text('SAIA!', C.W / 2, 62, 12, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#ff8cbe');
-    else if (W.ents.some(e => e.type === 'tubarao' && e.warn && e.wy - W.p.d < 300 && e.wy - W.p.d > -20)) text('SAIA DA SOMBRA!', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
+    else if (W.ents.some(e => e.type === 'tubarao' && e.warn && e.wy - W.p.d < 340 && e.wy - W.p.d > -20)) text('SAIA DA SOMBRA!', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
     else { const cur = W.ents.find(e => e.type === 'correnteza' && W.p.d >= e.wy - 120 && W.p.d <= e.wy1); if (cur) text(cur.vx > 0 ? 'CORRENTEZA ▶' : '◀ CORRENTEZA', C.W / 2, 44, 9, '#ecfaff'); }
     drawBossBar();
   }
@@ -909,46 +924,73 @@
   }
   // ---------- chefona Momohana ----------
   function momoFrame(f, x, y, sc) { ctx.drawImage(SPR.momo, f * SW, 0, SW, SH, Math.round(x - SW * sc / 2), Math.round(y), SW * sc, SH * sc); }
-  function drawRocks() {
-    for (const r of W.boss.rocks) {
-      if (r.alive) { ripple(r.x, C.PY + 8, 26 + Math.sin(W.t * 3 + r.x) * 2, 0.6); obj2('pedra', r.x, C.PY - 6, 1); }
-      else if (r.broke > 0) { ctx.globalAlpha = r.broke / 0.6; obj2('quebrada', r.x, C.PY - 6 + (0.6 - r.broke) * 20, 1); ctx.globalAlpha = 1; }
-    }
-    for (const w of W.boss.waves) {                 // onda do soco correndo pela água
-      const x = w.x;
-      rect(x - 6, C.PY - 6, 12, 14, 'rgba(236,250,255,.85)'); rect(x - 3 - w.dir * 4, C.PY - 12, 8, 6, 'rgba(236,250,255,.9)');
-      rect(x - w.dir * 14, C.PY - 2, 8, 8, 'rgba(236,250,255,.5)');
+  const AY = ay => C.PY - ay;                       // altura na arena → y na tela (pé)
+  function drawRock(r) {
+    const y = AY(r.y);
+    if (r.alive) { ripple(r.x, y + 8, 26 + Math.sin(W.t * 3 + r.x) * 2, 0.6); obj2('pedra', r.x, y - 6, 1); }
+    else if (r.broke > 0) { ctx.globalAlpha = r.broke / 0.6; obj2('quebrada', r.x, y - 6 + (0.6 - r.broke) * 20, 1); ctx.globalAlpha = 1; }
+  }
+  function drawWaves() {                           // onda em anel saindo do soco
+    for (const w of W.boss.waves) {
+      const a = Math.max(0, 1 - w.r / 520);
+      ctx.strokeStyle = `rgba(236,250,255,${0.9 * a})`; ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(w.x, AY(w.y), w.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(120,200,240,${0.7 * a})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(w.x, AY(w.y), w.r + 5, 0, Math.PI * 2); ctx.stroke();
     }
   }
+  function drawTarget() {                          // alvo rosa: segue a Julia (mirando) e fica vermelho quando trava
+    const b = W.boss;
+    if (b.dead || (b.phase !== 'aim' && b.phase !== 'lock')) return;
+    const lock = b.phase === 'lock', r = Logic.C.SLAM_R + (lock ? 0 : Math.sin(W.t * 12) * 3), y = AY(b.ty) + 4;
+    const c = lock ? '#e2231a' : 'rgba(255,120,180,.95)';
+    ctx.strokeStyle = c; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(b.tx, y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = lock ? 'rgba(226,35,26,.2)' : 'rgba(255,120,180,.16)'; ctx.fill();
+    rect(b.tx - 1, y - 7, 2, 14, c); rect(b.tx - 7, y - 1, 14, 2, c);
+  }
+  // onde a Momohana está desenhada: pé na tela, quadro e se está no ar (salto)
+  function momoPose() {
+    const b = W.boss, H = Logic.MOMO_HOME;
+    let x = b.x, foot = AY(b.y), f = 0, air = 0;
+    if (b.phase === 'aim') f = 1;
+    else if (b.phase === 'lock') {                  // salta em arco do meio até o alvo
+      const k = 1 - Math.max(0, b.pt) / W.mode.lock;
+      x = b.fromX + (b.tx - b.fromX) * k; foot = AY(b.fromY + (b.ty - b.fromY) * k); air = Math.sin(k * Math.PI) * 70; f = 1;
+    } else if (b.phase === 'back') {                 // no lugar do soco; machucada; no fim salta de volta ao meio
+      f = b.hurtT > 0 ? 2 : 1;
+      if (b.pt < 0.3 && b.hurtT <= 0.3) {
+        const k = 1 - b.pt / 0.3;
+        x = b.x + (H.x - b.x) * k; foot = AY(b.y + (H.y - b.y) * k); air = Math.sin(k * Math.PI) * 60; f = 0;
+      }
+    } else if (b.hurtT > 0) f = 2;
+    return { x, foot, f, air };
+  }
   function drawMomo() {
-    const b = W.boss, top = BOSS_Y - 70, low = C.PY - SH + 6;
+    const b = W.boss;
+    const { x, foot, f, air } = momoPose();
     if (b.dead) {
       const k = Math.min(1, b.deadT / 0.9);
-      ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(b.x, C.PY - 50); ctx.rotate(k * 3); ctx.scale(1 - k * 0.6, 1 - k * 0.6);
+      ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(x, foot - 50); ctx.rotate(k * 3); ctx.scale(1 - k * 0.6, 1 - k * 0.6);
       ctx.drawImage(SPR.momo, 2 * SW, 0, SW, SH, -SW / 2, -SH / 2, SW, SH); ctx.restore(); ctx.globalAlpha = 1;
       return;
     }
-    // alvo rosa na água: segue a Julia (mirando) e fica vermelho quando trava
-    if (b.phase === 'aim' || b.phase === 'lock') {
-      const lock = b.phase === 'lock', r = Logic.C.SLAM_R + (lock ? 0 : Math.sin(W.t * 12) * 3);
-      ctx.strokeStyle = lock ? '#e2231a' : 'rgba(255,120,180,.95)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.ellipse(b.tx, C.PY + 4, r, r * 0.38, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = lock ? 'rgba(226,35,26,.22)' : 'rgba(255,120,180,.18)'; ctx.fill();
-      rect(b.tx - 1, C.PY - 2, 2, 12, ctx.strokeStyle); rect(b.tx - 6, C.PY + 3, 12, 2, ctx.strokeStyle);
-    }
-    let x = b.x, y = top, f = 0;
-    if (b.phase === 'aim') { f = 1; y = top - Math.min(1, (Logic.C.MOMO_AIM - b.pt) * 3) * 8; }
-    else if (b.phase === 'lock') {                  // salta em arco até o alvo
-      const k = 1 - Math.max(0, b.pt) / W.mode.lock;
-      x = b.fromX + (b.tx - b.fromX) * k; y = top + (low - top) * k * k - Math.sin(k * Math.PI) * 60; f = 1;
-    } else if (b.phase === 'back') {                 // no lugar do soco; machucada ou voltando
-      x = b.x; y = low; f = b.hurtT > 0 ? 2 : 1;
-      if (b.pt < 0.25 && b.hurtT <= 0.25) y = low - (1 - b.pt / 0.25) * 120;
-    } else if (b.hurtT > 0) f = 2;
-    ellipse(x, (b.phase === 'back' ? C.PY : BOSS_Y) + 36 - (b.phase === 'back' ? 30 : 0), 18, 5, 'rgba(10,40,70,.35)');
-    if (f === 1 && b.phase === 'aim') { const r = 10 + Math.sin(W.t * 30) * 3; ellipse(x + 22, y + 22, r, r, 'rgba(255,120,180,.45)'); sparkle(x + 22, y + 22, 8, '#ffe0ef'); }
+    ellipse(x, foot + 4, 18 - Math.min(8, air / 10), 5, 'rgba(10,40,70,.35)');
+    if (!air) ripple(x, foot + 4, 20, 0.5);
+    const y = foot - SH + 6 - air;
+    if (b.phase === 'aim') { const r = 10 + Math.sin(W.t * 30) * 3; ellipse(x + 22, y + 22, r, r, 'rgba(255,120,180,.45)'); sparkle(x + 22, y + 22, 8, '#ffe0ef'); }
     momoFrame(f, x, y, 1);
     if (b.hurtT > 0 && Math.floor(b.hurtT * 14) % 2) { const wh = white(SPR.momo); if (wh) ctx.drawImage(wh, f * SW, 0, SW, SH, Math.round(x - SW / 2), Math.round(y), SW, SH); }
+  }
+  // arena livre: pedras, Momohana e Julia na ordem da tela (quem está mais embaixo fica na frente)
+  function drawMomoScene() {
+    drawTarget();
+    drawWaves();
+    const pose = momoPose();
+    const items = W.boss.rocks.map(r => ({ y: AY(r.y), draw: () => drawRock(r) }));
+    items.push({ y: pose.air ? 1e4 : pose.foot, draw: drawMomo });           // no ar, por cima de tudo
+    items.push({ y: AY(W.p.ay || 0), draw: drawJulia });
+    items.sort((a, b) => a.y - b.y).forEach(i => i.draw());
   }
 
   function drawBoss(dt) {
@@ -1087,19 +1129,19 @@
           else if (o.kind === 'boss-start') { banner = { text: o.boss === 'momo' ? 'MOMOHANA APARECEU!' : 'YORUKAGE APARECEU!', t: 2.2 }; musicTrack('boss'); }
           else if (o.kind === 'momo-aim') sfx('brilho');
           else if (o.kind === 'momo-lock') sfx('jump');
-          else if (o.kind === 'momo-slam') { sfx('ponte'); shake = 0.2; for (let i = 0; i < 10; i++) sparks.push({ x: o.x, y: C.PY, vx: (Math.random() - .5) * 200, vy: -Math.random() * 260, life: 0.5 }); }
-          else if (o.kind === 'rock-back') smokeBurst(o.x, C.PY, 8, 0.35);
+          else if (o.kind === 'momo-slam') { sfx('ponte'); shake = 0.2; for (let i = 0; i < 10; i++) sparks.push({ x: o.x, y: C.PY - o.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 260, life: 0.5 }); }
+          else if (o.kind === 'rock-back') smokeBurst(o.x, C.PY - o.y, 8, 0.35);
           else if (o.kind === 'throw') { sfx('throw'); shootBuffer = 0; }
           else if (o.kind === 'boss-throw') sfx('bossthrow');
           else if (o.kind === 'boss-tele') { sfx('puf'); smokeBurst(o.from, BOSS_Y, 14, 0.5); smokeBurst(o.to, BOSS_Y, 14, 0.5); }
           else if (o.kind === 'boss-block') { sfx('tink'); for (let i = 0; i < 8; i++) sparks.push({ x: o.x, y: BOSS_Y + 20, vx: (Math.random() - .5) * 240, vy: -Math.random() * 200, life: 0.4 }); popups.push({ text: 'TINK!', x: o.x, y: BOSS_Y - 40, t: 0.8 }); }
           else if (o.kind === 'boss-hit' && W.boss.kind === 'momo') {
             sfx('bosshit'); sfx('ponte'); shake = 0.3;
-            for (let i = 0; i < 14; i++) sparks.push({ x: o.x, y: C.PY - 10, vx: (Math.random() - .5) * 300, vy: -Math.random() * 280, life: 0.6 });
-            popups.push({ text: 'AI!', x: o.x + 30, y: C.PY - 120, t: 1 });
+            for (let i = 0; i < 14; i++) sparks.push({ x: o.x, y: C.PY - o.y - 10, vx: (Math.random() - .5) * 300, vy: -Math.random() * 280, life: 0.6 });
+            popups.push({ text: 'AI!', x: Math.min(C.W - 30, o.x + 30), y: Math.max(70, C.PY - o.y - 120), t: 1 });
           }
           else if (o.kind === 'boss-hit') { sfx('bosshit'); shake = 0.15; popups.push({ text: 'AI!', x: W.boss.x + 30, y: BOSS_Y - 50, t: 0.8 }); }
-          else if (o.kind === 'boss-win') { musicStop(); sfx('win'); shake = 0.4; smokeBurst(W.boss.x, W.boss.kind === 'momo' ? C.PY - 50 : BOSS_Y, 40, 0.9); state = 'victory'; vicT = 0; tapAny = false; saveMedal(); unlockNext(W.level.id); }
+          else if (o.kind === 'boss-win') { musicStop(); sfx('win'); shake = 0.4; smokeBurst(W.boss.x, W.boss.kind === 'momo' ? C.PY - W.boss.y - 50 : BOSS_Y, 40, 0.9); state = 'victory'; vicT = 0; tapAny = false; saveMedal(); unlockNext(W.level.id); }
         }
         tapAny = false;
       }
@@ -1108,10 +1150,8 @@
       if (W.level.water) { drawWater(); drawWakes(state === 'play' ? dt : 0); }
       else { drawDepth(); drawBranches(); }
       drawEntities(0);
-      if (W.boss && W.boss.kind === 'momo') drawRocks();
-      if (W.boss && !(W.boss.kind === 'momo' && W.boss.phase === 'back')) drawBoss(dt);
-      drawJulia();
-      if (W.boss && W.boss.kind === 'momo' && W.boss.phase === 'back') drawBoss(dt);
+      if (W.boss && W.boss.kind === 'momo') drawMomoScene();
+      else { if (W.boss) drawBoss(dt); drawJulia(); }
       drawEntities(1);
       if (W.boss) drawShots();
       drawSmoke(state === 'play' || state === 'victory' ? dt : 0);
