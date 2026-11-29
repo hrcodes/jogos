@@ -609,6 +609,23 @@ test('Momohana: arena livre — ▲▼ andam para cima e para baixo, ◀▶ para
   assert.ok(W.p.x > 160 && W.p.ay < 0);
 });
 
+test('arena livre: a Julia vira o corpo para o lado que anda (lado vence na diagonal) e guarda parada', () => {
+  const W = arenaMomo();
+  noRocks(W); at(W, 100, -60);
+  assert.strictEqual(W.p.face, 'up', 'começa de costas, como chegou');
+  run(W, 0.1, go(0, -1)); assert.strictEqual(W.p.face, 'down');
+  run(W, 0.1, go(1, 0)); assert.strictEqual(W.p.face, 'right');
+  run(W, 0.1, go(-1, -1)); assert.strictEqual(W.p.face, 'left', 'diagonal: de lado');
+  run(W, 0.1, go(0, 1)); assert.strictEqual(W.p.face, 'up');
+  run(W, 0.3); assert.strictEqual(W.p.face, 'up', 'parada continua virada');
+});
+
+test('fora da arena livre a Julia corre sempre de costas', () => {
+  const W = L.newWorld({ id: 9, entities: [], bounds: [24, 336], end: 9999 }, F);
+  run(W, 0.3, go(1, 0));
+  assert.strictEqual(W.p.face, 'up');
+});
+
 test('Momohana: a Julia não sai da água nem passa por dentro da Momohana', () => {
   const W = arenaMomo();
   noRocks(W);

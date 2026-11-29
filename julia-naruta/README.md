@@ -39,6 +39,16 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   Chefona **Momohana** (lembra a Sakura sem ser ela: rosa, rabo de cavalo alto, luvas,
   flor na bandana): desviar dos socos ficando perto de uma pedra, para ela socar a pedra
   e se machucar; 6 machucados vencem; a pedra ressurge em outro lugar.
+- Fase 3 (2026-11-29): estrada de terra vermelha subindo até um campo de treino ninja. A fase
+  ensina a **defender**. Obstáculos: pedras rolando, rachadura de terremoto, estacas que sobem
+  do chão, lama, redemoinho de poeira, muro de terra com uma passagem, toras de treino
+  balançando e bonecos de treino que chutam (estreia do DEFENDE).
+  Chefe **Iwaashi** (homem, inspirado no Lee): macacão de outra cor, cuia com algumas pontas,
+  olhos redondos. Luta sempre na defensiva, fugindo dele para todos os lados: chute amarelo =
+  defende, golpe vermelho = foge. Defendeu: ele fica tonto um instante e a Julia rebate com
+  soco. Na metade da luta ele tira os pesos e fica mais rápido.
+- Arena livre (2026-11-29): a Julia vira o corpo todo para o lado que anda: de lado para
+  esquerda/direita, de frente para baixo, de costas para cima.
 - O easter egg mostra a foto real (`arte/julia-foto.jpg`, gravada sem metadados). Decisão do
   Helder, sabendo que o repo é público (2026-11-29).
 
@@ -107,6 +117,8 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   no alvo = ela se machuca ("AI!"), a pedra quebra e ressurge em outro lugar da arena (longe da
   Julia, das outras pedras e do meio). Soco na água = onda em anel que se abre ("PULE A ONDA!").
   Depois de cada soco ela volta para o meio. **6 machucados** vencem → VITÓRIA com medalha.
+  A Julia vira o corpo para onde anda: de lado (◀▶, e na diagonal), de frente (▼), de costas (▲);
+  parada, continua virada.
 
 | Modo | Alvo travado (tempo para sair) | Descanso entre socos | Pedras | Extra |
 |---|---|---|---|---|
@@ -137,6 +149,9 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
 - `arte/sprite_julia.py` → `arte/julia-frente.png` (avatar).
 - `arte/sprite_ninjas.py` → `arte/julia-ninja.png`, `arte/yorukage.png`.
 - `arte/sprite_costas.py` → `arte/julia-costas.png` (correndo de costas: 4 quadros + abaixar).
+- `arte/sprite_fase3.py` → `arte/julia-lados.png` (de frente 4 quadros, de lado 4, defende, soco;
+  rosto sério), `arte/iwaashi.png` (parado, chute, rasteira, salto, tonto; linha 2 sem os pesos),
+  `arte/fase3-objetos.png` (pedra, estaca, tora, boneco, muro) e `arte/previa-fase3.png`.
 - Rodar com `uv run --with pillow python arte/<arquivo>.py`.
 
 ## Testes

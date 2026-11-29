@@ -11,7 +11,8 @@
   const img = src => { const i = new Image(); i.src = VER ? `${src}?${VER}` : src; return i; };
   const SPR = { costas: img('arte/julia-costas.png'), casual: img('arte/julia-frente.png'),
     ninja: img('arte/julia-ninja.png'), yoru: img('arte/yorukage.png'),
-    momo: img('arte/momohana.png'), obj2: img('arte/fase2-objetos.png') };
+    momo: img('arte/momohana.png'), obj2: img('arte/fase2-objetos.png'),
+    lados: img('arte/julia-lados.png') };   // frente 0-3, lado (direita) 4-7, defende 8, soco 9
   // recortes de arte/fase2-objetos.png (gerado por arte/sprite_fase2.py)
   const OBJ2 = { peixe: [0, 46, 28], barbatana: [46, 40, 26], tubarao: [86, 106, 48], pedra: [192, 48, 38],
     quebrada: [240, 48, 38], tronco: [288, 76, 20] };
@@ -649,7 +650,11 @@
     }
     const frame = p.duck ? 4 : p.z > 0 ? 1 : Math.floor(p.step / 20) % 4;
     const y = PYJ + 8 - SH - Math.round(p.z * 0.7);
-    ctx.drawImage(SPR.costas, frame * SW, 0, SW, SH, x, y, SW, SH);
+    const face = p.duck ? 'up' : p.face || 'up';
+    if (face === 'up') { ctx.drawImage(SPR.costas, frame * SW, 0, SW, SH, x, y, SW, SH); return; }
+    const f = face === 'down' ? frame : 4 + frame;               // de frente ou de lado
+    ctx.save(); ctx.translate(Math.round(p.x), 0); if (face === 'left') ctx.scale(-1, 1);
+    ctx.drawImage(SPR.lados, f * SW, 0, SW, SH, -SW / 2, y, SW, SH); ctx.restore();
   }
 
   // ---------- HUD ----------

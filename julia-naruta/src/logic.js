@@ -52,7 +52,7 @@
 
   function createPlayer(d, mode) {
     return { x: C.W / 2, d: d || 0, z: 0, vz: 0, duck: false, speed: 0, lives: mode.lives,
-      inv: 0, hurt: 0, step: 0, fallT: 0, respawn: null, lastB: null, shotCd: 0, ay: 0 };
+      inv: 0, hurt: 0, step: 0, fallT: 0, respawn: null, lastB: null, shotCd: 0, ay: 0, face: 'up' };   // face: para onde o corpo vira (arena livre)
   }
 
   /* Monta os obstáculos a partir dos dados da fase (cópias), a partir de `from`. */
@@ -379,6 +379,10 @@
     // lateral: no ar dá para se ajeitar; no chão fica dentro do galho/ponte
     if (ctrl) p.x += (input.dir || 0) * C.MOVE * (p.duck ? 0.5 : 1) * dt;
     if (ctrl && momo) p.ay += (input.spd || 0) * C.MOVE * dt;     // arena livre: ▲▼ andam para cima e para baixo
+    if (ctrl && momo) {                  // vira o corpo para onde anda; na diagonal fica de lado; parada, guarda
+      if (input.dir) p.face = input.dir > 0 ? 'right' : 'left';
+      else if (input.spd) p.face = input.spd > 0 ? 'up' : 'down';
+    }
     for (const e of W.ents) {            // correnteza empurra de lado (dá para vencer andando contra)
       if (e.type === 'correnteza' && e.alive && p.d >= e.wy && p.d <= e.wy1 && p.fallT === 0 && p.hurt <= 0) p.x += e.vx * m.foe * dt;
     }
