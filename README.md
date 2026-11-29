@@ -16,7 +16,8 @@ Esta pasta é o repositório **público** [hrcodes/jogos](https://github.com/hrc
 publicado pelo GitHub Pages em **https://hrcodes.github.io/jogos/**.
 Tudo o que entra aqui fica público; não coloque dado pessoal nem segredo. Exceção: o
 contato do Helder (WhatsApp, Instagram, LinkedIn, e-mail) na página inicial, que virou portfólio de
-vendas (decisão dele, 2026-11-29).
+vendas (decisão dele, 2026-11-29). Também a foto dele (`img/helder.jpg`) e o preço: **R$ 79,90** o
+jogo personalizado a partir da foto (decisão dele, 2026-11-29).
 
 - Cada `index.html` vira um link: `https://hrcodes.github.io/jogos/<caminho da pasta>/`.
 - A página inicial (`index.html` na raiz) lista os jogos; acrescente um card ao publicar um novo.
