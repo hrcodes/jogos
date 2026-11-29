@@ -208,6 +208,55 @@ def to_img(cv, scale=1):
     return img
 
 
+def joinha(img, elbow=(11.0, 68.0), wrist=(15.0, 63.0), fist=(12, 55, 20, 63)):
+    """Braço direito do Douglinhas (lado esquerdo da tela) na pose casual (célula 0), como na
+    foto: antebraço dobrado subindo na frente do corpo, punho no peito e polegar para cima."""
+    O, K, D, B = (42, 26, 20, 255), (233, 180, 143, 255), (205, 144, 112, 255), (24, 16, 12, 255)
+    px = img.load()
+    for y in range(64, 78):                 # some o antebraço e a mão que estavam pendurados
+        for x in range(4, 14):
+            px[x, y] = (0, 0, 0, 0)
+    for y in range(64, 77):
+        px[14, y] = O                       # contorno do corpo onde o braço encostava
+
+    def line(r, color, t0=0.0, t1=1.0):
+        for i in range(41):
+            t = t0 + (t1 - t0) * i / 40
+            cx, cy = elbow[0] + (wrist[0] - elbow[0]) * t, elbow[1] + (wrist[1] - elbow[1]) * t
+            for y in range(round(cy) - r, round(cy) + r + 1):
+                for x in range(round(cx) - r, round(cx) + r + 1):
+                    px[x, y] = color
+
+    def box(x0, y0, x1, y1, c):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px[x, y] = c
+
+    fx0, fy0, fx1, fy1 = fist
+    # polegar na BEIRADA de fora do punho (nunca no meio, senão parece outro dedo) e
+    # os quatro dedos dobrados como listras deitadas na frente da mão
+    line(3, O)
+    box(fx0, fy0, fx1, fy1, O)
+    box(fx0, fy0 - 5, fx0 + 3, fy0, O)
+    line(2, K, 0.0, 1.2)                     # antebraço entra no punho (sem emenda escura)
+    box(fx0 + 1, fy0 + 1, fx1 - 1, fy1 - 1, K)
+    box(fx0 + 1, fy0 - 4, fx0 + 2, fy0 + 1, K)
+    px[fx0, fy0 - 5] = (0, 0, 0, 0)          # ponta arredondada
+    for y in (fy0 + 2, fy0 + 4, fy0 + 6):    # dedos dobrados
+        for x in range(fx0 + 2, fx1):
+            px[x, y] = D
+    for y in range(fy0 + 1, fy1):
+        px[fx1 - 1, y] = D                   # nós dos dedos na sombra
+    # pulseira fininha (1 px) atravessando o pulso, como na foto
+    ax, ay = wrist[0] - elbow[0], wrist[1] - elbow[1]
+    L = (ax * ax + ay * ay) ** 0.5
+    for y in range(fy1 - 2, round(elbow[1]) + 1):
+        for x in range(round(elbow[0]) - 3, fx1):
+            d = ((x - elbow[0]) * ax + (y - elbow[1]) * ay) / L
+            if L - 2.0 <= d < L - 1.0 and px[x, y] in (K, D):
+                px[x, y] = B
+
+
 if __name__ == '__main__':
     out = Path(__file__).parent
     all_frames = [frames(st) for st in STAGES]
@@ -233,6 +282,7 @@ if __name__ == '__main__':
     front = Image.new('RGBA', (fw * len(fronts), fh), (0, 0, 0, 0))
     for i, G in enumerate(fronts):
         front.alpha_composite(s64.render(G, 1), (i * fw, fh - len(G)))
+    joinha(front)                         # tela inicial: joinha como na foto
     front.save(out / 'douglinhas-frente.png')
 
     # prévia: estágio 0 com todas as poses (x3) + os 6 estágios correndo (x2)

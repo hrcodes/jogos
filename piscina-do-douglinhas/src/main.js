@@ -103,6 +103,13 @@
     if (!muted) sfx('click');
   }
 
+  // ---------- modo de dificuldade ----------
+  let modeId = 'facil';
+  try { const m = localStorage.getItem('pdd-modo'); if (Logic.MODES[m]) modeId = m; } catch (_) { /* sem storage */ }
+  const MODE = () => Logic.MODES[modeId];
+  function setMode(id) { modeId = id; try { localStorage.setItem('pdd-modo', id); } catch (_) { /* ok */ } }
+  const bestKey = id => modeId === 'facil' ? id : `${modeId}-${id}`;   // fácil mantém o recorde antigo
+
   // ---------- progresso ----------
   let progress;
   try { progress = Logic.parseProgress(localStorage.getItem('pdd-progresso'), PHASES.length); } catch (_) { progress = Logic.newProgress(); }
@@ -173,9 +180,10 @@
     const cp = fromCheckpoint ? S.st.checkpoint : null;
     S.phaseIdx = idx;
     S.stage = Logic.stageForPhase(ph.id);
-    S.ents = Logic.buildLevel(ph, cp ? cp.x + 1 : 0);
+    S.ents = Logic.buildLevel(ph, cp ? cp.x + 1 : 0, MODE());
     S.cam = cp ? cp.x - 140 : 0;
-    S.p = Logic.createPlayer(S.cam + 130, ph.speed);
+    S.p = Logic.createPlayer(S.cam + 130, ph.speed, MODE());
+    S.finale = null;
     if (!cp || !S.tips) S.tips = new Set();   // avisos não repetem ao voltar do commit
     S.st = { sp: cp ? cp.sp : 0, checkpoint: cp };
     if (cp) S.p.inv = 1.2;               // fôlego para reagir ao voltar do commit
@@ -236,10 +244,15 @@
     for (const o of out) {
       const cx = o.e.x + o.e.w / 2, cy = o.e.y + o.e.h / 2;
       if (o.kind === 'stomp') { sfx('stomp'); burst(cx, cy, ['#7CFC9A', '#ffffff', '#2b2d42'], 12, 110); }
+      else if (o.kind === 'giant') {
+        sfx('splash'); sfx('hit'); S.shake = 0.7;
+        burst(o.e.x + o.e.w / 2, C.GROUND - 10, ['#ffffff', '#ff3b3b', '#ffd166', '#2b2d42'], 50, 260, 120);
+        toast('PISÃO GIGANTE!', '#ffd166');
+      }
       else if (o.kind === 'block') { sfx('hit'); toast('Card bloqueado! Travou...', '#ff7aa2'); }
       else if (o.kind === 'boss') {
         S.shake = 0.35; burst(cx, cy, ['#ffffff', '#7CFC9A', '#ff5d5d'], 30, 180);
-        if (o.result === 'dead') { sfx('win'); toast('Bug em produção corrigido!', '#7CFC9A'); }
+        if (o.result === 'dead') { sfx('power'); toast('Bug em produção corrigido!', '#7CFC9A'); }
         else { sfx('power'); toast(`Hotfix! Faltam ${o.e.hp}`, '#7CFC9A'); }
       }
       else if (o.kind === 'item') {
@@ -282,9 +295,10 @@
       toast('Ganhou: ' + phase().prize + '!', '#ffd166');
     }
     if (c.final) {
-      if (c.t >= 4.6 && c.t < 5.8) {
-        const u = (c.t - 4.6) / 1.2;
-        c.dive = u;
+      if (c.t >= 4.6 && c.t < 5.8) c.dive = (c.t - 4.6) / 1.2;
+      if (c.t >= 5.8) {                      // nadando na piscina
+        c.dive = undefined; c.swim = c.t - 5.8;
+        if (Math.random() < 0.12) burst(swimX(c.swim), C.GROUND + 6, ['#ffffff', '#9de6fa'], 3, 50, 60);
       }
       if (c.t >= 5.6 && !c.splash) {
         c.splash = true; sfx('splash');
@@ -292,13 +306,19 @@
       }
       if (c.t >= 6.0 && !c.party) { c.party = true; sfx('win'); }
       if (c.party && Math.random() < 0.5) burst(S.cam + Math.random() * C.W, -5, ['#ff5d5d', '#ffd166', '#4fd1ff', '#7CFC9A', '#ff7aa2'], 2, 40, -60);
-      if (c.t >= 7.5) finishPhase();
+      if (c.t >= 10.5) finishPhase();
     } else if (c.t >= 4.6) finishPhase();
   }
+  // posição do Douglinhas nadando de um lado para o outro da piscina
+  function swimX(t) {
+    const x0 = phase().end + 90, pw = 240;
+    return x0 + 40 + (Math.sin(t * 0.9 - Math.PI / 2) * 0.5 + 0.5) * (pw - 80);
+  }
+
   function finishPhase() {
     const ph = phase();
-    S.prevBest = progress.best[ph.id] || 0;
-    progress = Logic.completePhase(progress, ph.id, S.st.sp, PHASES.length);
+    S.prevBest = progress.best[bestKey(ph.id)] || 0;
+    progress = Logic.completePhase(progress, ph.id, S.st.sp, PHASES.length, bestKey(ph.id));
     saveProgress();
     if (!S.cut.final) sfx('win');
     S.mode = 'done';
@@ -979,7 +999,12 @@
         text('HOTFIX', x + 13, yy - 12, 6, '#7CFC9A', 'center');
         break;
       }
-      case 'boss': drawBoss(e, x, y); break;
+      case 'boss':
+        if (e.state === 'stomp' && S.finale && S.finale.squashed) {     // achatado pelo pisão
+          ctx.save(); ctx.translate(x - 8, C.GROUND); ctx.scale(1.15, 0.25); drawBoss(e, 0, -e.h); ctx.restore();
+          text('FIXED', x + e.w / 2, C.GROUND - 46, 8, '#7CFC9A', 'center');
+        } else drawBoss(e, x, y);
+        break;
       case 'deploy': {
         const fl = (S.t * 20 | 0) % 2;
         rect(x + e.w - 4, y + 5, 10 + fl * 5, 12, '#ff9f1c'); rect(x + e.w - 2, y + 8, 6 + fl * 3, 6, '#ffe066');
@@ -1044,6 +1069,7 @@
   // ---------- Douglinhas ----------
   function playerFrame() {
     const p = S.p;
+    if (S.mode === 'cut' && S.cut.swim !== undefined) return 'correr' + (1 + (Math.floor(S.t * 8) % 6));
     if (S.mode === 'cut' && S.cut.dive !== undefined) return 'mergulho';
     if (S.mode === 'cut' && S.cut.t >= 1.0) return (S.t * 2 | 0) % 2 ? 'parado2' : 'parado1';
     if (p.hurtT > 0) return 'dano';
@@ -1051,8 +1077,26 @@
     if (p.ducking) return 'abaixar';
     return 'correr' + (1 + (Math.floor(S.runT * 11) % 6));
   }
+  // Pisão gigante no chefão (tempo em S.finale.t; ver Logic.FINALE)
+  function drawGiant() {
+    const F = S.finale, b = F.boss, t = F.t, FIN = Logic.FINALE, p = S.p;
+    const px0 = p.x + p.w / 2, bx = b.x + b.w / 2, top = C.GROUND - 30;
+    let sc, cx, by, f = 'parado1';
+    if (t < FIN.grow) { const u = t / FIN.grow; sc = 1 + 1.6 * u; cx = px0; by = C.GROUND; }
+    else if (t < FIN.land) {
+      const u = (t - FIN.grow) / (FIN.land - FIN.grow);
+      sc = 2.6; cx = px0 + (bx - px0) * u; by = C.GROUND + (top - C.GROUND) * u - Math.sin(u * Math.PI) * 45;
+      f = u < 0.5 ? 'pulo' : 'queda';
+    } else if (t < 1.4) { sc = 2.6; cx = bx; by = top; }
+    else { const u = Math.min(1, (t - 1.4) / (FIN.end - 1.4)); sc = 2.6 - 1.6 * u; cx = bx + (px0 - bx) * u; by = top + (C.GROUND - top) * u; }
+    ctx.save(); ctx.translate(Math.round(cx - S.cam), Math.round(by)); ctx.scale(sc, sc);
+    ctx.drawImage(sheet, FR[f] * CELL_W, S.stage * CELL_H, CELL_W, CELL_H, -CELL_AXIS, -CELL_GROUND, CELL_W, CELL_H);
+    ctx.restore();
+  }
+
   function drawPlayer() {
     const p = S.p;
+    if (S.finale && S.mode === 'play') { drawGiant(); return; }
     if (S.mode === 'play' && p.inv > 0 && p.hurtT <= 0 && Math.floor(p.inv * 14) % 2 === 0) return;
     const f = playerFrame();
     let cx = p.x + p.w / 2 - S.cam, by = p.y + p.h + (f === 'abaixar' ? 3 : 0);
@@ -1060,6 +1104,20 @@
     if (p.coffee > 0 && S.mode === 'play') {
       ctx.fillStyle = 'rgba(255,255,255,.6)';
       for (let i = 0; i < 4; i++) ctx.fillRect(Math.round(cx - 40 - ((S.t * 300 + i * 23) % 30)), Math.round(by - 20 - i * 16), 18, 2);
+    }
+    const swim = S.mode === 'cut' ? S.cut.swim : undefined;
+    if (swim !== undefined) {
+      // nadando: cabeça (com touca e óculos) fora d'água, braçadas alternadas e espuma
+      const sx = Math.round(swimX(swim) - S.cam), sy = Math.round(C.GROUND + 16 + Math.sin(S.t * 5) * 2);
+      const arm = Math.sin(S.t * 7);
+      const reach = Math.round(arm * 14);
+      rect(sx - 26, sy - 6 - Math.max(0, reach), 8, 10 + Math.max(0, reach), '#e9b48f');     // braço esquerdo
+      rect(sx + 18, sy - 6 - Math.max(0, -reach), 8, 10 + Math.max(0, -reach), '#e9b48f');   // braço direito
+      ctx.drawImage(front, C.STAGES * FRONT_W, 0, FRONT_W, 52, sx - 32, sy - 48, FRONT_W, 52);
+      ctx.fillStyle = 'rgba(86,200,238,.85)'; ctx.fillRect(sx - 40, sy + 2, 80, C.H - sy);
+      ctx.fillStyle = '#ffffff';
+      for (let i = 0; i < 5; i++) ctx.fillRect(sx - 34 + i * 15 + Math.round(Math.sin(S.t * 9 + i) * 2), sy + 1, 7, 2);
+      return;
     }
     const dive = S.mode === 'cut' ? S.cut.dive : undefined;
     if (dive !== undefined) {
@@ -1116,6 +1174,7 @@
     // story points
     rect(C.W - 92, 8, 14, 18, '#b7791f'); rect(C.W - 91, 9, 12, 16, '#ffd166');
     text(`${S.st.sp} SP`, C.W - 72, 12, 8, '#ffffff');
+    if (modeId !== 'facil') text(MODE().name, C.W - 10, 30, 6, modeId === 'impossivel' ? '#ff5d7a' : '#7CFC9A', 'right');
     const boss = S.ents.find(e => e.alive && e.type === 'boss' && e.state === 'fight');
     if (boss) {
       const max = (ph.entities.find(d => d.type === 'boss') || {}).hp || 3;
@@ -1146,7 +1205,8 @@
     opt = opt || {};
     const enabled = opt.enabled !== false;
     S.ui.push({ x, y, w, h, action, enabled, primary: opt.primary });
-    ctx.fillStyle = !enabled ? 'rgba(80,90,110,.8)' : opt.primary ? '#ffd166' : 'rgba(255,255,255,.92)';
+    ctx.fillStyle = !enabled ? 'rgba(80,90,110,.8)' : opt.primary ? '#ffd166'
+      : opt.sel ? (opt.danger ? '#ff5d7a' : '#7CFC9A') : 'rgba(255,255,255,.55)';
     rr(ctx, x, y, w, h, 6); ctx.fill();
     ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.font = `${opt.small ? 6 : 8}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1170,8 +1230,7 @@
     S.ui.push({ x: 76, y: 70, w: 116, h: 196, action: () => { S.photo = true; } });   // clicar nele mostra a foto
     if (!S.photo) {                       // "easter egg" na camiseta, piscando de leve
       ctx.globalAlpha = 0.65 + 0.35 * Math.sin(S.t * 4);
-      text('EASTER', 134, 190 + bob, 6, '#ad1457', 'center');
-      text('EGG', 134, 200 + bob, 6, '#ad1457', 'center');
+      text('EASTER EGG', 142, 198 + bob, 4, '#ad1457', 'center');
       ctx.globalAlpha = 1;
     }
     text('Atravesse a sprint e', 380, 122, 8, '#ffffff', 'center');
@@ -1182,13 +1241,20 @@
       const unlocked = ph.id <= progress.unlocked && !ph.soon;
       button(x, y, 50, 40, ph.soon ? 'breve' : unlocked ? `${ph.id}` : '?', () => startPhase(i), { enabled: unlocked, primary: false });
       text(`FASE ${ph.id}`, x + 25, y + 46, 6, unlocked ? '#ffffff' : '#9aa0ab', 'center');
-      if (progress.best[ph.id]) text(`${progress.best[ph.id]} SP`, x + 25, y + 56, 6, '#ffd166', 'center');
+      const best = progress.best[bestKey(ph.id)];
+      if (best) text(`${best} SP`, x + 25, y + 56, 6, '#ffd166', 'center');
     });
     const last = Math.max(0, Math.min(progress.unlocked, PHASES.length) - 1);
     const playIdx = PHASES[last].soon ? PHASES.findIndex(p => !p.soon) : last;
-    button(300, 244, 160, 30, isTouch ? 'TOQUE PARA JOGAR' : 'ENTER PARA JOGAR', () => startPhase(playIdx), { primary: true });
-    if (!isTouch) text('SETAS: andar, pular e abaixar   ESPACO: pular   P: pausa', C.W / 2, 300, 6, '#d6e2f0', 'center');
-    text('Café: corre  ·  Gartic: escudo  ·  Rollback: +1 vida  ·  Pise nos bugs', C.W / 2, 316, 6, '#d6e2f0', 'center');
+    // modo de dificuldade
+    ['facil', 'normal', 'impossivel'].forEach((id, i) => {
+      const m = Logic.MODES[id];
+      button(266 + i * 76, 230, 70, 20, m.name, () => setMode(id), { small: true, sel: id === modeId, danger: id === 'impossivel' });
+    });
+    button(300, 258, 160, 28, isTouch ? 'TOQUE PARA JOGAR' : 'ENTER PARA JOGAR', () => startPhase(playIdx), { primary: true });
+    if (!isTouch) text('SETAS: andar, pular e abaixar   ESPACO: pular   P: pausa', C.W / 2, 304, 6, '#d6e2f0', 'center');
+    text(MODE().items ? 'Café: corre  ·  Gartic: escudo  ·  Rollback: +1 vida  ·  Pise nos bugs'
+      : 'Impossível: sem café, sem Gartic, sem Rollback. Boa sorte!', C.W / 2, 320, 6, MODE().items ? '#d6e2f0' : '#ff9ab0', 'center');
     button(C.W - 70, 10, 60, 20, muted ? 'SOM: NÃO' : 'SOM: SIM', toggleMute, { small: true });
   }
 
@@ -1227,11 +1293,32 @@
     }
     if (c.final && c.t > 3.6 && c.t < 4.7) bubble(gx + 10, C.GROUND - 160, 'Agora sim! Pode pular!');
     if (c.final && c.t > 6.0) text('ELE CONSEGUIU!', C.W / 2, 70, 16, '#ffd166', 'center');
+    if (c.final && c.t > 7.0) text('Relaxando na piscina limpinha...', C.W / 2, 96, 8, '#ffffff', 'center');
+  }
+
+  const TROPHY = {
+    facil: ['#d9894a', '#a35a26', 'Troféu de bronze'],
+    normal: ['#e3e7ec', '#9aa3ad', 'Troféu de prata'],
+    impossivel: ['#ffd166', '#d4a017', 'Troféu de ouro'],
+  };
+  function drawTrophy(x, y, s, id) {
+    const [c, d] = TROPHY[id];
+    const R = (a, b, w, h, col) => rect(x + a * s, y + b * s, w * s, h * s, col);
+    ctx.strokeStyle = d; ctx.lineWidth = 3 * s;                      // alças
+    ctx.beginPath(); ctx.arc(x - 14 * s, y + 10 * s, 7 * s, Math.PI * 0.5, Math.PI * 1.5); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + 14 * s, y + 10 * s, 7 * s, -Math.PI * 0.5, Math.PI * 0.5); ctx.stroke();
+    ctx.fillStyle = c; ctx.beginPath();                               // taça
+    ctx.moveTo(x - 16 * s, y); ctx.lineTo(x + 16 * s, y); ctx.quadraticCurveTo(x + 15 * s, y + 24 * s, x, y + 26 * s);
+    ctx.quadraticCurveTo(x - 15 * s, y + 24 * s, x - 16 * s, y); ctx.fill();
+    R(-3, 25, 6, 8, d); R(-10, 33, 20, 4, c); R(-13, 37, 26, 5, d);
+    R(-11, 3, 3, 14, 'rgba(255,255,255,.55)');                       // brilho
+    text('★', x, y + 6 * s, 10 * s, '#ffffff', 'center');
   }
 
   function drawDone() {
     dim(0.6);
     const ph = phase(), final = S.cut && S.cut.final;
+    if (final) { drawFinalDone(); return; }
     const bx = 120, by = 40, bw = 400, bh = 280;
     ctx.fillStyle = '#0d3a5a'; rr(ctx, bx, by, bw, bh, 12); ctx.fill();
     ctx.strokeStyle = '#4fd1ff'; ctx.lineWidth = 3; ctx.stroke();
@@ -1250,6 +1337,32 @@
     else if (next) text(`Fase ${next.id} chega em breve!`, tx, by + 196, 8, '#ffffff');
     button(tx, by + 228, 96, 26, 'DE NOVO', () => startPhase(S.phaseIdx), { primary: !next || !!next.soon });
     button(tx + 104, by + 228, 96, 26, 'MENU', goTitle);
+  }
+
+  // Tela do fim do jogo: troféu do modo + parabéns
+  function drawFinalDone() {
+    const bx = 70, by = 24, bw = 500, bh = 312;
+    ctx.fillStyle = '#0d3a5a'; rr(ctx, bx, by, bw, bh, 12); ctx.fill();
+    ctx.strokeStyle = TROPHY[modeId][0]; ctx.lineWidth = 3; ctx.stroke();
+    for (let i = 0; i < 3; i++) {                                     // confete
+      const k = (S.t * 0.7 + i / 3) % 1;
+      rect(bx + 30 + ((i * 173 + S.t * 40) % (bw - 60)), by + 10 + k * (bh - 20), 4, 4, ['#ff5d5d', '#4fd1ff', '#7CFC9A'][i]);
+    }
+    text('Parabéns por ter ajudado', C.W / 2, by + 18, 12, '#ffd166', 'center');
+    text('o Douglinhas!', C.W / 2, by + 38, 12, '#ffd166', 'center');
+    const bob = Math.round(Math.sin(S.t * 2.5) * 3);
+    drawTrophy(bx + 110, by + 92 + bob, 2.4, modeId);
+    ctx.drawImage(front, C.STAGES * FRONT_W, 0, FRONT_W, FRONT_H, bx + 200, by + 76, FRONT_W * 1.3, FRONT_H * 1.3);
+    const tx = bx + 310;
+    text(TROPHY[modeId][2], tx, by + 86, 8, '#ffffff');
+    text(`Modo ${MODE().name}`, tx, by + 102, 6, '#9de6fa');
+    text('Fase 5 zerada', tx, by + 126, 8, '#9de6fa');
+    text(`${S.st.sp} SP`, tx, by + 142, 12, '#ffd166');
+    if (S.prevBest && S.prevBest >= S.st.sp) text(`Recorde: ${S.prevBest} SP`, tx, by + 164, 6, '#d6e2f0');
+    else if (S.prevBest) text('Novo recorde!', tx, by + 164, 8, '#7CFC9A');
+    if (modeId !== 'impossivel') text(modeId === 'facil' ? 'Tente no NORMAL!' : 'Agora o IMPOSSIVEL...', tx, by + 186, 6, '#ff9ab0');
+    button(bx + 110, by + 262, 130, 28, 'DE NOVO', () => startPhase(S.phaseIdx), { primary: true });
+    button(bx + 260, by + 262, 130, 28, 'MENU', goTitle);
   }
 
   function drawPause() {

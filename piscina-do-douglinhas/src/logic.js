@@ -17,16 +17,26 @@
     PULL: 200, PULL_R: 280, PULL_BACK: 0.6, BLOCK_TIME: 1.2, STOMP_V: 520,             // Reunião-e-mail: força e alcance do ímã
   };
 
+  /* Modos de dificuldade. speed = rolagem; foe = velocidade dos inimigos; inv = tempo piscando
+   * depois de um hit; items = ajudas (café, Gartic, Rollback); boss = vidas do chefão. */
+  const MODES = {
+    facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true, boss: 6, fixEvery: 2.4 },
+    normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.2, inv: 0.8, lives: 3, items: true, boss: 8, fixEvery: 2.6 },
+    impossivel: { id: 'impossivel', name: 'IMPOSSIVEL', speed: 1.3, foe: 1.45, inv: 0.5, lives: 3, items: false, boss: 10, fixEvery: 2.8 },
+  };
+  const HELPERS = new Set(['cafe', 'gartic', 'rollback']);
+
   const EDGE = 6;                       // tolerância de quina: pousa se o pé estava até 6 px abaixo do topo
 
   const overlap = (a, b) =>
     a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-  function createPlayer(x, speed) {
+  function createPlayer(x, speed, mode) {
+    const m = mode || MODES.facil;
     return {
-      x, y: C.GROUND - C.PH, w: C.PW, h: C.PH, vx: 0, vy: 0, speed: speed || 1,
+      x, y: C.GROUND - C.PH, w: C.PW, h: C.PH, vx: 0, vy: 0, speed: (speed || 1) * m.speed, invTime: C.INVULN * m.inv,
       onGround: true, ducking: false, coyote: 0, sleepy: false, pull: 0,
-      lives: C.LIVES, shield: false, coffee: 0, inv: 0, hurtT: 0,
+      lives: m.lives, shield: false, coffee: 0, inv: 0, hurtT: 0,
     };
   }
 
@@ -122,8 +132,9 @@
   /* Leva dano: escudo do Gartic segura uma; invencível ignora. Retorna o que aconteceu. */
   function damage(p) {
     if (p.inv > 0) return 'ignored';
-    if (p.shield) { p.shield = false; p.inv = C.INVULN * 0.6; return 'shield'; }
-    p.lives -= 1; p.inv = C.INVULN; p.hurtT = 0.35;
+    const inv = p.invTime || C.INVULN;
+    if (p.shield) { p.shield = false; p.inv = inv * 0.6; return 'shield'; }
+    p.lives -= 1; p.inv = inv; p.hurtT = 0.35;
     return p.lives <= 0 ? 'dead' : 'hurt';
   }
 
@@ -166,7 +177,7 @@
     else if (def.type === 'fortify') { e.y = C.GROUND - 130; e.h = 130; }
     else if (def.type === 'merge') { e.top = C.GROUND - 250; e.y = e.top; e.state = 'up'; e.wait = def.delay || 0.6; }
     else if (def.type === 'agenda') { e.baseY = C.GROUND - (def.alt || 70); e.y = e.baseY; }
-    else if (def.type === 'boss') { e.y = C.GROUND - h; e.hp = def.hp || 3; e.cd = 1.2; e.fix = 2.2; e.n = 0; e.nf = 0; e.hurt = 0; }
+    else if (def.type === 'boss') { e.y = C.GROUND - h; e.hp = e.maxHp = def.hp || 3; e.cd = 1.2; e.fix = 2.2; e.n = 0; e.nf = 0; e.hurt = 0; }
     else if (def.type === 'gate') { e.y = C.GROUND - h; e.load = 0; }
     else if (def.type === 'card') { e.baseY = C.GROUND - (def.alt || 100); e.y = e.baseY; }
     else if (def.type === 'hotfix') { e.y = C.GROUND - h - (def.alt || 0); e.life = 4.5; }
@@ -176,8 +187,23 @@
     return e;
   }
 
-  function buildLevel(level, fromX) {
-    return level.entities.filter(d => d.x >= (fromX || 0)).map(spawn);
+  /* Monta as entidades da fase a partir de fromX, já ajustadas ao modo de dificuldade. */
+  function buildLevel(level, fromX, mode) {
+    const m = mode || MODES.facil, f = m.foe;
+    return level.entities
+      .filter(d => d.x >= (fromX || 0) && (m.items || !HELPERS.has(d.type)))
+      .map(d => {
+        const e = spawn(d);
+        if (d.type === 'deploy') e.speed = (d.speed || 285) * f;
+        else if (d.type === 'agenda') e.speed = (d.speed || 210) * f;
+        else if (d.type === 'bug') e.walk = (d.walk || 70) * f;
+        else if (d.type === 'poc') { e.walk = (d.walk || 150) * f; e.every = (d.every || 0.55) / f; }
+        else if (d.type === 'review') { e.cspeed = (d.cspeed || 230) * f; e.every = (d.every || 0.95) / f; }
+        else if (d.type === 'merge') e.every = (d.every || 0.9) / f;
+        else if (d.type === 'gate') e.time = (d.time || 2.4) / m.speed;   // a fila anda no mesmo ritmo da tela
+        else if (d.type === 'boss') { e.hp = e.maxHp = m.boss; e.foe = f; e.fixEvery = m.fixEvery; }
+        return e;
+      });
   }
 
   /* Liga/desliga por tempo: Fortify (laser) e Homologação (chão). */
@@ -191,11 +217,7 @@
   const FIX_SPOTS = [[150, 20], [330, 120], [230, 60], [110, 140], [380, 30]];
   function stepBoss(e, ents, dt, camX, p) {
     if (e.state === 'idle' && e.x < camX + C.W - 100) { e.state = 'fight'; }
-    if (e.state === 'dead') {
-      e.vy = (e.vy || -300) + 1200 * dt; e.y += e.vy * dt;
-      if (e.y > C.H + 40) e.alive = false;
-      return;
-    }
+    if (e.state === 'stomp') return;      // a cena do pisão gigante cuida dele
     if (e.state !== 'fight') return;
     e.x = camX + C.W - 120;
     if (e.hurt > 0) e.hurt -= dt;
@@ -204,16 +226,17 @@
       const k = BOSS_ATTACKS[e.n++ % BOSS_ATTACKS.length];
       if (k === 'bug') {
         const bx = Math.max(camX + 60, Math.min(camX + 380, p.x + 70));
-        ents.push(Object.assign(spawn({ type: 'bug', x: bx }), { state: 'fall', y: -40 }));
+        ents.push(Object.assign(spawn({ type: 'bug', x: bx }), { state: 'fall', y: -40, walk: 70 * (e.foe || 1) }));
       } else if (e.x - 30 > p.x + p.w + 90) {   // não nasce colado no jogador
-        ents.push(spawn({ type: 'comment', label: '500', x: e.x - 30, y: COMMENT_Y[k], vx: -(e.shot || 270), state: 'fly' }));
+        ents.push(spawn({ type: 'comment', label: '500', x: e.x - 30, y: COMMENT_Y[k], vx: -(e.shot || 270) * (e.foe || 1), state: 'fly' }));
       }
-      e.cd = e.hp <= 1 ? 0.8 : e.hp === 2 ? 0.95 : 1.1;       // mais bravo a cada hotfix
+      const rage = 1 - e.hp / (e.maxHp || 3);                    // mais bravo a cada hotfix
+      e.cd = (1.15 - 0.35 * rage) / (e.foe || 1);
     }
     if (e.fix <= 0 && !ents.some(x => x.alive && x.type === 'hotfix')) {
       const [dx, alt] = FIX_SPOTS[e.nf++ % FIX_SPOTS.length];
       ents.push(spawn({ type: 'hotfix', x: camX + dx, alt }));
-      e.fix = 1.6;
+      e.fix = e.fixEvery || 1.6;
     }
   }
 
@@ -414,6 +437,18 @@
     return out;
   }
 
+  /* Pisão gigante: cresce (0–0,5 s), pula até o chefão (0,5–1,1 s), esmaga (1,1 s),
+   * volta ao tamanho normal (1,4–1,9 s). O mundo fica parado; quem desenha usa W.finale.t. */
+  const FINALE = { grow: 0.5, land: 1.1, end: 1.9 };
+  function stepFinale(W, dt) {
+    const F = W.finale, out = [];
+    const before = F.t;
+    F.t += dt;
+    if (before < FINALE.land && F.t >= FINALE.land) { F.squashed = true; out.push({ kind: 'giant', e: F.boss }); }
+    if (F.t >= FINALE.end) { F.boss.alive = false; W.finale = null; W.p.inv = 0.5; }
+    return { ev: [], out };
+  }
+
   /* Caiu no buraco: perde 1 vida (escudo e invencibilidade não salvam) e volta do outro lado. */
   function fellInHole(W, holes) {
     const p = W.p;
@@ -427,6 +462,7 @@
   /* Um quadro do mundo: jogador (com ímã/sono), entidades, interações e câmera.
    * W = { p, ents, st, cam }. Retorna { ev, out } para sons e efeitos. */
   function stepWorld(W, input, dt) {
+    if (W.finale) return stepFinale(W, dt);
     const p = W.p, env = envFor(p, W.ents);
     const ev = stepPlayer(p, input, dt, solidsOf(W.ents), W.cam, env);
     stepEntities(W.ents, dt, W.cam, p);
@@ -443,8 +479,11 @@
       if (boss) {
         boss.hp -= W.st.bossHit; boss.hurt = 0.6;
         if (boss.hp <= 0) {
-          boss.state = 'dead'; boss.vy = -420;
+          // derrotado: o Douglinhas vira gigante e esmaga o chefão (ver stepFinale)
+          boss.state = 'stomp';
           for (const e of W.ents) if (e.type === 'comment' || e.type === 'hotfix' || (e.type === 'bug' && e.state !== 'idle')) e.alive = false;
+          W.finale = { t: 0, boss, from: p.x, squashed: false };
+          p.vy = 0; p.blocked = 0; p.ducking = false; p.h = C.PH; p.y = C.GROUND - C.PH; p.onGround = true;
           out.push({ kind: 'boss', result: 'dead', e: boss });
         } else out.push({ kind: 'boss', result: 'hit', e: boss });
       }
@@ -459,10 +498,12 @@
   /* ---------- Progresso (salvo no navegador) ---------- */
   function newProgress() { return { unlocked: 1, best: {} }; }
 
-  function completePhase(progress, phase, sp, totalPhases) {
+  /* key = onde guardar o recorde (ex.: 'normal-3'); sem key, o número da fase. */
+  function completePhase(progress, phase, sp, totalPhases, key) {
     const pr = { unlocked: progress.unlocked, best: Object.assign({}, progress.best) };
+    const k = key || phase;
     pr.unlocked = Math.min(totalPhases, Math.max(pr.unlocked, phase + 1));
-    if (!(pr.best[phase] >= sp)) pr.best[phase] = sp;
+    if (!(pr.best[k] >= sp)) pr.best[k] = sp;
     return pr;
   }
 
@@ -484,7 +525,7 @@
   const stageForPhase = phase => Math.max(0, Math.min(C.STAGES - 1, phase - 1));
 
   const api = {
-    C, overlap, createPlayer, stepPlayer, damage, collect, spawn, buildLevel, stepEntities,
+    C, MODES, FINALE, overlap, createPlayer, stepPlayer, damage, collect, spawn, buildLevel, stepEntities,
     solidsOf, envFor, stepWorld, fortifyOn, hmlUp, hits, interact, newProgress, completePhase, parseProgress, stageForPhase, scrollSpeed,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

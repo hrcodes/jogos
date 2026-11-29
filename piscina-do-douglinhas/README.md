@@ -20,6 +20,12 @@ banho e, com o traje completo, ele pula na piscina. Água sempre limpa.
   Bug caindo do céu (e mais vezes). Na daily do cenário, o horário é 10h30.
 - Dificuldade (2026-11-28): a fase 2 ficou "bem difícil" e é para manter. Fases 3 e 4 no
   mesmo nível da 2; a fase 5 é a mais difícil.
+- Modos (2026-11-28): essa dificuldade virou o **Fácil**; há **Normal** e **Impossível**
+  ("bem difícil mesmo, mas não impossível" — o robô tem que zerar todos). Chefão mais
+  demorado; derrotado, o Douglinhas fica gigante e esmaga ele. No final ele nada na piscina
+  e aparece "Parabéns por ter ajudado o Douglinhas!" com troféu (bronze/prata/ouro por modo).
+- Tela inicial: Douglinhas fazendo joinha discreto com o braço direito (lado esquerdo da
+  tela), com pulseira fininha, como na foto; "EASTER EGG" pequeno na camiseta.
 - Personagem em pixel art feito a partir de foto. A foto original não entra no repo; só a
   versão pixelizada (`arte/douglas-pixel.png`, gerada por `arte/foto_pixel.py`), que abre
   ao clicar no Douglinhas na tela inicial (decisão do Helder, 2026-11-28).
@@ -60,7 +66,17 @@ Obstáculos:
 - **Chefão "Bug em produção"** (fim da fase 5): a tela para; ele joga bugs e erros 500.
   Pegue 4 hotfix para derrubá-lo. Tem um commit logo antes dele.
 
-Dificuldade: rolagem mais rápida (fase 2 ainda 6% mais), invencibilidade curta depois
+Modos (`Logic.MODES`), escolhidos na tela inicial e salvos no navegador:
+
+| Modo | Rolagem | Inimigos | Pisca após hit | Ajudas | Vidas do chefão | Troféu |
+|---|---|---|---|---|---|---|
+| Fácil | 1,00× | 1,00× | 1,05 s | café, Gartic, Rollback | 6 | bronze |
+| Normal | 1,12× | 1,20× | 0,84 s | café, Gartic, Rollback | 8 | prata |
+| Impossível | 1,30× | 1,45× | 0,53 s | nenhuma | 10 | ouro |
+
+Recorde de story points separado por modo.
+
+Dificuldade (dentro de cada modo): rolagem mais rápida (fase 2 ainda 6% mais), invencibilidade curta depois
 de um hit, combos (caixa + foguete chegando junto, chuva de bugs, escada de 3 caixas).
 Velocidade por fase: 1 → 1,00; 2 e 3 → 1,06; 4 → 1,08; 5 → 1,15 (a mais difícil).
 

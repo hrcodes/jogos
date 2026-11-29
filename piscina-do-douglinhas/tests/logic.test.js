@@ -284,10 +284,10 @@ test('fases jogáveis: dados válidos, sem Chamado e todo obstáculo antes da pi
   }
 });
 
-for (const ph of playable) {
+for (const mode of Object.keys(L.MODES)) for (const ph of playable) {
   for (const fromCheckpoint of [false, ...ph.entities.filter(e => e.type === 'checkpoint').map(e => e.x)]) {
-    test(`fase ${ph.id}${fromCheckpoint ? ` (voltando do commit ${fromCheckpoint})` : ''} dá para zerar: robô com 1/4 s de reação chega sem levar dano`, () => {
-      const r = playPhase(ph, { fromCheckpoint });
+    test(`${mode}: fase ${ph.id}${fromCheckpoint ? ` (voltando do commit ${fromCheckpoint})` : ''} dá para zerar: robô com 1/4 s de reação chega sem levar dano`, () => {
+      const r = playPhase(ph, { fromCheckpoint, mode });
       assert.equal(r.dead, false, `morreu em x=${Math.round(r.x)}`);
       assert.equal(r.hits, 0, `levou dano: ${r.hitAt.join(' ')}`);
       assert.ok(r.x >= ph.end, `parou em ${Math.round(r.x)}`);
@@ -523,9 +523,17 @@ test('chefão: trava a tela, ataca, e cada hotfix tira 1 de vida até cair', () 
   assert.equal(W.cam, cam, 'tela parada');
   assert.ok(W.ents.some(e => e.type === 'comment' || e.type === 'bug'), 'atacou');
   assert.ok(W.ents.some(e => e.alive && e.type === 'hotfix'), 'hotfix apareceu');
-  for (let k = 0; k < 2; k++) { L.collect(W.p, { type: 'hotfix' }, W.st); L.stepWorld(W, idle, DT); }
+  for (let k = 0; k < 20 && W.ents[0].state === 'fight'; k++) { L.collect(W.p, { type: 'hotfix' }, W.st); L.stepWorld(W, idle, DT); }
   const boss = W.ents.find(e => e.type === 'boss');
-  assert.equal(boss.state, 'dead');
+  assert.equal(boss.state, 'stomp', 'derrotado: começa o pisão gigante');
+  assert.ok(W.finale);
+  const px = W.p.x;
+  let giant = false;
+  for (let i = 0; i < 120 * L.FINALE.end + 2 && W.finale; i++) giant = L.stepWorld(W, { ...idle, dir: 1 }, DT).out.some(o => o.kind === 'giant') || giant;
+  assert.ok(giant, 'pisão');
+  assert.equal(W.p.x, px, 'durante a cena o jogador não anda');
+  assert.equal(boss.alive, false);
+  assert.equal(W.finale, null);
   for (let i = 0; i < 10; i++) L.stepWorld(W, idle, DT);
   assert.ok(W.cam > cam, 'tela voltou a andar');
 });
@@ -533,9 +541,9 @@ test('chefão: trava a tela, ataca, e cada hotfix tira 1 de vida até cair', () 
 // ---- regressões da revisão da entrega 3 (2026-11-28) ----
 
 for (const ph of playable) {
-  for (const c of ph.entities.filter(e => e.type === 'card')) {
-    test(`regressão: fase ${ph.id}, quem encosta no card ${c.x} ainda consegue se safar do que vem depois`, () => {
-      const r = playPhase(ph, { blockAt: c.x });
+  for (const c of ph.entities.filter(e => e.type === 'card')) for (const mode of Object.keys(L.MODES)) {
+    test(`regressão: ${mode}, fase ${ph.id}, quem encosta no card ${c.x} ainda consegue se safar do que vem depois`, () => {
+      const r = playPhase(ph, { blockAt: c.x, mode });
       assert.equal(r.hits, 0, `levou dano: ${r.hitAt.join(' ')}`);
     });
   }
@@ -594,4 +602,41 @@ test('regressão: pacote que cai leva o jogador junto (sai do chão)', () => {
   for (let i = 0; i < 70; i++) { L.stepWorld(W, idle, DT); W.p.x = 105; }
   assert.equal(box.state, 'fall');
   assert.equal(W.p.onGround, false, 'caindo junto');
+});
+
+// ---- modos de dificuldade e pisão gigante (2026-11-28) ----
+
+test('modos: Normal e Impossível são mais rápidos e mais duros que o Fácil', () => {
+  const { facil, normal, impossivel } = L.MODES;
+  assert.ok(facil.speed < normal.speed && normal.speed < impossivel.speed, 'rolagem');
+  assert.ok(facil.foe < normal.foe && normal.foe < impossivel.foe, 'inimigos');
+  assert.ok(facil.inv > normal.inv && normal.inv > impossivel.inv, 'invencibilidade');
+  assert.ok(facil.boss < normal.boss && normal.boss < impossivel.boss, 'vida do chefão');
+  const p = L.createPlayer(0, 1, impossivel);
+  assert.ok(L.scrollSpeed(p) > L.scrollSpeed(L.createPlayer(0, 1, facil)));
+  L.damage(p);
+  assert.ok(p.inv < C.INVULN, 'pisca menos depois do hit');
+});
+
+test('Impossível: sem café, Gartic e Rollback; inimigos mais rápidos; chefão com mais vida', () => {
+  const ph = PHASES[4];
+  const easy = L.buildLevel(ph, 0, L.MODES.facil), hard = L.buildLevel(ph, 0, L.MODES.impossivel);
+  assert.ok(easy.some(e => e.type === 'gartic' || e.type === 'rollback'));
+  assert.ok(!hard.some(e => ['cafe', 'gartic', 'rollback'].includes(e.type)));
+  const d = t => hard.find(e => e.type === t);
+  assert.ok(d('deploy').speed > easy.find(e => e.type === 'deploy').speed);
+  assert.equal(d('boss').hp, L.MODES.impossivel.boss);
+  assert.equal(easy.find(e => e.type === 'boss').hp, L.MODES.facil.boss);
+});
+
+test('recorde por modo: o do Normal não mistura com o do Fácil', () => {
+  let pr = L.completePhase(L.newProgress(), 3, 50, 5);
+  pr = L.completePhase(pr, 3, 20, 5, 'normal-3');
+  assert.equal(pr.best[3], 50);
+  assert.equal(pr.best['normal-3'], 20);
+  assert.deepEqual(L.parseProgress(JSON.stringify(pr), 5).best, pr.best);
+});
+
+test('chefão mais demorado: no Fácil já são 6 hotfix', () => {
+  assert.ok(L.MODES.facil.boss >= 6);
 });

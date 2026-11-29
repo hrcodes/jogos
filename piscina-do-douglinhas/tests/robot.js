@@ -20,7 +20,7 @@ function inputOf(o, k) {
 function clone(W) {
   const lo = W.cam - 260, hi = W.cam + L.C.W + 700;
   return {
-    p: Object.assign({}, W.p, { inv: 0 }),
+    p: Object.assign({}, W.p, { inv: 0 }), finale: W.finale && Object.assign({}, W.finale),
     ents: W.ents.filter(e => e.alive && e.x + e.w > lo && e.x < hi).map(e => Object.assign({}, e)),
     st: { sp: 0, checkpoint: null }, cam: W.cam,
   };
@@ -62,8 +62,8 @@ function playPhase(ph, opts) {
   const from = typeof opts.fromCheckpoint === 'number' ? opts.fromCheckpoint
     : opts.fromCheckpoint ? ph.entities.find(e => e.type === 'checkpoint').x : null;
   const cam = from === null ? 0 : from - 140;           // igual ao startPhase do jogo
-  const startX = opts.startX !== undefined ? opts.startX : null;
-  const W = { p: L.createPlayer(cam + 130, ph.speed), ents: L.buildLevel(ph, from === null ? 0 : from + 1),
+  const mode = L.MODES[opts.mode || 'facil'];
+  const W = { p: L.createPlayer(cam + 130, ph.speed, mode), ents: L.buildLevel(ph, from === null ? 0 : from + 1, mode),
     st: { sp: 0, checkpoint: null }, cam };
   if (from !== null) W.p.inv = 1.2;
   let hits = 0, dead = false, t = 0;
@@ -90,11 +90,10 @@ module.exports = { playPhase };
 
 if (require.main === module) {
   const { PHASES } = require('../src/levels.js');
-  for (const ph of PHASES.filter(p => !p.soon)) {
+  const modes = process.argv[2] ? [process.argv[2]] : Object.keys(L.MODES);
+  for (const mode of modes) for (const ph of PHASES.filter(p => !p.soon)) {
     const t0 = Date.now();
-    const r = playPhase(ph);
-    const c = playPhase(ph, { fromCheckpoint: true });
-    console.log(`fase ${ph.id} (do commit): dead=${c.dead} hits=${c.hits} [${c.hitAt.join(' ')}]`);
-    console.log(`fase ${ph.id}: dead=${r.dead} hits=${r.hits} [${r.hitAt.join(' ')}] x=${Math.round(r.x)}/${ph.end} sp=${r.sp} t=${r.t.toFixed(1)}s (${Date.now() - t0}ms)`);
+    const r = playPhase(ph, { mode });
+    console.log(`${mode} fase ${ph.id}: dead=${r.dead} hits=${r.hits} [${r.hitAt.join(' ')}] x=${Math.round(r.x)}/${ph.end} sp=${r.sp} t=${r.t.toFixed(1)}s (${Date.now() - t0}ms)`);
   }
 }
