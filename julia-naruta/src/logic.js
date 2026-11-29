@@ -99,12 +99,12 @@
     return !!b && p.x >= b.x0 + 4 && p.x <= b.x1 - 4;
   }
 
-  /* Caiu no vão (ou da ponte): perde vida, cai por FALL s e volta em `to`. */
-  function fall(W, out, type, to) {
+  /* Caiu no vão (ou da ponte): perde vida, cai por FALL s e volta para o pergaminho/início. */
+  function fall(W, out, type) {
     const p = W.p;
     p.inv = 0;
     hurt(W, type, out);
-    p.hurt = C.FALL; p.fallT = C.FALL; p.respawn = to;
+    p.hurt = C.FALL; p.fallT = C.FALL; p.respawn = true;
     out.push({ kind: 'fall', type });
   }
 
@@ -114,7 +114,14 @@
     W.t += dt;
     if (p.fallT > 0) {                  // caindo no vão: ao fim, volta antes dele
       p.fallT = Math.max(0, p.fallT - dt);
-      if (p.fallT === 0 && p.respawn) { p.d = p.respawn.d; p.x = p.respawn.x; p.respawn = null; out.push({ kind: 'respawn' }); }
+      if (p.fallT === 0 && p.respawn) {
+        // caiu: volta para o pergaminho (ou o início) com as vidas que sobraram; obstáculos remontados
+        const from = W.checkpoint || 0;
+        W.ents = buildLevel(W.level, from, W.mode);
+        p.d = from; p.respawn = null; p.lastB = branchAt(W, from);
+        p.x = p.lastB ? (p.lastB.x0 + p.lastB.x1) / 2 : C.W / 2;
+        out.push({ kind: 'respawn', from });
+      }
     }
     const ctrl = p.hurt <= 0;
     if (p.hurt > 0) p.hurt = Math.max(0, p.hurt - dt);
@@ -149,8 +156,7 @@
     if (p.fallT === 0 && p.z === 0) {
       if (gb && supported(W, p)) p.lastB = gb;
       else if (W.branches && !br && !supported(W, p)) {
-        const b = p.lastB || W.branches[0];
-        fall(W, out, 'vao', { d: Math.max(b.wy0 + 10, b.wy1 - 120), x: (b.x0 + b.x1) / 2 });
+        fall(W, out, 'vao');
       }
     }
 
@@ -202,7 +208,7 @@
           if (e.cf == null && p.d > e.wy + 30 && p.d < e.wy1) e.cf = e.wy;
           if (e.cf != null && e.cf < e.wy1) e.cf += C.SPEED * m.speed * C.COLLAPSE * dt;
           if (p.fallT === 0 && e.cf != null && p.d >= e.wy && p.d < e.wy1 && e.cf > p.d - C.PD / 2) {
-            fall(W, out, 'ponte', { d: e.wy - 90, x: (e.x0 + e.x1) / 2 });
+            fall(W, out, 'ponte');
             e.cf = null;
             out.push({ kind: 'reset-ponte' });
           }

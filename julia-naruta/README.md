@@ -37,7 +37,8 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 ## Como joga (fase 1)
 - No alto das árvores de outono: a Julia corre em cima dos galhos e pula os vãos entre
   eles (alguns galhos ficam mais à esquerda ou à direita: ajeite-se no ar). Lá embaixo,
-  o chão da floresta na névoa. Cair no vão tira 1 vida e volta para o fim do galho.
+  o chão da floresta na névoa. Cair no vão (ou da ponte) tira 1 vida e volta para o
+  pergaminho, ou para o início se ainda não pegou o pergaminho (decisão do Helder).
 - Controles: setas/WASD (◀ ▶ lados, ▲ acelera, ▼ freia), espaço pula, Shift ou C abaixa,
   P pausa, M som. No celular: cruz de setas à esquerda, PULA e ABAIXA à direita.
 - Obstáculos:
@@ -46,7 +47,7 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   - **Shuriken:** atravessa a tela girando; baixa = pule, alta = abaixe.
   - **Pássaros:** bando em voo rasante; abaixe ou desvie.
   - **Ponte de cordas:** desaba atrás dela, mais rápido que o passo normal; acelere.
-    Se cair, perde vida e volta para antes da ponte.
+    Se cair, perde vida e volta para o início (o pergaminho fica depois da ponte).
   - **Chuva de kunais:** fileiras que batem no chão em ritmo; a sombra vermelha avisa.
     Freie e passe na hora certa.
 - Lamen: +1 vida (máx. 5). Pergaminho: save ("Progresso selado!").

@@ -718,7 +718,7 @@
           if (o.kind === 'jump') sfx('jump');
           else if (o.kind === 'lamen') { sfx('lamen'); banner = { text: '+1 VIDA! LAMEN!', t: 1.2 }; }
           else if (o.kind === 'save') { sfx('save'); banner = { text: 'PROGRESSO SELADO!', t: 2 }; flash = 0.4; }
-          else if (o.kind === 'respawn') jumpBuffer = 0;
+          else if (o.kind === 'respawn') { jumpBuffer = 0; banner = { text: o.from ? 'DE VOLTA AO PERGAMINHO' : 'DE VOLTA AO INICIO', t: 1.6 }; }
           else if (o.kind === 'reset-ponte') { sfx('ponte'); banner = { text: 'A PONTE CAIU!', t: 1.5 }; }
           else if (o.kind === 'fall' && o.type === 'vao') { sfx('ponte'); banner = { text: 'PULE OS VAOS!', t: 1.3 }; }
           else if (o.kind === 'damage') {

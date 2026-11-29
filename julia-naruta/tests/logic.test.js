@@ -99,11 +99,24 @@ test('vão entre galhos: pulando na hora passa sem dano', () => {
   assert.ok(W.p.d > 400);
 });
 
-test('caída no vão volta para o fim do galho de onde caiu', () => {
+test('caiu no vão: volta para o início (ou o pergaminho), não perto do buraco', () => {
   const W = L.newWorld(galhos([], DOIS), F);
   for (let t = 0; t < 5 && !W.p.respawn; t += DT) L.stepWorld(W, idle, DT);
   for (let t = 0; t < 1 && W.p.respawn; t += DT) L.stepWorld(W, idle, DT);
-  assert.ok(W.p.d >= 150 && W.p.d <= 300, `voltou em ${Math.round(W.p.d)}`);
+  assert.strictEqual(W.p.d, 0);
+  assert.strictEqual(W.p.lives, 2, 'as vidas que sobraram continuam');
+  const V = L.newWorld(galhos([], DOIS), F); V.checkpoint = 120;
+  for (let t = 0; t < 5 && !V.p.respawn; t += DT) L.stepWorld(V, idle, DT);
+  for (let t = 0; t < 1 && V.p.respawn; t += DT) L.stepWorld(V, idle, DT);
+  assert.strictEqual(V.p.d, 120);
+});
+
+test('voltando da queda, os obstáculos de novo estão no lugar', () => {
+  const W = L.newWorld(galhos([{ type: 'kunai', wy: 100, x: 300 }], DOIS), F);
+  for (let t = 0; t < 5 && !W.p.respawn; t += DT) L.stepWorld(W, idle, DT);
+  assert.ok(!W.ents.some(e => e.type === 'kunai' && e.alive), 'a kunai já tinha passado');
+  for (let t = 0; t < 1 && W.p.respawn; t += DT) L.stepWorld(W, idle, DT);
+  assert.ok(W.ents.some(e => e.type === 'kunai' && e.alive && e.wy > 90), 'a kunai voltou para o lugar');
 });
 
 test('galho deslocado: quem cai fora dele no pulo vai para o vão; ajeitando no ar pousa', () => {
@@ -257,23 +270,15 @@ test('cair no vão tira só 1 vida por queda (não cai de novo enquanto cai)', (
   assert.strictEqual(W.p.lives, 2);
 });
 
-test('volta da queda longe o bastante do vão para dar tempo de pular', () => {
-  const W = L.newWorld(galhos([], DOIS), L.MODES.impossivel);
-  for (let t = 0; t < 5 && !W.p.respawn; t += DT) L.stepWorld(W, idle, DT);
-  for (let t = 0; t < 1 && W.p.respawn; t += DT) L.stepWorld(W, idle, DT);
-  assert.ok(300 - W.p.d >= 100, `só ${Math.round(300 - W.p.d)} antes do vão`);
-});
-
-test('fase 1: cair da ponte volta para antes dela, no meio, e a ponte se refaz', () => {
+test('fase 1: cair da ponte volta para o início e a ponte se refaz', () => {
   const ponte = fase1.entities.find(e => e.type === 'ponte');
   const W = L.newWorld(fase1, F, ponte.wy - 20);
-  W.p.lives = 9; W.p.inv = 0;
+  W.checkpoint = null; W.p.lives = 9; W.p.inv = 0;
   const out = [];
   for (let t = 0; t < 8 && !out.some(o => o.kind === 'respawn'); t += DT) out.push(...L.stepWorld(W, idle, DT).out);
   assert.ok(out.some(o => o.kind === 'reset-ponte'));
-  assert.ok(Math.abs(W.p.d - (ponte.wy - 90)) < 2, `voltou em ${Math.round(W.p.d)}`);
-  assert.ok(Math.abs(W.p.x - (ponte.x0 + ponte.x1) / 2) < 2);
-  assert.strictEqual(W.ents.find(e => e.type === 'ponte').cf, null);
+  assert.strictEqual(W.p.d, 0);
+  assert.strictEqual(W.ents.find(e => e.type === 'ponte').cf, undefined);
 });
 
 test('entrando na ponte vinda da beira do galho ela desliza para dentro (sem teletransporte)', () => {
@@ -300,10 +305,10 @@ test('Impossível: cada obstáculo extra acerta quem fica parada no meio', () =>
   assert.strictEqual(semEfeito, 0);
 });
 
-test('fase 1: depois de cair da ponte, dá para atravessar acelerando (a ponte não fica destruída)', () => {
+test('fase 1: depois de cair da ponte, voltando do save antes dela dá para atravessar acelerando', () => {
   const ponte = fase1.entities.find(e => e.type === 'ponte');
   const W = L.newWorld(fase1, F, ponte.wy - 20);
-  W.p.lives = 9; W.p.inv = 0;
+  W.checkpoint = ponte.wy - 20; W.p.lives = 9; W.p.inv = 0;
   let falls = 0, respawned = false;
   for (let t = 0; t < 12 && W.p.d < ponte.wy1 + 20; t += DT) {
     const out = L.stepWorld(W, Object.assign({}, idle, { spd: respawned ? 1 : 0 }), DT).out;
