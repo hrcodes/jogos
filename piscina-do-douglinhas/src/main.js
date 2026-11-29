@@ -134,6 +134,10 @@
     if (k) { e.preventDefault(); if (!e.repeat) press(k); else keys[k] = true; }
     if (e.repeat) return;
     if (e.code === 'Enter') confirm();
+    else if (S.mode === 'title' && !S.photo && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+      const ids = Object.keys(Logic.MODES), i = ids.indexOf(modeId) + (e.code === 'ArrowRight' ? 1 : -1);
+      setMode(ids[(i + ids.length) % ids.length]); sfx('click');
+    }
     else if (S.photo && e.code === 'Escape') S.photo = false;
     else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
     else if (e.code === 'KeyM') toggleMute();
@@ -1096,7 +1100,7 @@
 
   function drawPlayer() {
     const p = S.p;
-    if (S.finale && S.mode === 'play') { drawGiant(); return; }
+    if (S.finale) { drawGiant(); return; }
     if (S.mode === 'play' && p.inv > 0 && p.hurtT <= 0 && Math.floor(p.inv * 14) % 2 === 0) return;
     const f = playerFrame();
     let cx = p.x + p.w / 2 - S.cam, by = p.y + p.h + (f === 'abaixar' ? 3 : 0);
@@ -1177,9 +1181,10 @@
     if (modeId !== 'facil') text(MODE().name, C.W - 10, 30, 6, modeId === 'impossivel' ? '#ff5d7a' : '#7CFC9A', 'right');
     const boss = S.ents.find(e => e.alive && e.type === 'boss' && e.state === 'fight');
     if (boss) {
-      const max = (ph.entities.find(d => d.type === 'boss') || {}).hp || 3;
+      const max = boss.maxHp || boss.hp;
       text('BUG EM PRODUÇÃO', C.W / 2, 34, 8, '#ff5d5d', 'center');
-      for (let i = 0; i < max; i++) rect(C.W / 2 - max * 14 + i * 28 + 4, 46, 20, 8, i < boss.hp ? '#ff3b3b' : 'rgba(0,0,0,.35)');
+      const bw = Math.min(28, Math.floor(300 / max));
+      for (let i = 0; i < max; i++) rect(C.W / 2 - max * bw / 2 + i * bw + 2, 46, bw - 6, 8, i < boss.hp ? '#ff3b3b' : 'rgba(0,0,0,.35)');
     }
     if (S.banner > 0) {
       ctx.globalAlpha = Math.min(1, S.banner);
@@ -1252,7 +1257,7 @@
       button(266 + i * 76, 230, 70, 20, m.name, () => setMode(id), { small: true, sel: id === modeId, danger: id === 'impossivel' });
     });
     button(300, 258, 160, 28, isTouch ? 'TOQUE PARA JOGAR' : 'ENTER PARA JOGAR', () => startPhase(playIdx), { primary: true });
-    if (!isTouch) text('SETAS: andar, pular e abaixar   ESPACO: pular   P: pausa', C.W / 2, 304, 6, '#d6e2f0', 'center');
+    if (!isTouch) text('SETAS: andar, pular e abaixar   ESPACO: pular   P: pausa   < >: modo', C.W / 2, 304, 6, '#d6e2f0', 'center');
     text(MODE().items ? 'Café: corre  ·  Gartic: escudo  ·  Rollback: +1 vida  ·  Pise nos bugs'
       : 'Impossível: sem café, sem Gartic, sem Rollback. Boa sorte!', C.W / 2, 320, 6, MODE().items ? '#d6e2f0' : '#ff9ab0', 'center');
     button(C.W - 70, 10, 60, 20, muted ? 'SOM: NÃO' : 'SOM: SIM', toggleMute, { small: true });
@@ -1331,7 +1336,7 @@
     text('Story points:', tx, by + 128, 8, '#9de6fa');
     text(`${S.st.sp} SP`, tx, by + 142, 12, '#ffd166');
     if (S.prevBest && S.prevBest >= S.st.sp) text(`Recorde: ${S.prevBest} SP`, tx, by + 164, 6, '#d6e2f0');
-    else if (S.prevBest) text('Novo recorde!', tx, by + 164, 8, '#7CFC9A');
+    else text('Novo recorde!', tx, by + 164, 8, '#7CFC9A');
     const next = PHASES[S.phaseIdx + 1];
     if (next && !next.soon) button(tx, by + 190, 200, 28, `FASE ${next.id} >`, () => startPhase(S.phaseIdx + 1), { primary: true });
     else if (next) text(`Fase ${next.id} chega em breve!`, tx, by + 196, 8, '#ffffff');
@@ -1359,7 +1364,7 @@
     text('Fase 5 zerada', tx, by + 126, 8, '#9de6fa');
     text(`${S.st.sp} SP`, tx, by + 142, 12, '#ffd166');
     if (S.prevBest && S.prevBest >= S.st.sp) text(`Recorde: ${S.prevBest} SP`, tx, by + 164, 6, '#d6e2f0');
-    else if (S.prevBest) text('Novo recorde!', tx, by + 164, 8, '#7CFC9A');
+    else text('Novo recorde!', tx, by + 164, 8, '#7CFC9A');
     if (modeId !== 'impossivel') text(modeId === 'facil' ? 'Tente no NORMAL!' : 'Agora o IMPOSSIVEL...', tx, by + 186, 6, '#ff9ab0');
     button(bx + 110, by + 262, 130, 28, 'DE NOVO', () => startPhase(S.phaseIdx), { primary: true });
     button(bx + 260, by + 262, 130, 28, 'MENU', goTitle);

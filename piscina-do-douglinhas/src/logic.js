@@ -452,7 +452,7 @@
   /* Caiu no buraco: perde 1 vida (escudo e invencibilidade não salvam) e volta do outro lado. */
   function fellInHole(W, holes) {
     const p = W.p;
-    p.lives -= 1; p.shield = false; p.hurtT = 0.35; p.inv = C.INVULN;
+    p.lives -= 1; p.shield = false; p.hurtT = 0.35; p.inv = p.invTime || C.INVULN;
     const h = (holes || []).find(h => p.x + p.w > h[0] - 4 && p.x < h[1] + 4) || [p.x, p.x];
     p.x = h[1] + 6; p.y = C.GROUND - C.PH; p.h = C.PH; p.vy = 0; p.onGround = true; p.ducking = false;
     W.cam = Math.max(W.cam, p.x - (C.W - C.RIGHT_MARGIN));

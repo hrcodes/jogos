@@ -637,6 +637,30 @@ test('recorde por modo: o do Normal não mistura com o do Fácil', () => {
   assert.deepEqual(L.parseProgress(JSON.stringify(pr), 5).best, pr.best);
 });
 
-test('chefão mais demorado: no Fácil já são 6 hotfix', () => {
-  assert.ok(L.MODES.facil.boss >= 6);
+test('regressão: cair no buraco usa a invencibilidade do modo', () => {
+  const W = { p: L.createPlayer(230, 1, L.MODES.impossivel), ents: L.buildLevel({ entities: [{ type: 'pit', x: 200, len: 120 }] }, 0, L.MODES.impossivel),
+    st: { sp: 0, checkpoint: null }, cam: 100 };
+  for (let i = 0; i < 120 && W.p.lives === 3; i++) L.stepWorld(W, { ...idle, dir: -1 }, DT);
+  assert.ok(Math.abs(W.p.inv - C.INVULN * L.MODES.impossivel.inv) < 0.02, `inv=${W.p.inv}`);
+});
+
+test('pisão gigante: nada machuca durante a cena e o jogador sai com um fôlego', () => {
+  const W = world([{ type: 'boss', x: 500 }, { type: 'deploy', x: 520 }], 130);
+  L.stepWorld(W, idle, DT);
+  W.st.bossHit = 99;
+  L.stepWorld(W, idle, DT);
+  assert.ok(W.finale);
+  const lives = W.p.lives;
+  let squashed = false;
+  while (W.finale) { const r = L.stepWorld(W, idle, DT); squashed = squashed || r.out.some(o => o.kind === 'giant'); }
+  assert.ok(squashed);
+  assert.equal(W.p.lives, lives);
+  assert.ok(Math.abs(W.p.inv - 0.5) < 1e-9);
+});
+
+test('chefão de cada modo: o robô só chega ao fim da fase 5 derrotando o chefão (com mais vida a cada modo)', () => {
+  assert.ok(L.MODES.facil.boss >= 6 && L.MODES.normal.boss > L.MODES.facil.boss && L.MODES.impossivel.boss > L.MODES.normal.boss);
+  const r = playPhase(PHASES[4], { mode: 'impossivel', fromCheckpoint: PHASES[4].entities.filter(e => e.type === 'checkpoint').pop().x });
+  assert.equal(r.hits, 0);
+  assert.ok(r.sp >= 5 * L.MODES.impossivel.boss, `pegou ${r.sp / 5} hotfix`);
 });
