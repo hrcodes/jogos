@@ -817,8 +817,8 @@
     else if (W.boss && W.boss.kind === 'momo' && W.boss.waves.length) text('PULE A ONDA!', C.W / 2, 62, 10, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#aae2fa');
     else if (W.boss && W.boss.kind === 'momo' && !W.boss.dead && W.boss.phase === 'lock') text('SAIA!', C.W / 2, 62, 12, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#ff8cbe');
     else if (W.boss && W.boss.kind === 'iwa' && !W.boss.dead && W.boss.phase === 'stun') text('SOCO! ●', C.W / 2, 64, 10, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#ffd23f');
-    else if (W.boss && W.boss.kind === 'iwa' && !W.boss.dead && W.boss.color === 'y') text('DEFENDA! ▼', C.W / 2, 64, 10, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#ffd23f');
-    else if (W.boss && W.boss.kind === 'iwa' && !W.boss.dead && W.boss.color === 'r') text('FUJA!', C.W / 2, 64, 12, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#ff5a4a');
+    else if (W.boss && W.boss.kind === 'iwa' && !W.boss.dead && W.boss.color === 'y') bigText('DEFENDA E SOQUE!', C.W / 2, 66, 10, '#ffd23f', '#5a2008');
+    else if (W.boss && W.boss.kind === 'iwa' && !W.boss.dead && W.boss.color === 'r') bigText('SO DEFENDA!', C.W / 2, 66, 10, '#ff5a4a', '#3a0804');
     else if (W.ents.some(e => e.type === 'boneco' && e.alive && !e.broken && e.wy - W.p.d < 260 && e.wy - W.p.d > -20)) text('DEFENDA! ▼', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
     else if (W.ents.some(e => e.type === 'lama' && W.p.d >= e.wy && W.p.d <= e.wy1)) text('LAMA!', C.W / 2, 44, 9, '#f3e2b8');
     else if (W.ents.some(e => e.type === 'tubarao' && e.warn && e.wy - W.p.d < 340 && e.wy - W.p.d > -20)) text('SAIA DA SOMBRA!', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
@@ -1168,7 +1168,8 @@
     }
     if (b.phase === 'air' || b.phase === 'lock') {
       const y = AY(b.ty), red = b.phase === 'lock', k = b.phase === 'air' ? 1 - Math.max(0, b.pt) / Logic.C.IWA_AIR : 1;
-      ellipse(b.tx, y, 14 + 14 * k, 5 + 5 * k, red ? 'rgba(200,20,20,.55)' : 'rgba(40,10,0,.4)');
+      ellipse(b.tx, y, 14 + 14 * k, 5 + 5 * k, red ? 'rgba(200,20,20,.6)' : 'rgba(150,20,10,.4)');   // vermelha desde que ele sobe
+      if (b.phase === 'air') bigText('!', b.tx, y - 40 + Math.sin(W.t * 12) * 2, 14, '#ff5a4a', '#3a0804');
       if (red) { ctx.strokeStyle = '#ff3a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(b.tx, y, 40, 16, 0, 0, Math.PI * 2); ctx.stroke(); }
     }
   }
@@ -1183,7 +1184,10 @@
     if (air >= 999) return;                         // lá em cima, fora da tela: só a sombra
     if (air < 300) ellipse(x, foot + 4, 18 - Math.min(8, air / 10), 5, 'rgba(40,10,0,.35)');
     const y = foot - air;
-    if (b.phase === 'wind' || b.phase === 'swind') glow(x, y - 44, 34, b.color);
+    if (b.color && b.phase !== 'stun') {             // aviso desde o começo do golpe: amarelo = dá soco, vermelho = só defende
+      glow(x, y - 44, 34, b.color);
+      bigText('!', x, y - 118 + Math.sin(W.t * 12) * 2, 14, b.color === 'r' ? '#ff5a4a' : '#ffd23f', '#3a0804');
+    }
     // na rasteira gira: espelha rápido
     const spin = b.phase === 'sweep' ? Math.floor(W.t * 20) % 2 === 0 : flip;
     iwaFrame(f, x, y, spin, b.pesos);

@@ -48,6 +48,8 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   olhos redondos. Luta sempre na defensiva, fugindo dele para todos os lados: chute amarelo =
   defende, golpe vermelho = foge. Defendeu: ele fica tonto um instante e a Julia rebate com
   soco. Na metade da luta ele tira os pesos e fica mais rápido.
+- Iwaashi (2026-11-29, depois de jogar): "não dá pra entender quando eu preciso defender" → sempre
+  dá para defender; vermelho só não abre o contra-ataque. Aviso no começo de todo golpe.
 - Arena livre (2026-11-29): a Julia vira o corpo todo para o lado que anda: de lado para
   esquerda/direita, de frente para baixo, de costas para cima.
 - O easter egg mostra a foto real (`arte/julia-foto.jpg`, gravada sem metadados). Decisão do
@@ -144,16 +146,17 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
     ("TOC!") e o boneco cai. Estreia na metade da fase, depois de pular, frear e desviar.
 - Lamen, dois pergaminhos (7550 e 11650), vidas e modos iguais. Segunda metade: pedras entre
   estacas, rachaduras no redemoinho, muros em zigue-zague com tora, lama com bonecos, toras em dupla.
-- **Chefe Iwaashi — arena livre:** ele saltita mantendo distância. **Amarelo = defenda, vermelho = fuja.**
-  O PULA vira **SOCO**.
+- **Chefe Iwaashi — arena livre:** ele saltita mantendo distância. **Sempre dá para defender**; a cor, avisada no começo do
+  golpe (brilho + "!" na cabeça + frase), diz se abre o soco: **amarelo = "DEFENDA E SOQUE!"**,
+  **vermelho = "SO DEFENDA!"** (segura, mas sem contra-ataque). O PULA vira **SOCO**.
   - **Chute voador** (amarelo): brilha, trava a direção e avança. Defendeu → ele fica **tonto**
     ("AGORA!") e o soco perto acerta ("POW!"). Fora disso o soco não conta.
   - **Combo de 3 chutes** (amarelo, Normal e Impossível): fica tonto só depois de defender o 3º.
-  - **Rasteira** (vermelho): salta até onde ela estava e gira; círculo vermelho em volta — saia.
-  - **Calcanhar do céu** (vermelho): sobe, a sombra persegue, trava vermelha e ele cai — saia.
-  - **Finta** (só Impossível): começa amarela, para na frente dela e vira rasteira.
+  - **Rasteira** (vermelho): salta até onde ela estava e gira; círculo vermelho em volta: defenda (ou saia).
+  - **Calcanhar do céu** (vermelho): sobe, a sombra persegue, trava e ele cai: defenda (ou saia).
+  - **Finta** (só Impossível): começa amarela, para na frente dela e vira rasteira vermelha (defendeu, mas sem soco).
   - Com **3 socos ele tira os pesos** ("ELE TIROU OS PESOS!") e fica 30% mais rápido.
-  - **6 socos** vencem → VITÓRIA com medalha. Defendendo ela anda pela metade: não dá para só defender.
+  - **6 socos** vencem → VITÓRIA com medalha. Quem só defende não perde, mas não vence.
 
 | Modo | Aviso do golpe | Janela do soco (tonto) | Descanso | Extra |
 |---|---|---|---|---|

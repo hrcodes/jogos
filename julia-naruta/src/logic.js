@@ -257,10 +257,10 @@
   }
 
   /* ---------- chefe Iwaashi (fase 3): arena livre, luta na defensiva ----------
-   * Chute AMARELO: avisa (wind), trava a direção e avança; quem DEFENDE bloqueia e ele fica tonto
-   * (stun) — aí o SOCO acerta. Combo: 3 chutes, tonto só depois do 3º. VERMELHO não se defende:
-   * rasteira (salta até ela e gira, círculo em volta) e calcanhar do céu (sombra persegue, trava,
-   * cai). Finta (Impossível): começa amarela, para na frente dela e vira rasteira. Com 3 socos
+   * Sempre dá para DEFENDER (decisão do Helder, 2026-11-29). A cor, avisada no começo do golpe, diz
+   * se abre o contra-ataque: AMARELO (chute, combo) → defendeu, ele fica tonto (stun) e o SOCO acerta;
+   * VERMELHO (rasteira, calcanhar) → a defesa segura, mas sem soco. Combo: tonto só depois do 3º.
+   * Finta (Impossível): começa amarela, para na frente dela e vira rasteira vermelha. Com 3 socos
    * ele tira os pesos e fica mais rápido. */
   const IWA_HOME = { x: C.W / 2, y: 160 };
   const iwaFast = b => (b.pesos ? 1 : C.IWA_FAST);
@@ -326,8 +326,9 @@
         else if (b.phase === 'idle' && b.pt <= 0 && b.t > C.BOSS_INTRO) {
           b.att = iwaPick(W); b.combo = 0;
           if (b.att === 'chute' || b.att === 'combo' || b.att === 'finta') { b.phase = 'wind'; b.pt = iwaWind(W, b); b.color = 'y'; out.push({ kind: 'iwa-wind', color: 'y' }); }
-          else if (b.att === 'rasteira') { b.phase = 'hop'; b.pt = C.IWA_HOP; b.fromX = b.x; b.fromY = b.y; b.tx = p.x; b.ty = p.ay; b.color = 'r'; }
-          else { b.phase = 'air'; b.pt = C.IWA_AIR; b.tx = b.x; b.ty = b.y; b.color = null; out.push({ kind: 'iwa-jump' }); }
+          else if (b.att === 'rasteira') { b.phase = 'hop'; b.pt = C.IWA_HOP; b.fromX = b.x; b.fromY = b.y; b.tx = p.x; b.ty = p.ay; b.color = 'r'; out.push({ kind: 'iwa-wind', color: 'r' }); }
+          else { b.phase = 'air'; b.pt = C.IWA_AIR; b.tx = b.x; b.ty = b.y; b.color = 'r'; out.push({ kind: 'iwa-wind', color: 'r' }); out.push({ kind: 'iwa-jump' }); }
+          b.blocked = false;
         }
         break;
       }
@@ -341,7 +342,7 @@
         b.x = Math.max(ARENA.x0, Math.min(ARENA.x1, b.x)); b.y = Math.max(ARENA.y0, Math.min(ARENA.y1, b.y));
         if (b.att !== 'finta' && touching() && p.fallT === 0) {
           if (p.guard) {                              // bloqueou!
-            out.push({ kind: 'block', x: (p.x + b.x) / 2, y: (p.ay + b.y) / 2 });
+            out.push({ kind: 'block', x: (p.x + b.x) / 2, y: (p.ay + b.y) / 2, counter: b.att !== 'combo' || b.combo >= 2 });
             b.x -= b.dx * 16; b.y -= b.dy * 16;
             if (b.att === 'combo' && b.combo < 2) { b.combo++; b.phase = 'wind'; b.pt = 0.35 / fast; out.push({ kind: 'iwa-wind', color: 'y' }); }
             else { b.phase = 'stun'; b.pt = iw.stun; b.color = null; }
@@ -372,26 +373,32 @@
       case 'hop': {                                   // rasteira: salta até onde ela estava
         const k = Math.min(1, 1 - Math.max(0, b.pt) / C.IWA_HOP);
         b.x = b.fromX + (b.tx - b.fromX) * k; b.y = b.fromY + (b.ty - b.fromY) * k;
-        if (b.pt <= 0) { b.phase = 'swind'; b.pt = iwaWind(W, b) + 0.15; out.push({ kind: 'iwa-wind', color: 'r' }); }
+        if (b.pt <= 0) { b.phase = 'swind'; b.pt = iwaWind(W, b) + 0.15; }
         break;
       }
       case 'swind':                                   // círculo vermelho em volta dele: saia!
         if (b.pt <= 0) { b.phase = 'sweep'; b.pt = C.IWA_SWEEP_HOT; out.push({ kind: 'iwa-sweep' }); }
         break;
       case 'sweep':
-        if (dist(p.x, p.ay, b.x, b.y) < C.IWA_SWEEP_R + R_JULIA * 0.5) hurt(W, 'rasteira', out);
+        if (dist(p.x, p.ay, b.x, b.y) < C.IWA_SWEEP_R + R_JULIA * 0.5) {
+          if (p.guard) { if (!b.blocked) { b.blocked = true; out.push({ kind: 'block', x: p.x, y: p.ay, counter: false }); } }
+          else hurt(W, 'rasteira', out);
+        }
         if (b.pt <= 0) iwaRest(W, b, 0.4);
         break;
       case 'air': {                                   // lá em cima: a sombra persegue a Julia
         const dx = p.x - b.tx, dy = p.ay - b.ty, d = Math.hypot(dx, dy), st = C.IWA_TRACK * m.foe * fast * dt;
         if (d <= st) { b.tx = p.x; b.ty = p.ay; } else { b.tx += dx / d * st; b.ty += dy / d * st; }
-        if (b.pt <= 0) { b.phase = 'lock'; b.pt = m.lock; b.color = 'r'; out.push({ kind: 'iwa-wind', color: 'r' }); }
+        if (b.pt <= 0) { b.phase = 'lock'; b.pt = m.lock; }
         break;
       }
       case 'lock':                                    // sombra travada (vermelha): ele cai
         if (b.pt <= 0) {
           b.x = b.tx; b.y = b.ty;
-          if (dist(p.x, p.ay, b.x, b.y) < C.IWA_LAND_R + R_JULIA - 4) hurt(W, 'calcanhar', out);
+          if (dist(p.x, p.ay, b.x, b.y) < C.IWA_LAND_R + R_JULIA - 4) {
+            if (p.guard) out.push({ kind: 'block', x: p.x, y: p.ay, counter: false });
+            else hurt(W, 'calcanhar', out);
+          }
           out.push({ kind: 'iwa-land', x: b.x, y: b.y });
           iwaRest(W, b, 0.6);
         }

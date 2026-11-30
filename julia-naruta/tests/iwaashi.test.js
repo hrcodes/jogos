@@ -96,37 +96,59 @@ test('combo de 3 chutes: só depois de defender o terceiro ele fica tonto', () =
   assert.strictEqual(stunAt, 3);
 });
 
-test('rasteira vermelha: defender não segura; fora do círculo passa', () => {
+// Regra (Helder, 2026-11-29): sempre dá para defender. Vermelho só não abre o contra-ataque.
+test('rasteira vermelha: sem defender leva; defendendo segura (TOC!) mas ele não fica tonto', () => {
   const a = arena(F, 'rasteira');
   until(a, 'swind');
   assert.strictEqual(a.boss.color, 'r');
-  assert.strictEqual(damages(run(a, 1.5, GUARD)).length, 1, 'defendendo leva');
+  assert.strictEqual(damages(run(a, 1.5)).length, 1, 'parada sem defender leva');
   const b = arena(F, 'rasteira');
-  until(b, 'swind');
-  // foge para longe dele
-  const out = run(b, 1.5, W => { const dx = W.p.x - W.boss.x, dy = W.p.ay - W.boss.y; return inp({ dir: Math.sign(dx) || 1, spd: Math.sign(dy) || -1 }); });
+  let stun = false;
+  const out = run(b, 2, W => { if (W.boss.phase === 'stun') stun = true; return GUARD; });
   assert.strictEqual(damages(out).length, 0);
+  assert.ok(out.some(o => o.kind === 'block' && o.counter === false));
+  assert.ok(!stun, 'vermelho não abre o soco');
+  const c = arena(F, 'rasteira');                 // fugir do círculo também vale
+  until(c, 'swind');
+  const out2 = run(c, 1.5, W => { const dx = W.p.x - W.boss.x, dy = W.p.ay - W.boss.y; return inp({ dir: Math.sign(dx) || 1, spd: Math.sign(dy) || -1 }); });
+  assert.strictEqual(damages(out2).length, 0);
 });
 
-test('calcanhar do céu: a sombra persegue, trava vermelha; parada leva, saindo passa', () => {
+test('calcanhar do céu vermelho: sem defender leva; defendendo segura, sem contra-ataque', () => {
   const a = arena(F, 'calcanhar');
-  until(a, 'air');
-  assert.strictEqual(damages(run(a, 3, GUARD)).length, 1, 'defendendo leva');
+  assert.strictEqual(damages(run(a, 3)).length, 1);
   const b = arena(F, 'calcanhar');
-  until(b, 'lock', idle, 4);
-  assert.strictEqual(b.boss.color, 'r');
-  const out = run(b, 1.5, inp({ dir: -1 }));
+  let stun = false;
+  const out = run(b, 3, W => { if (W.boss.phase === 'stun') stun = true; return GUARD; });
   assert.strictEqual(damages(out).length, 0);
+  assert.ok(out.some(o => o.kind === 'block' && o.counter === false));
+  assert.ok(!stun);
 });
 
-test('finta (só no Impossível): começa amarela e vira rasteira vermelha', () => {
+test('o aviso de cor vem no começo de todo golpe (não aparece do nada no fim)', () => {
+  for (const [att, color] of [['chute', 'y'], ['combo', 'y'], ['rasteira', 'r'], ['calcanhar', 'r'], ['finta', 'y']]) {
+    const W = arena(I, att);
+    let first = null;
+    for (let t = 0; t < 2 && !first; t += DT) {
+      const out = L.stepWorld(W, idle, DT).out;
+      first = out.find(o => o.kind === 'iwa-wind');
+      if (!first && W.boss.phase !== 'idle') assert.fail(`${att}: começou (${W.boss.phase}) sem aviso`);
+    }
+    assert.ok(first, att); assert.strictEqual(first.color, color, att);
+    assert.strictEqual(W.boss.color, color, att);
+  }
+});
+
+test('finta (só no Impossível): começa amarela e vira vermelha — defendendo segura, mas sem soco', () => {
   assert.ok(I.iw.feint && !F.iw.feint && !N.iw.feint);
   const W = arena(I, 'finta');
   until(W, 'wind');
   assert.strictEqual(W.boss.color, 'y');
   until(W, 'swind', GUARD, 3);
   assert.strictEqual(W.boss.color, 'r');
-  assert.strictEqual(damages(run(W, 1, GUARD)).length, 1, 'quem fica defendendo parada leva');
+  const out = run(W, 1, GUARD);
+  assert.strictEqual(damages(out).length, 0);
+  assert.notStrictEqual(W.boss.phase, 'stun');
 });
 
 test('com 3 socos ele tira os pesos e fica mais rápido', () => {
@@ -154,7 +176,7 @@ test('chefe é sólido: a Julia não passa por dentro dele', () => {
   assert.ok(Math.hypot(W.p.x - W.boss.x, W.p.ay - W.boss.y) >= L.C.IWA_R + L.C.PW / 2 - 1);
 });
 
-test('defendendo ela anda mais devagar (por isso não dá para ficar só defendendo)', () => {
+test('defendendo ela anda mais devagar', () => {
   const a = arena(F), b = arena(F);
   a.boss.pt = b.boss.pt = 99;
   const x0 = a.p.x;
@@ -162,8 +184,8 @@ test('defendendo ela anda mais devagar (por isso não dá para ficar só defende
   assert.ok(b.p.x - x0 < (a.p.x - x0) * 0.6);
 });
 
-test('quem fica parada perde; quem só defende também perde', () => {
-  for (const input of [idle, GUARD]) {
+test('quem fica parada perde', () => {
+  for (const input of [idle]) {
     const W = arena(F);
     let dead = false;
     for (let t = 0; t < 120 && !dead && !W.done; t += DT)
@@ -201,4 +223,11 @@ test('depois do soco ele recua para longe da Julia e não sai da arena (nem no s
     assert.ok(dMin >= d0 - 1, `soco ${k + 1}: chegou mais perto (${d0 | 0} → ${dMin | 0})`);
     until(W, 'idle', idle, 6);
   }
+});
+
+test('quem só defende não perde, mas também não vence (tem que socar)', () => {
+  const W = arena(F);
+  const out = run(W, 40, GUARD);
+  assert.strictEqual(damages(out).length, 0);
+  assert.ok(!W.done && W.boss.hp === L.C.BOSS_HP);
 });
