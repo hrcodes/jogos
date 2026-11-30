@@ -735,9 +735,15 @@
     const n = parseInt(raw, 10);
     return Number.isInteger(n) && n >= 1 ? Math.min(n, total) : 1;
   }
+  /* Último pergaminho antes da arena (?liberar começa dele, para testar o chefe direto). */
+  function bossCheckpoint(level) {
+    const arena = level.entities.find(e => e.type === 'arena');
+    const saves = level.entities.filter(e => e.type === 'pergaminho' && (!arena || e.wy < arena.wy)).map(e => e.wy);
+    return saves.length ? Math.max(...saves) : 0;
+  }
   function unlockAfter(unlocked, phaseId, total) { return Math.min(total, Math.max(unlocked, phaseId + 1)); }
 
-  const api = { IWA_HOME, iwaFast, ARENA, MOMO_HOME, ROCK_LIM, R_MOMO, parseUnlocked, unlockAfter, C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged, branchAt, rng };
+  const api = { bossCheckpoint, IWA_HOME, iwaFast, ARENA, MOMO_HOME, ROCK_LIM, R_MOMO, parseUnlocked, unlockAfter, C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged, branchAt, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(typeof window !== 'undefined' ? window : this);

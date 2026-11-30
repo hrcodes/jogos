@@ -181,7 +181,10 @@
   // `saved` = o que a pessoa destravou jogando (gravado); ?liberar só abre nesta visita, sem gravar
   let saved = 1, unlocked = 1, phaseIdx = 0;
   try { saved = Logic.parseUnlocked(localStorage.getItem('jn-fases'), PHASES.length); } catch (_) { /* ok */ }
-  unlocked = /[?&]liberar\b/.test(location.search) ? PHASES.length : saved;
+  // ?liberar também começa cada fase no pergaminho antes do chefe; ?liberar=inicio começa do começo
+  const LIBERAR = /[?&]liberar\b/.test(location.search), DO_INICIO = /[?&]liberar=inicio\b/.test(location.search);
+  unlocked = LIBERAR ? PHASES.length : saved;
+  const startFrom = () => (LIBERAR && !DO_INICIO ? Logic.bossCheckpoint(PHASES[phaseIdx]) : 0);
   try { const f = parseInt(localStorage.getItem('jn-fase'), 10); if (f >= 1 && f <= unlocked) phaseIdx = f - 1; } catch (_) { /* ok */ }
   const faseBtns = document.querySelectorAll('.fases button');
   function showPhases() {
@@ -279,7 +282,7 @@
     document.body.classList.add('jogando');
     resize();
     tapAny = false; jumpBuffer = 0; puffs.length = 0;
-    if (phaseIdx === 0) { state = 'intro'; introT = 0; } else startPhase(0);   // a transformação abre só a fase 1
+    if (phaseIdx === 0 && !startFrom()) { state = 'intro'; introT = 0; } else startPhase(startFrom());   // a transformação abre só a fase 1
   }
   document.getElementById('jogar').addEventListener('click', startGame);
 
@@ -1324,8 +1327,8 @@
     text(next ? `FASE ${next.id} LIBERADA!` : `FASE ${id + 1} EM BREVE`, C.W / 2, 394, 7, '#ffd23f');
     ctx.globalAlpha = 1;
     if (vicT > 1.8) {
-      if (next) button(`FASE ${next.id}`, 418, () => { choosePhase(next.id); startPhase(0); }, true);
-      button('JOGAR DE NOVO', next ? 470 : 424, () => startPhase(0), !next);
+      if (next) button(`FASE ${next.id}`, 418, () => { choosePhase(next.id); startPhase(startFrom()); }, true);
+      button('JOGAR DE NOVO', next ? 470 : 424, () => startPhase(startFrom()), !next);
       button('MENU', next ? 522 : 478, toTitle);
     }
     tapAny = false;

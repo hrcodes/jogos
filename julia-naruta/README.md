@@ -95,7 +95,8 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 
 ## Como joga (fase 2: mar)
 - Liberada ao vencer a Yorukage (botão FASE 2 na vitória e no menu, com cadeado até lá;
-  `?liberar` na URL abre todas para testar). Começa direto, sem a transformação.
+  `?liberar` na URL abre todas para testar e começa cada fase no pergaminho antes do chefe;
+  `?liberar=inicio` abre todas e começa do começo). Começa direto, sem a transformação.
 - A Julia corre sobre a água, sem vãos; cada passo deixa ondinhas que se abrem atrás dela
   (mais compridas acelerando). Água azul clara com reflexos laranja do pôr do sol.
 - Obstáculos:

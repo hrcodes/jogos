@@ -228,3 +228,14 @@ test('rachadura depois do pergaminho: cai, perde 1 vida e volta para o pergaminh
   assert.ok(W.p.lives <= lives - 1);
   assert.ok(W.ents.some(e => e.type === 'lama'), 'a lama volta junto');
 });
+
+test('?liberar: cada fase tem um pergaminho logo antes do chefe, e começar dele cai direto na luta', () => {
+  for (const ph of PHASES) {
+    const arena = ph.entities.find(e => e.type === 'arena').wy;
+    const save = L.bossCheckpoint(ph);
+    assert.ok(save > 0 && save < arena, `fase ${ph.id}: ${save}`);
+    assert.ok(!ph.entities.some(e => e.type === 'pergaminho' && e.wy > save && e.wy < arena), `fase ${ph.id}: é o último`);
+    const W = L.newWorld(ph, F, save);
+    assert.strictEqual(W.checkpoint, save, 'morrer na luta volta para ele');
+  }
+});
