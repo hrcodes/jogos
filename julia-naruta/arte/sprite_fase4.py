@@ -472,7 +472,9 @@ if __name__ == '__main__':
     osheet = Image.new('RGBA', (ow, oh), (0, 0, 0, 0))
     x = 0
     for n, o in objs.items():
-        osheet.alpha_composite(o, (x, 0)); print(f'  {n}: [{x}, {o.width}, {o.height}],'); x += o.width
+        osheet.alpha_composite(o, (x, oh - o.height))   # alinhado embaixo, como o main.js lê
+        print(f'  {n}: [{x}, {o.width}, {o.height}],')
+        x += o.width
     osheet.save(out / 'fase4-objetos.png')
 
     # prévia: cena (1,5x) à esquerda; Ginkaze, Julia e objetos ampliados à direita

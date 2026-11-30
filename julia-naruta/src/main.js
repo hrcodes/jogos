@@ -12,7 +12,8 @@
   const SPR = { costas: img('arte/julia-costas.png'), casual: img('arte/julia-frente.png'),
     ninja: img('arte/julia-ninja.png'), yoru: img('arte/yorukage.png'),
     momo: img('arte/momohana.png'), obj2: img('arte/fase2-objetos.png'),
-    lados: img('arte/julia-lados.png'), obj3: img('arte/fase3-objetos.png'), iwa: img('arte/iwaashi.png') };   // frente 0-3, lado (direita) 4-7, defende 8, soco 9
+    lados: img('arte/julia-lados.png'), obj3: img('arte/fase3-objetos.png'), iwa: img('arte/iwaashi.png'),
+    gin: img('arte/ginkaze.png'), amarrada: img('arte/julia-amarrada.png'), obj4: img('arte/fase4-objetos.png') };   // frente 0-3, lado (direita) 4-7, defende 8, soco 9
   // recortes de arte/fase2-objetos.png (gerado por arte/sprite_fase2.py)
   const OBJ2 = { peixe: [0, 46, 28], barbatana: [46, 40, 26], tubarao: [86, 106, 48], pedra: [192, 48, 38],
     quebrada: [240, 48, 38], tronco: [288, 76, 20] };
@@ -94,6 +95,8 @@
     tink: [[2200, 0.04, 'square'], [1760, 0.09, 'triangle']],
     toc: [[300, 0.05, 'square', 180], [900, 0.08, 'triangle']],
     bosshit: [[660, 0.06], [330, 0.14, 'sawtooth', 110]],
+    risada: [[760, 0.06], [620, 0.06], [760, 0.06], [620, 0.06], [760, 0.06], [560, 0.12]],   // HA HA! da Ginkaze
+    triste: [[523, 0.22, 'triangle'], [494, 0.22, 'triangle'], [440, 0.22, 'triangle'], [392, 0.5, 'triangle']],
   };
   function sfx(name) {
     if (muted) return;
@@ -122,7 +125,16 @@
     82, 0, 81, 0, 79, 0, 75, 0, 74, 75, 74, 0, 70, 0, 69, 0,
   ];
   const BASS_BOSS = [38, 38, 38, 38, 38, 38, 46, 45, 38, 38, 38, 38, 43, 43, 45, 45];
-  const TRACKS = { fase: { mel: MEL, bass: BASS, dur: 0.2 }, boss: { mel: MEL_BOSS, bass: BASS_BOSS, dur: 0.17 } };
+  // fase 4 (tronco): tensa, notas vizinhas repetindo; acelera conforme as rodadas (music.tempo)
+  const MEL_TRONCO = [
+    62, 0, 63, 0, 62, 0, 63, 0, 67, 0, 63, 0, 62, 0, 0, 0,
+    62, 0, 63, 0, 62, 0, 63, 0, 69, 0, 67, 0, 63, 0, 0, 0,
+    74, 0, 75, 0, 74, 0, 75, 0, 79, 0, 75, 0, 74, 0, 70, 0,
+    69, 0, 70, 0, 69, 0, 67, 0, 63, 0, 62, 0, 63, 0, 62, 0,
+  ];
+  const BASS_TRONCO = [38, 38, 38, 38, 39, 39, 38, 38, 43, 43, 38, 38, 45, 45, 38, 38];
+  const TRACKS = { fase: { mel: MEL, bass: BASS, dur: 0.2 }, boss: { mel: MEL_BOSS, bass: BASS_BOSS, dur: 0.17 },
+    tronco: { mel: MEL_TRONCO, bass: BASS_TRONCO, dur: 0.2 } };
   const midi = n => 440 * Math.pow(2, (n - 69) / 12);
   const music = { on: false, step: 0, next: 0, timer: null, fast: false, track: 'fase' };
   function hit(a, t, kind) {
@@ -143,7 +155,7 @@
   }
   function schedule() {
     const a = actx; if (!a || !music.on) return;
-    const tr = TRACKS[music.track], dur = music.fast ? 0.165 : tr.dur;
+    const tr = TRACKS[music.track], dur = music.fast ? 0.165 : tr.dur * (music.tempo || 1);
     if (music.next < a.currentTime) music.next = a.currentTime + 0.05;   // voltou de segundo plano
     while (music.next < a.currentTime + 0.2) {
       const i = music.step % 64, t = music.next;
@@ -151,7 +163,7 @@
         if (tr.mel[i]) note(a, midi(tr.mel[i]), t, dur * 0.9, 'square', 0.03);
         if (i % 4 === 0) note(a, midi(tr.bass[(i / 4) | 0]), t, dur * 1.8, 'triangle', 0.09);
         const b = i % 8;
-        if (b === 0 || b === 4 || (music.track === 'boss' && b % 2 === 0)) hit(a, t, 'kick');
+        if (b === 0 || b === 4 || (music.track !== 'fase' && b % 2 === 0)) hit(a, t, 'kick');
         if (b === 2 || b === 6) hit(a, t, 'snare');
         if (b % 2 === 1) hit(a, t, 'hat');
       }
@@ -164,7 +176,7 @@
     music.timer = setInterval(schedule, 50); schedule();
   }
   function musicStop() { music.on = false; clearInterval(music.timer); music.timer = null; }
-  function musicTrack(name) { music.track = name; music.step = 0; musicStop(); musicStart(); }
+  function musicTrack(name) { music.track = name; music.step = 0; music.tempo = 1; musicStop(); musicStart(); }
 
   // ---------- modo ----------
   let modeId = 'facil';
@@ -206,11 +218,14 @@
 
   // ---------- controles ----------
   const keys = { left: false, right: false, up: false, down: false, duck: false };
+  // fase 4: teclas apertadas (uma por toque) e o nome delas na lógica do tronco
+  const presses = [], TKEY = { left: 'L', right: 'R', up: 'U', down: 'D', duck: 'A' };
   let jumpBuffer = 0, shootBuffer = 0, duckHold = 0, tapAny = false;
   const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
     ArrowDown: 'down', KeyS: 'down', ControlLeft: 'duck', ControlRight: 'duck', KeyC: 'duck', KeyX: 'duck', KeyZ: 'duck' };
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('jogando')) return;
+    if (KEYMAP[e.code] && !e.repeat && W && W.tronco) presses.push(TKEY[KEYMAP[e.code]]);   // fase 4: cada toque conta uma vez
     if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; if (KEYMAP[e.code] === 'duck' && !e.repeat) { shootBuffer = 0.15; duckHold = 0.5; } e.preventDefault(); }
     if (e.code === 'Space') { if (!e.repeat) { jumpBuffer = 0.12; tapAny = true; } e.preventDefault(); }
     if (e.code === 'Enter') tapAny = true;
@@ -237,6 +252,7 @@
     const down = e => {
       e.preventDefault(); b.classList.add('on'); audio();
       if (k === 'jump') { jumpBuffer = 0.12; tapAny = true; } else keys[k] = true;
+      if (k !== 'jump' && W && W.tronco) presses.push(TKEY[k]);
       if (k === 'duck') { shootBuffer = 0.15; duckHold = 0.5; }   // toque rápido: atira (luta) ou fica abaixada 0,5 s
     };
     const up = e => { e.preventDefault(); b.classList.remove('on'); if (k !== 'jump') keys[k] = false; };
@@ -263,6 +279,10 @@
   // ---------- COMO JOGAR: os botões de cada momento (teclado no PC, botões da tela no celular) ----------
   let helpT = 0;
   function controlsNow() {
+    if (W.tronco) {
+      const tt = document.body.classList.contains('touch');
+      return [[tt ? 'CRUZ' : 'SETAS', 'A SETA PEDIDA'], [tt ? 'ACAO' : 'CTRL', 'A BOLA LARANJA'], ['NA ORDEM', 'ANTES DO TEMPO']];
+    }
     const touch = document.body.classList.contains('touch'), b = W.boss && !W.boss.dead ? W.boss : null;
     const kind = b ? (b.kind || 'yoru') : W.level.guard ? 'guard' : 'run';
     const J = touch ? (kind === 'iwa' ? 'SOCO' : 'PULA') : 'ESPACO', D = touch ? ({ yoru: 'ATIRA', guard: 'DEFENDE', iwa: 'DEFENDE' }[kind] || 'ABAIXA') : 'CTRL';
@@ -316,6 +336,7 @@
   document.getElementById('jogar').addEventListener('click', startGame);
 
   function startPhase(from) {
+    if (PHASES[phaseIdx].tronco) { startTronco(); return; }   // fase 4: amarrada no tronco
     W = Logic.newWorld(PHASES[phaseIdx], Logic.MODES[modeId], from);
     wakes.length = 0; lastWake = from || 0; arenaWake = null;
     state = 'play'; jumpBuffer = 0; tapAny = false;
@@ -1063,8 +1084,14 @@
   function drawDead(dt) {
     deadT += dt;
     rect(0, 0, C.W, C.H, 'rgba(60,20,0,.7)');
-    text('A JULIA CAIU!', C.W / 2, 220, 14, '#fff8e7');
-    text(W.checkpoint ? 'volta do pergaminho' : 'volta para a largada', C.W / 2, 256, 8, '#fff3b0');
+    if (W.tronco) {
+      text('NAO CONSEGUIU', C.W / 2, 196, 14, '#fff8e7');
+      text('SE SOLTAR A TEMPO!', C.W / 2, 222, 14, '#fff8e7');
+      text('3 erros: a Ginkaze venceu', C.W / 2, 256, 8, '#fff3b0');
+    } else {
+      text('A JULIA CAIU!', C.W / 2, 220, 14, '#fff8e7');
+      text(W.checkpoint ? 'volta do pergaminho' : 'volta para a largada', C.W / 2, 256, 8, '#fff3b0');
+    }
     if (deadT > 0.6) {
       button('TENTAR DE NOVO', 300, retry, true);
       button('MENU', 360, toTitle);
@@ -1100,10 +1127,10 @@
     kind = kind || null;
     if (kind === arenaUI) return;
     arenaUI = kind;
-    duckBtn.textContent = kind === 'yoru' ? 'ATIRA' : kind === 'guard' || kind === 'iwa' ? 'DEFENDE' : 'ABAIXA';
+    duckBtn.textContent = kind === 'tronco' ? 'ACAO' : kind === 'yoru' ? 'ATIRA' : kind === 'guard' || kind === 'iwa' ? 'DEFENDE' : 'ABAIXA';
     jumpBtn.textContent = kind === 'iwa' ? 'SOCO' : 'PULA';
     duckBtn.style.visibility = kind === 'momo' ? 'hidden' : '';
-    jumpBtn.style.visibility = kind === 'yoru' ? 'hidden' : '';
+    jumpBtn.style.visibility = kind === 'yoru' || kind === 'tronco' ? 'hidden' : '';
   }
   // ---------- chefona Momohana ----------
   function momoFrame(f, x, y, sc) { ctx.drawImage(SPR.momo, f * SW, 0, SW, SH, Math.round(x - SW * sc / 2), Math.round(y), SW * sc, SH * sc); }
@@ -1353,7 +1380,7 @@
     sparkle(mx, my + 2, 14, '#fffbe8');
     text(nome, mx, my + 38, 8, '#fff8e7');
     for (let i = 0; i < 7; i++) { const a = hash(i * 7) * 6.28, r = 90 + hash(i) * 70, kk = (vicT * 1.5 + hash(i * 3)) % 1; sparkle(C.W / 2 + Math.cos(a) * r, 260 + Math.sin(a) * r * 0.7, 8 * Math.sin(kk * Math.PI), '#fffbe8'); }
-    text(id === 1 ? 'A YORUKAGE FOI VENCIDA!' : id === 2 ? 'A MOMOHANA FOI VENCIDA!' : 'O IWAASHI FOI VENCIDO!', C.W / 2, 378, 8, '#fff8e7');
+    text(id === 1 ? 'A YORUKAGE FOI VENCIDA!' : id === 2 ? 'A MOMOHANA FOI VENCIDA!' : id === 3 ? 'O IWAASHI FOI VENCIDO!' : 'A GINKAZE FOI VENCIDA!', C.W / 2, 378, 8, '#fff8e7');
     text(next ? `FASE ${next.id} LIBERADA!` : `FASE ${id + 1} EM BREVE`, C.W / 2, 394, 7, '#ffd23f');
     ctx.globalAlpha = 1;
     if (vicT > 1.8) {
@@ -1362,6 +1389,267 @@
       button('MENU', next ? 522 : 478, toTitle);
     }
     tapAny = false;
+  }
+
+  // ---------- fase 4: amarrada no tronco (lógica em src/tronco.js) ----------
+  // recortes de arte/fase4-objetos.png (gerado por arte/sprite_fase4.py; folha alinhada embaixo, 172 de altura)
+  const OBJ4 = { tronco: [0, 56, 172], corda: [56, 64, 9], rompida: [120, 64, 20], lamen: [184, 32, 26] };
+  function obj4(name, x, y, sc, alpha) {           // desenha pelo canto de cima
+    const [sx, w, h] = OBJ4[name], k = sc || 1;
+    if (alpha != null) ctx.globalAlpha = alpha;
+    ctx.drawImage(SPR.obj4, sx, 172 - h, w, h, Math.round(x), Math.round(y), w * k, h * k);
+    ctx.globalAlpha = 1;
+  }
+  // Ginkaze: 0 parada, 1-2 torcendo, 3 rindo, 4 nervosa, 5 triste, 6 entrega o lamen; caída à parte (104x64)
+  function ginFrame(f, cx, foot) { ctx.drawImage(SPR.gin, f * SW, 0, SW, SH, Math.round(cx - SW / 2), Math.round(foot - 100), SW, SH); }
+  function ginCaida(cx, foot) { ctx.drawImage(SPR.gin, 7 * SW, 40, 104, 64, Math.round(cx - 52), Math.round(foot - 58), 104, 64); }
+  // Julia: 0 amarrada (séria), 1 força, 2 aflita, 3 solta
+  function julFrame(f, x, y) { ctx.drawImage(SPR.amarrada, f * SW, 0, SW, SH, Math.round(x), Math.round(y), SW, SH); }
+  const TR = { JX: C.W / 2 - SW / 2, JY: 364, GX: 292, GF: 332, ROPE: [58, 68, 80, 90], INTRO: 6.4, OUTRO: 5.0 };
+  const TNOTE = [62, 63, 67, 69, 70, 74, 75, 79, 81];
+
+  function startTronco() {
+    const g = Tronco.newGame(modeId, (Math.random() * 1e9) >>> 0);
+    W = { tronco: true, level: PHASES[phaseIdx], checkpoint: 0, t: 0, g, sub: 'intro', st: 0,
+      okT: 0, errT: 0, laughT: 0, fly: [], gx: TR.GX };
+    state = 'play'; tapAny = false; presses.length = 0; jumpBuffer = 0;
+    puffs.length = 0; sparks.length = 0; popups.length = 0; shake = 0; flash = 0; banner = null; helpT = 0;
+    musicTrack('boss');
+  }
+  function troncoBegin() {                          // fim da captura: começa a sequência
+    W.sub = 'play'; W.st = 0; presses.length = 0;
+    banner = { text: 'FASE 4: SOLTE-SE!', t: 1.6 }; helpT = 4.5;
+    musicTrack('tronco');
+  }
+  function troncoWin() {                            // depois da Ginkaze cair: VITÓRIA
+    musicStop(); sfx('win'); state = 'victory'; vicT = 0; tapAny = false; saveMedal(); unlockNext(W.level.id);
+  }
+  function okNote(pos) {
+    if (muted) return;
+    const a = audio(); if (!a) return;
+    tone(a, midi(TNOTE[Math.min(pos - 1, TNOTE.length - 1)] + 12), 0.09, 'square', null, a.currentTime + 0.01);
+  }
+  function snapSound() {
+    if (muted) return;
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + 0.01; noise(a, 0.18, t, 3200); tone(a, 900, 0.12, 'square', 260, t);
+  }
+  function troncoEvents(evs) {
+    const g = W.g;
+    for (const e of evs) {
+      if (e.kind === 'ok') { okNote(e.pos); W.okT = 0.16; }
+      else if (e.kind === 'round') {
+        if (g.phase !== 'win') popups.push({ text: 'BOA!', x: C.W / 2, y: 160, t: 0.7 });
+        sfx('brilho');
+      } else if (e.kind === 'rope') {
+        snapSound(); shake = 0.15;
+        W.fly.push({ dy: TR.ROPE[e.left], t: 0 });
+        popups.push({ text: 'TEC!', x: C.W / 2 + 54, y: TR.JY + TR.ROPE[e.left] - 10, t: 0.8 });
+      } else if (e.kind === 'error') {
+        sfx('hit'); setTimeout(() => sfx('risada'), 220); shake = 0.25;
+        W.errT = 0.9; W.laughT = 1.1;
+        banner = { text: e.reason === 'time' ? 'O TEMPO ACABOU!' : 'TECLA ERRADA!', t: 1 };
+        popups.push({ text: 'HA HA!', x: W.gx, y: TR.GF - 120, t: 1 });
+      } else if (e.kind === 'lose') {
+        sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false;
+      } else if (e.kind === 'free') {
+        W.sub = 'outro'; W.st = 0; musicStop(); sfx('puf'); flash = 0.4; shake = 0.3;
+        smokeBurst(C.W / 2, TR.JY + 60, 34, 0.9);
+        for (let i = 0; i < g.ropes; i++) W.fly.push({ dy: TR.ROPE[i], t: 0 });
+      }
+    }
+  }
+  function troncoUpdate(dt) {
+    const w = W, g = w.g;
+    w.t += dt; w.st += dt;
+    w.okT = Math.max(0, w.okT - dt); w.errT = Math.max(0, w.errT - dt); w.laughT = Math.max(0, w.laughT - dt);
+    for (const f of w.fly) f.t += dt;
+    w.fly = w.fly.filter(f => f.t < 0.8);
+    if (w.sub === 'intro') {
+      const t = w.st;
+      if (once('x', t, 1.45, dt)) sfx('blink');
+      if (once('x', t, 2.0, dt)) { sfx('puf'); smokeBurst(TR.GX, TR.GF - 50, 18, 0.6); }
+      if (once('x', t, 2.25, dt)) sfx('throw');
+      if (once('x', t, 2.75, dt)) { sfx('puf'); smokeBurst(C.W / 2, TR.JY + 60, 16, 0.5); shake = 0.15; }
+      for (let i = 0; i < 4; i++) if (once('x', t, 2.95 + i * 0.3, dt)) sfx('toc');
+      if (once('x', t, 4.3, dt)) sfx('risada');
+      if ((tapAny && t > 0.3) || t >= TR.INTRO) troncoBegin();
+      presses.length = 0;
+    } else if (w.sub === 'play') {
+      for (const k of presses.splice(0)) { troncoEvents(Tronco.press(g, k)); if (state !== 'play' || w.sub !== 'play') break; }
+      if (state === 'play' && w.sub === 'play') troncoEvents(Tronco.step(g, dt));
+      music.tempo = 1 - 0.28 * g.round / g.mode.rounds;   // a música acelera junto
+    } else if (w.sub === 'outro') {
+      const t = w.st;
+      presses.length = 0;
+      if (once('x', t, 0.15, dt)) { popups.push({ text: 'NAO!', x: w.gx, y: TR.GF - 120, t: 1.1 }); }
+      if (once('x', t, 0.4, dt)) sfx('triste');
+      if (once('x', t, 2.4, dt)) { sfx('lamen'); for (let i = 0; i < 10; i++) sparks.push({ x: 222, y: 340, vx: (Math.random() - .5) * 200, vy: -Math.random() * 220, life: 0.6 }); }
+      if (once('x', t, 3.3, dt)) { sfx('ponte'); shake = 0.3; smokeBurst(w.gx, TR.GF - 10, 14, 0.5); }
+      if (t > 1.3 && t < 2.3) w.gx = TR.GX + (246 - TR.GX) * ease((t - 1.3) / 1.0);   // vai até a Julia com o prato
+      if ((tapAny && t > 1.2) || t >= TR.OUTRO) troncoWin();
+    }
+    tapAny = false;
+  }
+
+  // clareira no fim da tarde, neblina prateada
+  function drawClearing() {
+    let g = ctx.createLinearGradient(0, 0, 0, 230);
+    g.addColorStop(0, '#6a5aa0'); g.addColorStop(1, '#ffae5e');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, C.W, 230);
+    g = ctx.createLinearGradient(0, 230, 0, C.H);
+    g.addColorStop(0, '#78a860'); g.addColorStop(1, '#4e8040');
+    ctx.fillStyle = g; ctx.fillRect(0, 230, C.W, C.H - 230);
+    for (let i = 0; i < 9; i++) {                    // pinheiros ao fundo
+      const x = i * 46 - 10, top = 120 + (i % 3) * 22;
+      ctx.fillStyle = '#2e4a46'; ctx.beginPath(); ctx.moveTo(x, 240); ctx.lineTo(x + 30, top); ctx.lineTo(x + 60, 240); ctx.fill();
+      ctx.fillStyle = '#3a5c52'; ctx.beginPath(); ctx.moveTo(x + 10, 240); ctx.lineTo(x + 30, top + 30); ctx.lineTo(x + 50, 240); ctx.fill();
+    }
+    for (let i = 0; i < 70; i++) {                   // tufos de grama
+      const x = hash(i * 13) * C.W, y = 250 + hash(i * 7 + 3) * 380;
+      rect(x, y - 6, 2, 6, '#467c3c'); rect(x + 3, y - 4, 1, 4, '#96c864');
+    }
+    const t = W.t;
+    for (const [y, a, v] of [[244, 0.35, 6], [300, 0.22, -4], [520, 0.2, 5]]) {   // neblina andando devagar
+      ctx.globalAlpha = a; ellipse(C.W / 2 + Math.sin(t * 0.3) * v * 4, y, 300, 18, '#e2e8f4'); ctx.globalAlpha = 1;
+    }
+  }
+  function keyIcon(k, cx, cy, r, col) {
+    ctx.fillStyle = col; ctx.beginPath();
+    if (k === 'A') { ctx.arc(cx, cy, r, 0, 6.29); ctx.fill(); return; }
+    const P = { R: [[-1, -1], [1, 0], [-1, 1]], L: [[1, -1], [-1, 0], [1, 1]], U: [[-1, 1], [0, -1], [1, 1]], D: [[-1, -1], [0, 1], [1, -1]] }[k];
+    ctx.moveTo(cx + P[0][0] * r, cy + P[0][1] * r); ctx.lineTo(cx + P[1][0] * r, cy + P[1][1] * r); ctx.lineTo(cx + P[2][0] * r, cy + P[2][1] * r);
+    ctx.closePath(); ctx.fill();
+  }
+  function ropeIcon(x, y, full) {
+    rect(x - 10, y - 3, 20, 6, full ? '#b4a078' : 'rgba(255,255,255,.18)');
+    if (full) for (let i = 0; i < 5; i++) rect(x - 9 + i * 4, y - 3, 2, 6, '#82704e');
+  }
+  function drawTroncoHUD() {
+    const g = W.g, touch = document.body.classList.contains('touch');
+    rect(0, 0, C.W, 30, 'rgba(60,20,0,.45)');
+    for (let i = 0; i < Math.max(g.lives, 0); i++) heart(8 + i * 18, 8, '#ff4d3a');
+    text(Logic.MODES[modeId].name, C.W / 2, 10, 8, '#fff3b0');
+    rect(0, 30, C.W, 26, 'rgba(30,50,70,.72)');
+    text('GINKAZE', 70, 39, 8, '#d6f2ef');
+    for (let i = 0; i < Tronco.C.ROPES; i++) ropeIcon(150 + i * 28, 43, i < g.ropes);
+    text(`${Math.min(g.round + 1, g.mode.rounds)}/${g.mode.rounds}`, C.W - 12, 39, 8, '#fff3b0', 'right');   // rodada (embaixo dos botões de som/pausa não dá)
+    if (W.sub !== 'play') return;
+    // a sequência pedida: feitas em amarelo, a da vez com borda branca, o erro em vermelho
+    const n = g.seq.length, gap = 6, s = Math.min(44, Math.floor((300 - (n - 1) * gap) / n));
+    const tot = n * s + (n - 1) * gap, x0 = C.W / 2 - tot / 2, y = 74;
+    rect(16, 64, C.W - 32, s + 34, 'rgba(20,22,40,.78)');
+    for (let i = 0; i < n; i++) {
+      const x = x0 + i * (s + gap), done = i < g.pos, cur = i === g.pos && g.phase === 'play', bad = W.errT > 0 && i === g.pos;
+      if (cur) rect(x - 3, y - 3, s + 6, s + 6, Math.floor(W.t * 8) % 2 ? '#fff8e7' : '#ffd23f');
+      rect(x, y, s, s, bad ? '#ff4d3a' : done ? '#ffd23f' : '#3c4060');
+      const k = g.seq[i];
+      keyIcon(k, x + s / 2, y + s / 2, s * 0.3, k === 'A' ? (done ? '#c84a00' : '#ff8c1e') : done ? '#5a2008' : '#fff8e7');
+    }
+    const frac = g.phase === 'play' ? g.left / g.limit : g.phase === 'gap' && W.errT > 0 ? 0 : 1;
+    rect(30, y + s + 10, 300, 6, '#3c4060');
+    rect(30, y + s + 10, 300 * frac, 6, frac < 0.3 ? '#ff4d3a' : '#ff8c1e');
+    if (g.round === 0 && g.seq.includes('A') && W.errT <= 0) text(touch ? 'BOLA = BOTAO ACAO' : 'BOLA = CTRL', C.W / 2, y + s + 24, 7, '#ffd9a8');
+  }
+  function drawTroncoScene() {
+    const w = W, g = w.g, t = w.st, JX = TR.JX, JY = TR.JY, foot = JY + 102;
+    const intro = w.sub === 'intro', outro = w.sub === 'outro';
+    ellipse(C.W / 2, foot + 2, 38, 8, 'rgba(0,0,0,.25)');
+    obj4('tronco', C.W / 2 - 28, foot - 166);
+    // ---- Julia ----
+    if (intro && t < 2.75) {                          // chega correndo de lado e para no tronco
+      const x = t < 1.3 ? -30 + (C.W / 2 + 30) * (t / 1.3) : C.W / 2;
+      const f = t < 1.3 ? 4 + Math.floor(t * 12) % 4 : 4;
+      ellipse(x, foot + 2, 16, 5, 'rgba(0,0,0,.3)');
+      ctx.drawImage(SPR.lados, f * SW, 0, SW, SH, Math.round(x - SW / 2), foot - 100, SW, SH);
+      if (t > 1.45) bigText('!', x + 4, JY - 14 + Math.sin(t * 20) * 2, 16, '#ff4d3a', '#fff8e7');
+    } else if (outro) {                               // solta: pula de alegria
+      const hop = Math.abs(Math.sin(t * 6)) * (t < 2 ? 16 : 6);
+      julFrame(3, JX, JY - hop);
+    } else {
+      let f = 0, dx = 0;
+      if (intro) f = 2;
+      else if (w.errT > 0) { f = 2; dx = Math.sin(w.t * 50) * 2; }
+      else if (w.okT > 0) { f = 1; dx = (Math.floor(w.t * 40) % 2 ? 2 : -2); }
+      julFrame(f, JX + dx, JY);
+      const n = intro ? Math.max(0, Math.min(4, Math.floor((t - 2.95) / 0.3) + 1)) : g.ropes;
+      for (let i = 0; i < n; i++) obj4('corda', JX + dx, JY + TR.ROPE[i]);
+      if (w.errT > 0 && !intro) {                     // a corda aperta (vermelho piscando)
+        ctx.globalAlpha = 0.35 * (Math.floor(w.t * 12) % 2);
+        for (let i = 0; i < n; i++) rect(JX + 2, JY + TR.ROPE[i] + 1, 60, 7, '#ff4d3a');
+        ctx.globalAlpha = 1;
+      }
+    }
+    for (const f of w.fly) obj4('rompida', JX + (f.t * 30), JY + f.dy + f.t * 60, 1, Math.max(0, 1 - f.t / 0.8));
+    // ---- Ginkaze ----
+    const GX = w.gx, GF = TR.GF;
+    if (intro) {
+      if (t > 1.5 && t < 2.2) {                      // redemoinho de vento: ela chega nele
+        const k = (t - 1.5) / 0.7;
+        for (let i = 0; i < 3; i++) {
+          ctx.strokeStyle = `rgba(200,240,236,${0.7 - i * 0.15})`; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(GX, GF - 50, 14 + i * 12 + k * 10, t * 9 + i, t * 9 + i + 4); ctx.stroke();
+        }
+      }
+      if (t >= 2.0) {
+        ellipse(GX, GF + 2, 18, 5, 'rgba(0,0,0,.3)');
+        ginFrame(t > 4.2 ? 3 : t > 2.2 && t < 2.8 ? 6 : 0, GX, GF);
+      }
+      if (t > 2.2 && t < 2.8) {                      // joga a corda
+        const k = Math.min(1, (t - 2.2) / 0.5), x0 = GX - 24, y0 = GF - 66, x1 = C.W / 2, y1 = JY + 70;
+        ctx.strokeStyle = '#b4a078'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo((x0 + x1) / 2, y0 - 40, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k); ctx.stroke();
+      }
+      if (t > 4.2) {
+        bigText('SOLTE-SE', C.W / 2, 168, 14, '#fff8e7', '#2a3a52');
+        bigText('SE PUDER!', C.W / 2, 194, 14, '#fff8e7', '#2a3a52');
+      }
+      if (t > 0.5 && Math.floor(t * 2) % 2) text('toque para pular', C.W / 2, 500, 7, '#fff3b0');
+      return;
+    }
+    if (outro) {
+      if (t >= 3.3) {                                 // caída no chão, com estrelinhas
+        ginCaida(GX, GF);
+        for (let i = 0; i < 3; i++) { const a = w.t * 6 + i * 2.1; rect(GX - 30 + Math.cos(a) * 16, GF - 40 + Math.sin(a) * 5, 4, 4, '#fff3b0'); }
+      } else {
+        ellipse(GX, GF + 2, 18, 5, 'rgba(0,0,0,.3)');
+        ginFrame(t < 1.3 ? 5 : 6, GX, GF);
+      }
+      if (t > 2.3) {                                  // o lamen: sai da mão dela e para na frente da Julia
+        const k = ease((t - 2.3) / 0.6), lx = GX - 30 + (C.W / 2 + 22 - (GX - 30)) * k, ly = GF - 70 + (JY + 54 - (GF - 70)) * k;
+        ctx.globalAlpha = 0.25 + 0.15 * Math.sin(w.t * 6); ellipse(lx + 32, ly + 24, 34, 26, '#fff3b0'); ctx.globalAlpha = 1;
+        obj4('lamen', lx, ly, 2);
+        for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.5; rect(lx + 18 + i * 12, ly - 8 - ((w.t * 20 + i * 7) % 16), 2, 6, '#ffffff'); ctx.globalAlpha = 1; }
+        if (t > 2.6) bigText('LAMEN!', C.W / 2, 150, 14, '#ffd23f', '#5a2008');
+      }
+      return;
+    }
+    let f = 0, bob = Math.sin(w.t * 3) * 1.5;
+    if (w.laughT > 0) { f = 3; bob = Math.abs(Math.sin(w.t * 18)) * -3; }
+    else if (Tronco.nearEnd(g) && g.round < g.mode.rounds) { f = 4; bob = Math.sin(w.t * 30) * 1; }
+    else if (g.phase === 'play' && g.left / g.limit < 0.45) { f = Math.floor(w.t * 4) % 2 ? 1 : 2; bob = -Math.abs(Math.sin(w.t * 8)) * 4; }
+    ellipse(GX, GF + 2, 18, 5, 'rgba(0,0,0,.3)');
+    ginFrame(f, GX, GF + bob);
+  }
+  function troncoFrame(dt) {
+    if (state === 'play') troncoUpdate(dt);
+    else W.t += dt;
+    drawClearing();
+    drawTroncoScene();
+    drawSmoke(state === 'play' || state === 'victory' ? dt : 0);
+    drawSparks(state === 'play' ? dt : 0);
+    if (flash > 0) { flash -= dt; ctx.globalAlpha = Math.max(0, flash * 2); rect(0, 0, C.W, C.H, '#fff3b0'); ctx.globalAlpha = 1; }
+    if (W.sub !== 'intro') drawTroncoHUD();
+    if (state === 'play') { drawBanner(dt); if (helpT > 0 && W.sub === 'play') { helpT -= dt; drawHelp(250, Math.min(1, helpT * 2)); } }
+    if (state === 'pause') {
+      rect(0, 0, C.W, C.H, 'rgba(60,20,0,.55)'); text('PAUSA', C.W / 2, 240, 16, '#fff8e7');
+      button('CONTINUAR', 290, togglePause, true);
+      button('MENU', 350, toTitle);
+      drawHelp(420, 1);
+    }
+    if (state === 'dead') drawDead(dt);
+    if (state === 'victory') drawVictory(dt);
+    setArenaButtons('tronco');
   }
 
   // ---------- laço ----------
@@ -1374,6 +1662,7 @@
     if (shake > 0) { shake -= dt; ctx.translate((Math.random() - .5) * 6, (Math.random() - .5) * 6); }
 
     if (state === 'intro') drawIntro(dt);
+    else if (W && W.tronco) troncoFrame(dt);   // fase 4: outro tipo de fase
     else {
       if (state === 'play') {
         const input = { dir: (keys.right ? 1 : 0) - (keys.left ? 1 : 0), spd: (keys.up ? 1 : 0) - (keys.down ? 1 : 0),
@@ -1467,5 +1756,5 @@
   }
   requestAnimationFrame(frame);
 
-  if (/[?&]debug\b/.test(location.search)) window.__jn = { get W() { return W; }, get state() { return state; }, keys, startGame, startPhase, choosePhase };
+  if (/[?&]debug\b/.test(location.search)) window.__jn = { presses, get W() { return W; }, get state() { return state; }, keys, startGame, startPhase, choosePhase };
 })();
