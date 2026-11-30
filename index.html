@@ -40,7 +40,7 @@ h3.sec{font-family:Fredoka,system-ui,sans-serif;font-size:24px;color:var(--ink);
 @media (prefers-reduced-motion:reduce){.cta,.cta .e{animation:none}}
 .links a{width:52px;height:52px;padding:0;justify-content:center}
 /* card com vídeo: prévia muda em loop; "Ver vídeo" abre o completo com som (só baixa no clique) */
-.card-video{background:var(--panel);border:1px solid rgba(167,199,221,.25);border-radius:16px;overflow:hidden;transition:transform .2s,border-color .2s,box-shadow .2s}
+.card-video{background:var(--panel);border:1px solid rgba(167,199,221,.25);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;transition:transform .2s,border-color .2s,box-shadow .2s}
 .card-video:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 0 30px rgba(79,209,255,.2)}
 .previa{position:relative;aspect-ratio:16/9;background:#000}
 .previa video{display:block;width:100%;height:100%;object-fit:cover}
@@ -48,16 +48,16 @@ h3.sec{font-family:Fredoka,system-ui,sans-serif;font-size:24px;color:var(--ink);
 .play:hover,.play:focus-visible{transform:scale(1.06)}
 .play span{color:#06263d;font-size:13px}
 .play:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.card-video a{display:block;text-decoration:none;color:inherit;padding:18px 22px 22px}
+.card-video a{flex:1;display:flex;flex-direction:column;text-decoration:none;color:inherit;padding:18px 22px 22px}
 .card-video b{display:block;font-family:Fredoka,system-ui,sans-serif;font-size:26px;margin-bottom:4px}
 .card-video span{color:var(--muted);font-size:15px;line-height:1.45}
-.card-video .jogar{display:block;margin-top:10px;color:var(--accent);font-weight:600}
+.card-video .jogar{display:block;margin-top:auto;padding-top:10px;color:var(--accent);font-weight:600}
 dialog.video{margin:auto;border:0;padding:0;background:transparent;max-width:min(96vw,1280px);max-height:92vh;overflow:visible}
 dialog.video::backdrop{background:rgba(3,18,30,.88)}
 dialog.video video{display:block;max-width:min(96vw,1280px);max-height:92vh;border-radius:14px;background:#000}
 dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;font-size:20px;background:var(--sun);color:#06263d;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 @media (min-width:1360px){dialog.video .fechar{top:-14px;right:-14px}}
-.grid{align-items:start}
+.grid{align-items:stretch}   /* cards da mesma linha com a mesma altura; "Jogar agora" sempre embaixo */
 /* recado do criador: foto + promessa curta + preço + 3 passos + 1 botão */
 .quem{display:flex;align-items:center;gap:14px}
 .quem img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:3px solid var(--sun);box-shadow:0 0 0 4px rgba(255,209,102,.18)}
