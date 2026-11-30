@@ -184,9 +184,72 @@
   M.push({ type: 'arena', wy: 12000 });
   M.sort((a, b) => a.wy - b.wy);
 
+  /* Fase 3 "Terra": estrada de terra vermelha subindo até o campo de treino. A fase ensina a
+   * DEFENDER: primeiro pular (pedra pequena, rachadura), desviar (pedra grande, muro), frear
+   * (estacas) e pegar o intervalo (tora); depois os bonecos de treino que chutam (DEFENDE). */
+  const T = [];
+  const rock = (wy, x, big) => T.push({ type: 'pedra', wy, x, big: !!big });
+  const crack = (wy, len) => T.push({ type: 'racha', wy, len: len || 40 });
+  const spikes = wy => T.push({ type: 'estacas', wy, period: 1.8, onT: 0.45 });
+  const mud = (wy, wy1) => T.push({ type: 'lama', wy, wy1 });
+  const dust = (wy, wy1, vx) => T.push({ type: 'redemoinho', wy, wy1, vx });
+  const wall = (wy, gx) => T.push({ type: 'muro', wy, gx, gw: 76 });
+  const swing = (wy, ph) => T.push({ type: 'tora', wy, cx: 180, amp: 110, period: 2.4, ph: ph || 0 });
+  const dummy = (wy, side) => T.push({ type: 'boneco', wy, side });
+  const lamen3 = (wy, x) => T.push({ type: 'lamen', wy, x });
+  const hard3 = () => { T[T.length - 1].hard = true; };
+
+  // 1) aquecimento: pedras pequenas rolando (pule) e a primeira rachadura
+  rock(500, 180); lamen3(700, 110); rock(900, 120); rock(1050, 240);
+  crack(1300); rock(1550, 180, true);
+  // 2) pedras grandes (desvie) e rachaduras
+  rock(1800, 100, true); rock(1950, 250); crack(2150); rock(2350, 250, true); rock(2500, 110, true);
+  lamen3(2650, 180);
+  // 3) estacas que sobem em ritmo (freie)
+  spikes(2950); spikes(3100); crack(3350); spikes(3550);
+  // 4) toras de treino balançando (pegue o intervalo)
+  swing(3850); swing(4150, Math.PI); lamen3(4350, 250);
+  // 5) muros de terra com uma passagem
+  wall(4600, 90); wall(4850, 270); wall(5100, 180);
+  // 6) bonecos de treino: estreia do DEFENDE
+  dummy(5450, 'R'); dummy(5750, 'L'); dummy(6050, 'R');
+  // 7) lama com boneco dentro; redemoinho de poeira com pedra grande
+  mud(6300, 6800); dummy(6550, 'L');
+  dust(6950, 7450, 80); rock(7150, 180, true);
+  lamen3(7350, 180);
+  // extras do Impossível
+  rock(750, 240); hard3(); rock(1200, 120); hard3(); crack(1700); hard3(); rock(2250, 180); hard3();
+  rock(2800, 120, true); hard3(); swing(4000, Math.PI / 2); hard3(); dummy(5250, 'L'); hard3();
+  rock(5900, 180); hard3(); crack(6200); hard3(); rock(7300, 120); hard3();
+  // 8) pergaminho do meio
+  T.push({ type: 'pergaminho', wy: 7550, x: 180 });
+
+  // ---- segunda metade: tudo junto ----
+  // 9) pedra rolando entre as estacas
+  spikes(7850); rock(8000, 120); spikes(8150); rock(8300, 240, true);
+  // 10) rachaduras dentro do redemoinho
+  dust(8500, 9050, -85); crack(8650); crack(8900);
+  // 11) muros em zigue-zague com tora no meio
+  wall(9150, 80); swing(9400); wall(9720, 250);
+  lamen3(9870, 180);
+  // 12) lama com bonecos, e bonecos seguidos
+  mud(9950, 10450); dummy(10150, 'R'); dummy(10350, 'L'); dummy(10650, 'R'); dummy(10800, 'L');
+  // 13) toras em dupla
+  swing(11050); swing(11250, Math.PI / 2);
+  // 14) último lamen e o pergaminho antes do chefe
+  lamen3(11450, 180);
+  T.push({ type: 'pergaminho', wy: 11650, x: 180 });
+  // extras do Impossível na segunda metade
+  crack(7700); hard3(); rock(8400, 180); hard3(); rock(9000, 250, true); hard3(); crack(9550); hard3();
+  dummy(10500, 'L'); hard3(); rock(10950, 180); hard3(); crack(11350); hard3();
+  // 15) chefe: Iwaashi
+  T.push({ type: 'arena', wy: 11900 });
+  T.sort((a, b) => a.wy - b.wy);
+
   const PHASES = [
     { id: 1, name: 'FLORESTA', entities: E, branches, end: 13000 },
     { id: 2, name: 'MAR', entities: M, bounds: [24, 336], water: true, boss: 'momo', end: 12000 },
+    { id: 3, name: 'TERRA', entities: T, guard: true, boss: 'iwa', end: 11900 },
   ];
 
   const api = { PHASES };

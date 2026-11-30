@@ -1,6 +1,7 @@
 # Julia-Naruta
 
 Status: fase 1 completa (floresta + chefona Yorukage). Fase 2 (mar + chefona Momohana) completa.
+Fase 3 (terra + chefe Iwaashi) completa.
 
 Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 
@@ -128,6 +129,38 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 - Arte: `arte/sprite_fase2.py` → `arte/momohana.png` (parada, soco, machucada) e
   `arte/fase2-objetos.png` (bichos de lado, com mais detalhe; pedra e tronco).
 
+## Como joga (fase 3: terra)
+- Liberada ao vencer a Momohana. Estrada de terra vermelha entre paredões do cânion, subindo até o
+  campo de treino. O **ABAIXA vira DEFENDE** (segurar; defendendo anda mais devagar de lado).
+- Obstáculos:
+  - **Pedra rolando** ladeira abaixo, na direção dela: pequena = pule; grande = desvie (pular não passa).
+  - **Rachadura:** o chão abre aos poucos; quem passa no chão cai e volta ao pergaminho (como o vão).
+  - **Estacas:** sobem do chão em ritmo (o chão estufa antes); freie e passe na hora. Pular não passa.
+  - **Lama:** anda mais devagar dentro ("LAMA!"); acelerar ajuda pouco.
+  - **Redemoinho de poeira:** empurra de lado ("VENTO ▶"); ande contra.
+  - **Muro de terra:** alto, com uma passagem que brilha; pular não passa.
+  - **Tora de treino:** pendurada nas cordas, balança de uma beirada à outra; passe no intervalo.
+  - **Boneco de treino:** brilha amarelo ("DEFENDA! ▼") e chuta o caminho inteiro; DEFENDE bloqueia
+    ("TOC!") e o boneco cai. Estreia na metade da fase, depois de pular, frear e desviar.
+- Lamen, dois pergaminhos (7550 e 11650), vidas e modos iguais. Segunda metade: pedras entre
+  estacas, rachaduras no redemoinho, muros em zigue-zague com tora, lama com bonecos, toras em dupla.
+- **Chefe Iwaashi — arena livre:** ele saltita mantendo distância. **Amarelo = defenda, vermelho = fuja.**
+  O PULA vira **SOCO**.
+  - **Chute voador** (amarelo): brilha, trava a direção e avança. Defendeu → ele fica **tonto**
+    ("AGORA!") e o soco perto acerta ("POW!"). Fora disso o soco não conta.
+  - **Combo de 3 chutes** (amarelo, Normal e Impossível): fica tonto só depois de defender o 3º.
+  - **Rasteira** (vermelho): salta até onde ela estava e gira; círculo vermelho em volta — saia.
+  - **Calcanhar do céu** (vermelho): sobe, a sombra persegue, trava vermelha e ele cai — saia.
+  - **Finta** (só Impossível): começa amarela, para na frente dela e vira rasteira.
+  - Com **3 socos ele tira os pesos** ("ELE TIROU OS PESOS!") e fica 30% mais rápido.
+  - **6 socos** vencem → VITÓRIA com medalha. Defendendo ela anda pela metade: não dá para só defender.
+
+| Modo | Aviso do golpe | Janela do soco (tonto) | Descanso | Extra |
+|---|---|---|---|---|
+| Fácil | 0,8 s | 1,2 s | 1,3 s | — |
+| Normal | 0,62 s | 0,8 s | 1,0 s | combo |
+| Impossível | 0,5 s | 0,5 s | 0,75 s | combo + finta |
+
 Modos (`Logic.MODES`), escolhidos na tela inicial e salvos no navegador:
 
 | Modo | Velocidade | Inimigos | Pisca após golpe | Lamen | Extra | Yorukage (some na fumaça / ataque) | Medalha |
@@ -159,6 +192,7 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
 simulando ~1 s à frente; o teste exige que ele zere a fase **sem levar dano** em cada modo
 (prova que é justa) e que quem não faz nada ou só pula perca (prova que não é passeio).
 `node tests/robot.js` mostra o resultado por modo.
+Fase 3: `tests/fase3.test.js` (corrida) e `tests/iwaashi.test.js` (chefe); o robô defende, soca e foge.
 
 ## Rodar local
 `python3 -m http.server` na pasta `Jogos/` e abrir `/julia-naruta/` (`?debug` expõe

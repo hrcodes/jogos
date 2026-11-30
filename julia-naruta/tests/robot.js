@@ -17,8 +17,13 @@ for (const dir of [-1, 0, 1]) BOSS_B.push({ dir, spd: 0, a: 'shoot' });
 const MOMO_A = [];
 for (const dir of [-1, 0, 1]) for (const spd of [-1, 0, 1]) for (const a of ['none', 'jump']) MOMO_A.push({ dir, spd, a });
 
+// na luta com o Iwaashi (arena livre): 8 direções + parada; defender (duck) ou socar (jump = SOCO)
+const IWA_A = [];
+for (const dir of [-1, 0, 1]) for (const spd of [-1, 0, 1]) for (const a of ['none', 'duck', 'jump']) IWA_A.push({ dir, spd, a });
+
 const inputOf = (o, k) => ({ dir: o.dir, spd: o.spd, jumpPressed: o.a === 'jump' && k === 0, duck: o.a === 'duck', shoot: o.a === 'shoot' });
 
+// cópia rasa do chefe: hoje os campos do Iwaashi são números/textos; arrays novos precisam ser copiados aqui
 function clone(W) {
   const lo = W.p.d - 250, hi = W.p.d + 900;
   return Object.assign({}, W, {
@@ -42,23 +47,28 @@ function simulate(W, a, b) {
 
 function choose(W) {
   let best = null;
-  const boss = !!W.boss, momo = boss && W.boss.kind === 'momo';
+  const boss = !!W.boss, momo = boss && W.boss.kind === 'momo', iwa = boss && W.boss.kind === 'iwa';
   // na arena da Momohana o "depois" só continua o movimento de agora ou para: senão o robô escolhe
   // "parado agora, ando depois" a cada replanejamento e nunca sai do lugar
-  const thenOf = a => momo ? [{ dir: a.dir, spd: a.spd, a: 'none' }, { dir: 0, spd: 0, a: 'none' }] : boss ? BOSS_B : OPTS_B;
-  for (const a of momo ? MOMO_A : boss ? BOSS_A : OPTS) for (const b of thenOf(a)) {
+  const thenOf = a => iwa ? [{ dir: a.dir, spd: a.spd, a: a.a === 'duck' ? 'duck' : 'none' }, { dir: 0, spd: 0, a: 'none' }, { dir: 0, spd: 0, a: 'duck' }, { dir: 0, spd: 0, a: 'jump' }]
+    : momo ? [{ dir: a.dir, spd: a.spd, a: 'none' }, { dir: 0, spd: 0, a: 'none' }] : boss ? BOSS_B : OPTS_B;
+  for (const a of iwa ? IWA_A : momo ? MOMO_A : boss ? BOSS_A : OPTS) for (const b of thenOf(a)) {
     const r = simulate(W, a, b);
     const cost = (a.a !== 'none' ? 1 : 0) + Math.abs(a.dir) * 0.3 + Math.abs(a.spd) * 0.5;
     // na luta: ficar embaixo dela ajuda a mirar, mas longe das beiradas (encurralada não tem para onde fugir)
     const edge = Math.max(0, 90 - r.S.p.x) + Math.max(0, r.S.p.x - (L.C.W - 90));
     let aimBonus = boss && W.boss && !W.boss.dead ? -Math.abs(r.S.p.x - r.S.boss.x) * 0.05 - edge * 0.5 : 0;
+    if (iwa && !W.boss.dead) {            // Iwaashi: longe das beiradas (encurralada não foge da rasteira)
+      const q = r.S.p, A = L.ARENA;
+      aimBonus = -(Math.max(0, A.x0 + 60 - q.x) + Math.max(0, q.x - (A.x1 - 60)) + Math.max(0, A.y0 + 60 - q.ay) + Math.max(0, q.ay - (A.y1 - 60))) * 0.3;
+    }
     if (momo && !W.boss.dead) {           // Momohana: ficar colado numa pedra (para ela socar a pedra)
       const rocks = r.S.boss.rocks.filter(k => k.alive), q = r.S.p;
       const near = rocks.length ? Math.min(...rocks.map(k => Math.abs(Math.hypot(q.x - k.x, q.ay - k.y) - L.ROCK_LIM))) : 0;
       aimBonus = -near * 0.3;
     }
     const score = (r.hit === Infinity ? 1e6 : r.hit * 100) + r.bossHits * 5e3 + aimBonus +
-      (r.S.p.d - W.p.d) * 0.02 - (boss ? 0 : Math.abs(r.S.p.x - 180) * 0.01) - (momo ? (a.a !== 'none' ? 1 : 0) : cost);
+      (r.S.p.d - W.p.d) * 0.02 - (boss ? 0 : Math.abs(r.S.p.x - 180) * 0.01) - (momo || iwa ? (a.a !== 'none' ? 1 : 0) : cost);
     if (!best || score > best.score) best = { a, score, safe: r.hit === Infinity };
   }
   return best;

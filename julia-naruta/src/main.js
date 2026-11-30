@@ -12,10 +12,18 @@
   const SPR = { costas: img('arte/julia-costas.png'), casual: img('arte/julia-frente.png'),
     ninja: img('arte/julia-ninja.png'), yoru: img('arte/yorukage.png'),
     momo: img('arte/momohana.png'), obj2: img('arte/fase2-objetos.png'),
-    lados: img('arte/julia-lados.png') };   // frente 0-3, lado (direita) 4-7, defende 8, soco 9
+    lados: img('arte/julia-lados.png'), obj3: img('arte/fase3-objetos.png'), iwa: img('arte/iwaashi.png') };   // frente 0-3, lado (direita) 4-7, defende 8, soco 9
   // recortes de arte/fase2-objetos.png (gerado por arte/sprite_fase2.py)
   const OBJ2 = { peixe: [0, 46, 28], barbatana: [46, 40, 26], tubarao: [86, 106, 48], pedra: [192, 48, 38],
     quebrada: [240, 48, 38], tronco: [288, 76, 20] };
+  // recortes de arte/fase3-objetos.png (gerado por arte/sprite_fase3.py)
+  const OBJ3 = { pedra0: [0, 40, 40], pedra1: [40, 40, 40], estaca0: [80, 44, 34], estaca1: [124, 44, 34],
+    estaca2: [168, 44, 34], tora: [212, 76, 30], boneco: [288, 64, 64], chute: [352, 64, 64], muro: [416, 40, 36] };
+  function obj3(name, cx, cy, sc, flip) {         // desenha centrado; flip = espelhado
+    const [sx, w, h] = OBJ3[name], dw = w * sc, dh = h * sc;   // a folha alinha tudo embaixo (64 de altura)
+    ctx.save(); ctx.translate(Math.round(cx), Math.round(cy)); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(SPR.obj3, sx, 64 - h, w, h, -dw / 2, -dh / 2, dw, dh); ctx.restore();
+  }
   function obj2(name, cx, cy, sc, flip) {         // desenha centrado; flip = virado para a esquerda
     const [sx, w, h] = OBJ2[name], dw = w * sc, dh = h * sc;
     ctx.save(); ctx.translate(Math.round(cx), Math.round(cy)); if (flip) ctx.scale(-1, 1);
@@ -84,6 +92,7 @@
     throw: [[880, 0.05, 'square', 1500]],
     bossthrow: [[420, 0.08, 'sawtooth', 900]],
     tink: [[2200, 0.04, 'square'], [1760, 0.09, 'triangle']],
+    toc: [[300, 0.05, 'square', 180], [900, 0.08, 'triangle']],
     bosshit: [[660, 0.06], [330, 0.14, 'sawtooth', 110]],
   };
   function sfx(name) {
@@ -312,6 +321,116 @@
     }
     ctx.fillStyle = 'rgba(255,210,140,.16)'; ctx.fillRect(0, 0, C.W, C.H);   // névoa
   }
+
+  // ---------- fase 3: estrada de terra vermelha entre paredões do cânion ----------
+  function drawGround() {
+    const g = ctx.createLinearGradient(0, 0, 0, C.H);
+    g.addColorStop(0, '#c9703c'); g.addColorStop(1, '#b4552a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, C.W, C.H);
+    const d = W.p.d, step = 26;                    // do pé da tela (d - (H - PY)) ao topo (d + PY)
+    const top = Math.floor((d - (C.H - C.PY)) / step) - 2, bot = Math.ceil((d + C.PY) / step) + 2;
+    for (let k = top; k <= bot; k++) {
+      const y = SY(k * step);
+      for (let j = 0; j < 3; j++) {                // pedrinhas e marcas na terra, presas no chão
+        const h = hash(k * 41 + j * 13), x = C.PATH_L + h * (C.PATH_R - C.PATH_L);
+        if (j === 2) rect(x, y + 9, 10 + hash(k + j) * 12, 2, 'rgba(120,48,20,.35)');
+        else { rect(x, y + j * 12, 3, 2, j ? '#8a3a1c' : '#e2955e'); rect(x + 1, y + j * 12 + 2, 2, 1, 'rgba(60,20,0,.4)'); }
+      }
+      // paredões do cânion nas beiradas, em camadas
+      for (const side of [0, 1]) {
+        const w = 30 + hash(k * 7 + side) * 14, x = side ? C.W - w : 0;
+        rect(x, y, w, step + 1, side ? '#8f3e1e' : '#9a4422');
+        rect(side ? x : x + w - 4, y, 4, step + 1, '#6e2c12');
+        if (hash(k * 3 + side) > .55) rect(side ? x + 6 : x + 4, y + 8, w - 14, 3, '#c0643a');
+      }
+    }
+  }
+  function drawCrack(e) {                          // rachadura: abre aos poucos quando ela chega perto
+    const len = e.len || Logic.C.RACHA, y0 = SY(e.wy + len), y1 = SY(e.wy);
+    if (y1 < -20 || y0 > C.H + 20) return;
+    const k = e.open == null ? 0 : e.open;
+    const mid = (y0 + y1) / 2, half = Math.max(1, (y1 - y0) / 2 * k);
+    ctx.fillStyle = '#2a0e04'; ctx.beginPath();
+    for (let x = C.PATH_L - 6; x <= C.PATH_R + 6; x += 12) ctx.lineTo(x, mid - half + (hash(e.wy + x) - .5) * 8 * k);
+    for (let x = C.PATH_R + 6; x >= C.PATH_L - 6; x -= 12) ctx.lineTo(x, mid + half + (hash(e.wy * 3 + x) - .5) * 8 * k);
+    ctx.closePath(); ctx.fill();
+    if (k > 0 && k < 1) for (let i = 0; i < 4; i++) rect(C.PATH_L + hash(i + Math.floor(W.t * 12)) * 280, mid + (hash(i * 5) - .5) * 20, 4, 3, '#8a3a1c');
+  }
+  function drawMud(e) {
+    const yTop = SY(e.wy1), yBot = SY(e.wy);
+    if (yBot < -10 || yTop > C.H + 10) return;
+    const a = Math.max(-10, yTop), b = Math.min(C.H + 10, yBot);
+    rect(C.PATH_L - 8, a, C.PATH_R - C.PATH_L + 16, b - a, '#6a3a1c');
+    for (let wy = e.wy + 10; wy < e.wy1; wy += 30) {
+      const y = SY(wy); if (y < -10 || y > C.H + 10) continue;
+      const x = C.PATH_L + hash(wy) * 260, r = 3 + 3 * Math.abs(Math.sin(W.t * 2 + wy));
+      ellipse(x, y, r * 1.6, r, '#8a5430'); ellipse(x - 1, y - 1, r * 0.6, r * 0.4, '#a87048');
+      rect(C.PATH_L + hash(wy * 3) * 260, y + 14, 16, 2, '#58301a');
+    }
+  }
+  function drawDust(e) {                           // redemoinho de poeira: espirais andando de lado
+    const yTop = SY(e.wy1), yBot = SY(e.wy);
+    if (yBot < -10 || yTop > C.H + 10) return;
+    ctx.fillStyle = 'rgba(230,190,140,.16)'; ctx.fillRect(0, Math.max(-10, yTop), C.W, Math.min(C.H + 10, yBot) - Math.max(-10, yTop));
+    ctx.strokeStyle = 'rgba(250,220,180,.6)'; ctx.lineWidth = 2;
+    for (let wy = e.wy + 40; wy < e.wy1; wy += 90) {
+      const y = SY(wy); if (y < -40 || y > C.H + 40) continue;
+      const x = ((hash(wy) * C.W + W.t * e.vx * 1.2) % (C.W + 60) + C.W + 60) % (C.W + 60) - 30;
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath(); ctx.ellipse(x + Math.sin(W.t * 6 + i) * 3, y - i * 9, 14 - i * 2, 4, 0, W.t * 8 + i, W.t * 8 + i + 4); ctx.stroke();
+      }
+    }
+  }
+  function drawSpikes(e) {
+    const y = SY(e.wy);
+    if (y < -30 || y > C.H + 30) return;
+    const f = e.hot ? 'estaca2' : e.warn ? (Math.floor(W.t * 10) % 2 ? 'estaca1' : 'estaca0') : 'estaca0';
+    for (let x = C.PATH_L + 22; x < C.PATH_R; x += 40) obj3(f, x, y - 4, 1);
+  }
+  function drawWall(e) {
+    const y = SY(e.wy);
+    if (y < -40 || y > C.H + 40) return;
+    const g0 = e.gx - e.gw / 2, g1 = e.gx + e.gw / 2;
+    for (let x = C.PATH_L - 20; x < C.PATH_R + 20; x += 38) if (x + 19 < g0 || x - 19 > g1) { ctx.save(); ctx.translate(x, y - 6); ctx.scale(1, 1.5); obj3('muro', 0, -6, 1); ctx.restore(); }
+    sparkle(e.gx, y - 18, 5 + Math.sin(W.t * 6) * 2, '#fff3b0');   // a passagem brilha
+  }
+  function drawRolling(e) {
+    if (!e.on) return;
+    const y = SY(e.wy), sc = e.big ? 1.6 : 1;
+    if (y < -50) { warn(e.x, 6); return; }
+    if (y > C.H + 40) return;
+    ellipse(e.x, y + 10 * sc, 18 * sc, 5 * sc, 'rgba(60,20,0,.35)');
+    obj3(Math.floor(W.t * 10) % 2 ? 'pedra1' : 'pedra0', e.x, y - 12 * sc, sc);
+    if (Math.floor(W.t * 20) % 3 === 0) rect(e.x - 14 * sc + hash(Math.floor(W.t * 20)) * 28 * sc, y - 30 * sc, 4, 3, 'rgba(230,180,130,.7)');
+  }
+  function drawSwing(e) {
+    const y = SY(e.wy);
+    if (y < -60 || y > C.H + 40 || !e.on) return;
+    const top = y - 70;                            // cordas sobem até a viga (fora da tela, em cima)
+    ctx.strokeStyle = '#b4a078'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(e.cx - 20, top - 60); ctx.lineTo(e.x - 21, y - 22); ctx.moveTo(e.cx + 20, top - 60); ctx.lineTo(e.x + 21, y - 22); ctx.stroke();
+    ellipse(e.x, y + 8, 34, 5, 'rgba(60,20,0,.3)');
+    obj3('tora', e.x, y - 14, 1);
+  }
+  function drawDummy(e) {
+    const y = SY(e.wy);
+    if (y < -60 || y > C.H + 60) return;
+    const flip = e.side === 'R', x = flip ? C.PATH_R - 6 : C.PATH_L + 6;
+    if (e.broken) {                                // quebrado: caído de lado
+      ctx.save(); ctx.translate(x, y - 10); ctx.rotate(flip ? 1.3 : -1.3); obj3('boneco', 0, 0, 1, flip); ctx.restore();
+      return;
+    }
+    if (e.warn) {                                  // vai chutar: brilho amarelo
+      const r = 30 + Math.sin(W.t * 30) * 4;
+      ellipse(x, y - 24, r, r, 'rgba(255,220,60,.35)');
+    }
+    obj3(e.hot ? 'chute' : 'boneco', x, y - 28, 1, flip);
+    if (e.hot) {                                   // o chute varre o caminho
+      ctx.fillStyle = 'rgba(255,230,120,.55)';
+      ctx.fillRect(C.PATH_L, y - 14, C.PATH_R - C.PATH_L, 10);
+    }
+  }
+  const tallLayer = e => (SY(e.wy) < C.PY ? 0 : 1);   // altos: antes da Julia se estão na frente, depois se já passaram
 
   function leafCluster(x, y, n, seed, big) {
     for (let i = 0; i < n; i++) {
@@ -593,11 +712,21 @@
     for (const e of W.ents) {
       if (!e.alive && e.type !== 'ponte') continue;
       const y = SY(e.wy);
+      if (e.type === 'muro' || e.type === 'pedra' || e.type === 'tora' || e.type === 'boneco') {
+        if (tallLayer(e) !== layer) continue;
+        if (e.type === 'muro') drawWall(e); else if (e.type === 'pedra') drawRolling(e);
+        else if (e.type === 'tora') drawSwing(e); else drawDummy(e);
+        continue;
+      }
       if (layer === 0) {
         if (e.type === 'ponte') drawBridge(e);
         else if (e.type === 'correnteza') drawCurrent(e);
         else if (e.type === 'tronco') (W.level.water ? drawFloatLog : drawLog)(e);
         else if (e.type === 'cortina') drawCurtain(e);
+        else if (e.type === 'racha') drawCrack(e);
+        else if (e.type === 'lama') drawMud(e);
+        else if (e.type === 'redemoinho') drawDust(e);
+        else if (e.type === 'estacas') drawSpikes(e);
         else if (e.type === 'lamen') drawLamen(e);
         else if (e.type === 'pergaminho') drawScroll(e);
       } else {
@@ -650,6 +779,14 @@
     }
     const frame = p.duck ? 4 : p.z > 0 ? 1 : Math.floor(p.step / 20) % 4;
     const y = PYJ + 8 - SH - Math.round(p.z * 0.7);
+    if (p.punchT > 0) {                       // soco de lado, virada para o chefe
+      ctx.save(); ctx.translate(Math.round(p.x), 0); if (p.face === 'left') ctx.scale(-1, 1);
+      ctx.drawImage(SPR.lados, 9 * SW, 0, SW, SH, -SW / 2, y, SW, SH); ctx.restore(); return;
+    }
+    if (p.guard) {                            // defendendo: braços cruzados e um escudo de luz
+      ellipse(p.x, y + 46, 26, 30, 'rgba(255,230,120,.25)');
+      ctx.drawImage(SPR.lados, 8 * SW, 0, SW, SH, x, y, SW, SH); return;
+    }
     const face = p.duck ? 'up' : p.face || 'up';
     if (face === 'up') { ctx.drawImage(SPR.costas, frame * SW, 0, SW, SH, x, y, SW, SH); return; }
     const f = face === 'down' ? frame : 4 + frame;               // de frente ou de lado
@@ -679,8 +816,14 @@
     else if (W.boss && W.boss.kind === 'momo' && !W.boss.dead && W.boss.phase === 'aim') text('FIQUE PERTO DE UMA PEDRA!', C.W / 2, 64, 8, '#ffd6e8');
     else if (W.boss && W.boss.kind === 'momo' && W.boss.waves.length) text('PULE A ONDA!', C.W / 2, 62, 10, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#aae2fa');
     else if (W.boss && W.boss.kind === 'momo' && !W.boss.dead && W.boss.phase === 'lock') text('SAIA!', C.W / 2, 62, 12, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#ff8cbe');
+    else if (W.boss && W.boss.kind === 'iwa' && !W.boss.dead && W.boss.phase === 'stun') text('SOCO! ●', C.W / 2, 64, 10, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#ffd23f');
+    else if (W.boss && W.boss.kind === 'iwa' && !W.boss.dead && W.boss.color === 'y') text('DEFENDA! ▼', C.W / 2, 64, 10, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#ffd23f');
+    else if (W.boss && W.boss.kind === 'iwa' && !W.boss.dead && W.boss.color === 'r') text('FUJA!', C.W / 2, 64, 12, Math.floor(W.t * 10) % 2 ? '#fff3b0' : '#ff5a4a');
+    else if (W.ents.some(e => e.type === 'boneco' && e.alive && !e.broken && e.wy - W.p.d < 260 && e.wy - W.p.d > -20)) text('DEFENDA! ▼', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
+    else if (W.ents.some(e => e.type === 'lama' && W.p.d >= e.wy && W.p.d <= e.wy1)) text('LAMA!', C.W / 2, 44, 9, '#f3e2b8');
     else if (W.ents.some(e => e.type === 'tubarao' && e.warn && e.wy - W.p.d < 340 && e.wy - W.p.d > -20)) text('SAIA DA SOMBRA!', C.W / 2, 44, 10, Math.floor(W.t * 6) % 2 ? '#fff3b0' : '#ffd23f');
-    else { const cur = W.ents.find(e => e.type === 'correnteza' && W.p.d >= e.wy - 120 && W.p.d <= e.wy1); if (cur) text(cur.vx > 0 ? 'CORRENTEZA ▶' : '◀ CORRENTEZA', C.W / 2, 44, 9, '#ecfaff'); }
+    else { const cur = W.ents.find(e => e.type === 'correnteza' && W.p.d >= e.wy - 120 && W.p.d <= e.wy1); if (cur) text(cur.vx > 0 ? 'CORRENTEZA ▶' : '◀ CORRENTEZA', C.W / 2, 44, 9, '#ecfaff');
+      const pó = W.ents.find(e => e.type === 'redemoinho' && W.p.d >= e.wy - 120 && W.p.d <= e.wy1); if (pó) text(pó.vx > 0 ? 'VENTO ▶' : '◀ VENTO', C.W / 2, 44, 9, '#fff3dd'); }
     drawBossBar();
   }
   // pássaros chegando perto: avisa para abaixar
@@ -918,12 +1061,14 @@
   const duckBtn = document.querySelector('#controls [data-k="duck"]');
   const jumpBtn = document.querySelector('#controls [data-k="jump"]');
   let arenaUI = null;
-  // Yorukage: ABAIXA vira ATIRA e o PULA some; Momohana: só PULA (o ABAIXA some); fora da luta: normal
+  // Yorukage: ABAIXA vira ATIRA e o PULA some; Momohana: só PULA (o ABAIXA some); fase 3: ABAIXA vira DEFENDE
+  // e, na luta com o Iwaashi, o PULA vira SOCO; fora da luta: normal
   function setArenaButtons(kind) {
     kind = kind || null;
     if (kind === arenaUI) return;
     arenaUI = kind;
-    duckBtn.textContent = kind === 'yoru' ? 'ATIRA' : 'ABAIXA';
+    duckBtn.textContent = kind === 'yoru' ? 'ATIRA' : kind === 'guard' || kind === 'iwa' ? 'DEFENDE' : 'ABAIXA';
+    jumpBtn.textContent = kind === 'iwa' ? 'SOCO' : 'PULA';
     duckBtn.style.visibility = kind === 'momo' ? 'hidden' : '';
     jumpBtn.style.visibility = kind === 'yoru' ? 'hidden' : '';
   }
@@ -987,6 +1132,78 @@
     momoFrame(f, x, y, 1);
     if (b.hurtT > 0 && Math.floor(b.hurtT * 14) % 2) { const wh = white(SPR.momo); if (wh) ctx.drawImage(wh, f * SW, 0, SW, SH, Math.round(x - SW / 2), Math.round(y), SW, SH); }
   }
+  // ---------- chefe Iwaashi ----------
+  const IW = { parado: 0, chute: 1, rasteira: 2, salto: 3, tonto: 4 };
+  function iwaFrame(f, x, foot, flip, pesos) {
+    ctx.save(); ctx.translate(Math.round(x), Math.round(foot - SH + 6)); if (flip) ctx.scale(-1, 1);
+    ctx.drawImage(SPR.iwa, IW[f] * SW, pesos ? 0 : SH, SW, SH, -SW / 2, 0, SW, SH); ctx.restore();
+  }
+  function glow(x, y, r, color) {                  // brilho do golpe: amarelo = defende, vermelho = foge
+    const rr = r + Math.sin(W.t * 30) * 3;
+    ellipse(x, y, rr, rr, color === 'r' ? 'rgba(255,50,40,.45)' : 'rgba(255,220,60,.5)');
+  }
+  function iwaPose() {
+    const b = W.boss, L = Logic.C;
+    let x = b.x, foot = AY(b.y), f = 'parado', air = 0;
+    if (b.phase === 'idle' || b.phase === 'rest') air = Math.abs(Math.sin(W.t * 7)) * 5;   // saltitando
+    else if (b.phase === 'dash') f = 'chute';
+    else if (b.phase === 'stun') f = 'tonto';
+    else if (b.phase === 'back' || b.phase === 'pesos') {
+      const dur = b.phase === 'back' ? L.IWA_BACK : L.IWA_PESOS, k = Math.max(0, Math.min(1, (dur - b.pt) / Math.min(dur, 0.5)));
+      f = k < 1 ? 'salto' : 'parado'; air = Math.sin(k * Math.PI) * 50;
+    } else if (b.phase === 'hop') { const k = 1 - Math.max(0, b.pt) / L.IWA_HOP; f = 'salto'; air = Math.sin(k * Math.PI) * 50; }
+    else if (b.phase === 'swind' || b.phase === 'sweep') f = 'rasteira';
+    else if (b.phase === 'air') { x = b.tx; foot = AY(b.ty); air = 999; }
+    else if (b.phase === 'lock') { x = b.tx; foot = AY(b.ty); f = 'salto'; air = 400 * Math.max(0, b.pt) / W.mode.lock; }
+    return { x, foot, f, air };
+  }
+  function drawIwaGround() {                        // no chão: círculo da rasteira e sombra do calcanhar
+    const b = W.boss;
+    if (b.dead) return;
+    if (b.phase === 'swind' || b.phase === 'sweep') {
+      const r = Logic.C.IWA_SWEEP_R, y = AY(b.y);
+      ctx.fillStyle = b.phase === 'sweep' ? 'rgba(255,60,40,.45)' : `rgba(255,60,40,${0.15 + 0.15 * Math.abs(Math.sin(W.t * 12))})`;
+      ctx.beginPath(); ctx.ellipse(b.x, y, r, r * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ff3a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(b.x, y, r, r * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    if (b.phase === 'air' || b.phase === 'lock') {
+      const y = AY(b.ty), red = b.phase === 'lock', k = b.phase === 'air' ? 1 - Math.max(0, b.pt) / Logic.C.IWA_AIR : 1;
+      ellipse(b.tx, y, 14 + 14 * k, 5 + 5 * k, red ? 'rgba(200,20,20,.55)' : 'rgba(40,10,0,.4)');
+      if (red) { ctx.strokeStyle = '#ff3a2a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(b.tx, y, 40, 16, 0, 0, Math.PI * 2); ctx.stroke(); }
+    }
+  }
+  function drawIwa() {
+    const b = W.boss, { x, foot, f, air } = iwaPose(), flip = b.face < 0;
+    if (b.dead) {
+      const k = Math.min(1, b.deadT / 0.9);
+      ctx.save(); ctx.globalAlpha = 1 - k; ctx.translate(x, foot - 50); ctx.rotate(k * 3); ctx.scale(1 - k * 0.6, 1 - k * 0.6);
+      ctx.drawImage(SPR.iwa, IW.tonto * SW, b.pesos ? 0 : SH, SW, SH, -SW / 2, -SH / 2, SW, SH); ctx.restore(); ctx.globalAlpha = 1;
+      return;
+    }
+    if (air >= 999) return;                         // lá em cima, fora da tela: só a sombra
+    if (air < 300) ellipse(x, foot + 4, 18 - Math.min(8, air / 10), 5, 'rgba(40,10,0,.35)');
+    const y = foot - air;
+    if (b.phase === 'wind' || b.phase === 'swind') glow(x, y - 44, 34, b.color);
+    // na rasteira gira: espelha rápido
+    const spin = b.phase === 'sweep' ? Math.floor(W.t * 20) % 2 === 0 : flip;
+    iwaFrame(f, x, y, spin, b.pesos);
+    if (b.hurtT > 0 && Math.floor(b.hurtT * 14) % 2) { const wh = white(SPR.iwa); if (wh) { ctx.save(); ctx.translate(Math.round(x), Math.round(y - SH + 6)); if (flip) ctx.scale(-1, 1); ctx.drawImage(wh, IW[f] * SW, b.pesos ? 0 : SH, SW, SH, -SW / 2, 0, SW, SH); ctx.restore(); } }
+    if (b.phase === 'stun') {                       // tonto: estrelinhas e a hora do soco
+      for (let i = 0; i < 3; i++) { const a = W.t * 6 + i * 2.1; rect(x + Math.cos(a) * 18 - 2, y - 100 + Math.sin(a) * 6, 4, 4, '#fff3b0'); }
+      if (Math.floor(W.t * 8) % 2) bigText('AGORA!', x, y - 124, 10, '#fff8e7', '#c0302a');
+    }
+  }
+  function drawIwaScene() {
+    drawIwaGround();
+    const pose = iwaPose();
+    const items = [{ y: pose.air > 0 ? 1e4 : pose.foot, draw: drawIwa }, { y: AY(W.p.ay || 0), draw: drawJulia }];
+    items.sort((a, b) => a.y - b.y).forEach(i => i.draw());
+  }
+  function mountain(x, y, full) {
+    ctx.fillStyle = full ? '#8fbf5a' : 'rgba(255,255,255,.25)';
+    ctx.beginPath(); ctx.moveTo(x - 9, y + 6); ctx.lineTo(x, y - 7); ctx.lineTo(x + 9, y + 6); ctx.closePath(); ctx.fill();
+  }
+
   // arena livre: pedras, Momohana e Julia na ordem da tela (quem está mais embaixo fica na frente)
   function drawMomoScene() {
     drawTarget();
@@ -1054,6 +1271,12 @@
   }
   function drawBossBar() {
     const b = W.boss; if (!b) return;
+    if (b.kind === 'iwa') {
+      rect(0, 30, C.W, 26, 'rgba(40,60,20,.7)');
+      text('IWAASHI', 70, 39, 8, '#d8f0b0');
+      for (let i = 0; i < Logic.C.BOSS_HP; i++) mountain(150 + i * 26, 43, i < b.hp);
+      return;
+    }
     if (b.kind === 'momo') {
       rect(0, 30, C.W, 26, 'rgba(110,30,70,.65)');
       text('MOMOHANA', 70, 39, 8, '#ffd6e8');
@@ -1093,7 +1316,7 @@
     sparkle(mx, my + 2, 14, '#fffbe8');
     text(nome, mx, my + 38, 8, '#fff8e7');
     for (let i = 0; i < 7; i++) { const a = hash(i * 7) * 6.28, r = 90 + hash(i) * 70, kk = (vicT * 1.5 + hash(i * 3)) % 1; sparkle(C.W / 2 + Math.cos(a) * r, 260 + Math.sin(a) * r * 0.7, 8 * Math.sin(kk * Math.PI), '#fffbe8'); }
-    text(id === 1 ? 'A YORUKAGE FOI VENCIDA!' : 'A MOMOHANA FOI VENCIDA!', C.W / 2, 378, 8, '#fff8e7');
+    text(id === 1 ? 'A YORUKAGE FOI VENCIDA!' : id === 2 ? 'A MOMOHANA FOI VENCIDA!' : 'O IWAASHI FOI VENCIDO!', C.W / 2, 378, 8, '#fff8e7');
     text(next ? `FASE ${next.id} LIBERADA!` : `FASE ${id + 1} EM BREVE`, C.W / 2, 394, 7, '#ffd23f');
     ctx.globalAlpha = 1;
     if (vicT > 1.8) {
@@ -1117,7 +1340,8 @@
     else {
       if (state === 'play') {
         const input = { dir: (keys.right ? 1 : 0) - (keys.left ? 1 : 0), spd: (keys.up ? 1 : 0) - (keys.down ? 1 : 0),
-          jumpPressed: jumpBuffer > 0, duck: !W.boss && (keys.duck || duckHold > 0), shoot: !!W.boss && (keys.duck || shootBuffer > 0) };
+          jumpPressed: jumpBuffer > 0, duck: (!W.boss || W.boss.kind === 'iwa') && (keys.duck || duckHold > 0),
+          shoot: !!W.boss && W.boss.kind !== 'iwa' && (keys.duck || shootBuffer > 0) };
         const { out } = Logic.stepWorld(W, input, dt);
         if (out.some(o => o.kind === 'jump')) jumpBuffer = 0;
         for (const o of out) {
@@ -1127,11 +1351,24 @@
           else if (o.kind === 'respawn') { jumpBuffer = 0; banner = { text: o.from ? 'DE VOLTA AO PERGAMINHO' : 'DE VOLTA AO INICIO', t: 1.6 }; }
           else if (o.kind === 'reset-ponte') { sfx('ponte'); banner = { text: 'A PONTE CAIU!', t: 1.5 }; }
           else if (o.kind === 'fall' && o.type === 'vao') { sfx('ponte'); banner = { text: 'PULE OS VAOS!', t: 1.3 }; }
+          else if (o.kind === 'fall' && o.type === 'racha') { sfx('ponte'); banner = { text: 'PULE AS RACHADURAS!', t: 1.3 }; }
+          else if (o.kind === 'block') {
+            sfx('toc'); shake = 0.1;
+            const by = o.y != null ? C.PY - o.y - 40 : C.PY - 40;
+            for (let i = 0; i < 8; i++) sparks.push({ x: o.x, y: by, vx: (Math.random() - .5) * 240, vy: -Math.random() * 200, life: 0.4 });
+            popups.push({ text: 'TOC!', x: o.x, y: by - 50, t: 0.8 });
+          }
+          else if (o.kind === 'iwa-wind') sfx(o.color === 'r' ? 'bossthrow' : 'brilho');
+          else if (o.kind === 'iwa-dash' || o.kind === 'soco') sfx('throw');
+          else if (o.kind === 'iwa-jump') sfx('jump');
+          else if (o.kind === 'iwa-sweep') { sfx('ponte'); shake = 0.15; }
+          else if (o.kind === 'iwa-land') { sfx('ponte'); shake = 0.3; smokeBurst(o.x, C.PY - o.y, 12, 0.5); }
+          else if (o.kind === 'pesos') { sfx('ponte'); shake = 0.4; banner = { text: 'ELE TIROU OS PESOS!', t: 1.8 }; smokeBurst(W.boss.x, C.PY - W.boss.y, 16, 0.6); }
           else if (o.kind === 'damage') {
             sfx('hit'); shake = 0.25;
             if (o.result === 'dead' && !out.some(x => x.kind === 'boss-win')) { sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false; break; }
           } else if (o.kind === 'end') { musicStop(); sfx('win'); state = 'end'; endT = 0; tapAny = false; }
-          else if (o.kind === 'boss-start') { banner = { text: o.boss === 'momo' ? 'MOMOHANA APARECEU!' : 'YORUKAGE APARECEU!', t: 2.2 }; musicTrack('boss'); }
+          else if (o.kind === 'boss-start') { banner = { text: o.boss === 'momo' ? 'MOMOHANA APARECEU!' : o.boss === 'iwa' ? 'IWAASHI APARECEU!' : 'YORUKAGE APARECEU!', t: 2.2 }; musicTrack('boss'); }
           else if (o.kind === 'momo-aim') sfx('brilho');
           else if (o.kind === 'momo-lock') sfx('jump');
           else if (o.kind === 'momo-slam') { sfx('ponte'); shake = 0.2; for (let i = 0; i < 10; i++) sparks.push({ x: o.x, y: C.PY - o.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 260, life: 0.5 }); }
@@ -1140,28 +1377,35 @@
           else if (o.kind === 'boss-throw') sfx('bossthrow');
           else if (o.kind === 'boss-tele') { sfx('puf'); smokeBurst(o.from, BOSS_Y, 14, 0.5); smokeBurst(o.to, BOSS_Y, 14, 0.5); }
           else if (o.kind === 'boss-block') { sfx('tink'); for (let i = 0; i < 8; i++) sparks.push({ x: o.x, y: BOSS_Y + 20, vx: (Math.random() - .5) * 240, vy: -Math.random() * 200, life: 0.4 }); popups.push({ text: 'TINK!', x: o.x, y: BOSS_Y - 40, t: 0.8 }); }
+          else if (o.kind === 'boss-hit' && W.boss.kind === 'iwa') {
+            sfx('bosshit'); shake = 0.3;
+            for (let i = 0; i < 12; i++) sparks.push({ x: o.x, y: C.PY - o.y - 50, vx: (Math.random() - .5) * 300, vy: -Math.random() * 260, life: 0.5 });
+            popups.push({ text: 'POW!', x: Math.min(C.W - 40, o.x + 30), y: Math.max(80, C.PY - o.y - 120), t: 1 });
+          }
           else if (o.kind === 'boss-hit' && W.boss.kind === 'momo') {
             sfx('bosshit'); sfx('ponte'); shake = 0.3;
             for (let i = 0; i < 14; i++) sparks.push({ x: o.x, y: C.PY - o.y - 10, vx: (Math.random() - .5) * 300, vy: -Math.random() * 280, life: 0.6 });
             popups.push({ text: 'AI!', x: Math.min(C.W - 30, o.x + 30), y: Math.max(70, C.PY - o.y - 120), t: 1 });
           }
           else if (o.kind === 'boss-hit') { sfx('bosshit'); shake = 0.15; popups.push({ text: 'AI!', x: W.boss.x + 30, y: BOSS_Y - 50, t: 0.8 }); }
-          else if (o.kind === 'boss-win') { musicStop(); sfx('win'); shake = 0.4; smokeBurst(W.boss.x, W.boss.kind === 'momo' ? C.PY - W.boss.y - 50 : BOSS_Y, 40, 0.9); state = 'victory'; vicT = 0; tapAny = false; saveMedal(); unlockNext(W.level.id); }
+          else if (o.kind === 'boss-win') { musicStop(); sfx('win'); shake = 0.4; smokeBurst(W.boss.x, W.boss.kind === 'momo' || W.boss.kind === 'iwa' ? C.PY - W.boss.y - 50 : BOSS_Y, 40, 0.9); state = 'victory'; vicT = 0; tapAny = false; saveMedal(); unlockNext(W.level.id); }
         }
         tapAny = false;
       }
       jumpBuffer = Math.max(0, jumpBuffer - dt); shootBuffer = Math.max(0, shootBuffer - dt); duckHold = Math.max(0, duckHold - dt);
       music.fast = state === 'play' && bridgeNow();
       if (W.level.water) { drawWater(); drawWakes(state === 'play' ? dt : 0); }
+      else if (W.level.guard) drawGround();
       else { drawDepth(); drawBranches(); }
       drawEntities(0);
       if (W.boss && W.boss.kind === 'momo') drawMomoScene();
+      else if (W.boss && W.boss.kind === 'iwa') drawIwaScene();
       else { if (W.boss) drawBoss(dt); drawJulia(); }
       drawEntities(1);
       if (W.boss) drawShots();
       drawSmoke(state === 'play' || state === 'victory' ? dt : 0);
       drawSparks(state === 'play' ? dt : 0);
-      if (!W.level.water) { drawTrunks(); drawFallingLeaves(state === 'play' ? dt : 0); }
+      if (W.level.branches) { drawTrunks(); drawFallingLeaves(state === 'play' ? dt : 0); }
       if (flash > 0) { flash -= dt; ctx.globalAlpha = Math.max(0, flash * 2); rect(0, 0, C.W, C.H, '#fff3b0'); ctx.globalAlpha = 1; }
       drawHUD();
       if (state === 'play') drawBanner(dt);
@@ -1173,7 +1417,7 @@
       if (state === 'dead') drawDead(dt);
       if (state === 'end') drawEnd(dt);
       if (state === 'victory') drawVictory(dt);
-      setArenaButtons(W && W.boss && !W.boss.dead ? (W.boss.kind === 'momo' ? 'momo' : 'yoru') : null);
+      setArenaButtons(W && W.boss && !W.boss.dead ? (W.boss.kind === 'yoru' || !W.boss.kind ? 'yoru' : W.boss.kind) : W && W.level.guard ? 'guard' : null);
     }
     ctx.restore();
     requestAnimationFrame(frame);

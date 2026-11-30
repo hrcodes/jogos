@@ -29,6 +29,12 @@
     // faz ela socar a pedra e se machucar. Pedras na linha da Julia; a onda do soco na água se pula.
     MOMO_AIM: 1.2, SLAM_R: 34, ROCK_W: 40, ROCK_RESP: 1.2, WAVE_V: 170, MOMO_HURT: 1.1, MOMO_BACK: 0.6,
     MOMO_TRACK: 260,
+    // fase 3 (terra): pedra rolando, rachadura, lama, tora balançando, boneco que chuta (DEFENDE)
+    ROLL_V: 140, RACHA: 40, MUD: 0.55, TORA_W: 70, KICK_WARN: 0.6, KICK_HOT: 0.3, KICK_BAND: 48,
+    // chefe Iwaashi (fase 3): chute amarelo (defende), rasteira e calcanhar vermelhos (foge)
+    IWA_R: 22, IWA_DIST: 120, IWA_MOVE: 120, IWA_DASH: 480, IWA_REACH: 58, IWA_SWEEP_R: 72, IWA_HOP: 0.35,
+    IWA_SWEEP_HOT: 0.3, IWA_AIR: 1.0, IWA_TRACK: 200, IWA_LAND_R: 38, IWA_BACK: 0.7, IWA_PESOS: 1.4,
+    IWA_FAST: 1.3, PUNCH_CD: 0.35,
   };
 
   /* Modos: speed = velocidade do caminho; foe = velocidade dos inimigos; inv = tempo
@@ -38,13 +44,17 @@
     // decisão do Helder 2026-11-29: TINK só no Impossível; fumaça e o piscar de 1,3 s em todos); fire = s entre ataques
     // Momohana: lock = tempo com o alvo travado (para sair); cd = descanso entre socos; rocks = pedras; double = dois socos
     facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true, dodge: 0.35, block: 0, fire: 1.7, rage: 1,
-      lock: 0.6, cd: 1.4, rocks: 3 },
+      lock: 0.6, cd: 1.4, rocks: 3,
+      // Iwaashi: wind = aviso antes do golpe; stun = janela do contra-ataque; rest = descanso entre golpes
+      iw: { wind: 0.8, stun: 1.2, rest: 1.3, combo: false, feint: false } },
     normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true, dodge: 0.4, block: 0, fire: 1.4, rage: 2,
-      lock: 0.5, cd: 1.1, rocks: 3 },
+      lock: 0.5, cd: 1.1, rocks: 3,
+      iw: { wind: 0.62, stun: 0.8, rest: 1.0, combo: true, feint: false } },
     // Impossível: bem mais rápido, galhos mais estreitos, chuva mais apertada e obstáculos extras
     impossivel: { id: 'impossivel', name: 'IMPOSSIVEL', speed: 1.4, foe: 1.65, inv: 0.45, lives: 3, items: false,
       hard: true, narrow: 22, rain: 0.82, dodge: 0.45, block: 0.35, fire: 1.15, rage: 3,
-      lock: 0.42, cd: 0.8, rocks: 2, double: true },
+      lock: 0.42, cd: 0.8, rocks: 2, double: true,
+      iw: { wind: 0.5, stun: 0.5, rest: 0.75, combo: true, feint: true } },
   };
 
   const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
@@ -52,19 +62,20 @@
 
   function createPlayer(d, mode) {
     return { x: C.W / 2, d: d || 0, z: 0, vz: 0, duck: false, speed: 0, lives: mode.lives,
-      inv: 0, hurt: 0, step: 0, fallT: 0, respawn: null, lastB: null, shotCd: 0, ay: 0, face: 'up' };   // face: para onde o corpo vira (arena livre)
+      inv: 0, hurt: 0, step: 0, fallT: 0, respawn: null, lastB: null, shotCd: 0, ay: 0, face: 'up', guard: false, punchT: 0, punchCd: 0 };   // face: para onde o corpo vira (arena livre)
   }
 
   /* Monta os obstáculos a partir dos dados da fase (cópias), a partir de `from`. */
   function buildLevel(level, from, mode) {
     const ents = [];
     for (const src of level.entities) {
-      if (src.wy < (from || 0) + 1 && src.type !== 'ponte' && src.type !== 'correnteza') continue;
-      if ((src.type === 'ponte' || src.type === 'correnteza') && src.wy1 < (from || 0)) continue;
+      const zona = src.wy1 != null;                     // ponte, correnteza, lama, redemoinho
+      if (src.wy < (from || 0) + 1 && !zona) continue;
+      if (zona && src.wy1 < (from || 0)) continue;
       if (src.type === 'lamen' && !mode.items) continue;
       if (src.hard && !mode.hard) continue;              // obstáculo só do Impossível
       const e = Object.assign({ alive: true, on: false }, src);
-      if (e.type === 'cortina') e.hot = false;
+      if (e.type === 'cortina' || e.type === 'estacas') e.hot = false;
       ents.push(e);
     }
     return ents;
@@ -224,7 +235,7 @@
   /* Na arena: pedras e a Momohana são sólidas (pulando passa por cima das pedras); fica dentro da água. */
   function arenaBlock(W, dt) {
     const p = W.p, b = W.boss;
-    if (!b || b.kind !== 'momo') return;
+    if (!b || (b.kind !== 'momo' && b.kind !== 'iwa')) return;
     let budget = Math.max(6, 360 * dt);            // desliza para fora (sem teletransporte de 30 px), por quadro
     const push = (cx, cy, R) => {
       const d = dist(p.x, p.ay, cx, cy);
@@ -235,15 +246,162 @@
       p.x += ux * k; p.ay += uy * k;
     };
     for (let pass = 0; pass < 3; pass++) {
-      if (p.z <= C.JUMP_CLEAR) for (const r of b.rocks) if (r.alive) push(r.x, r.y, ROCK_LIM);
-      if (!b.dead && b.phase !== 'lock') push(b.x, b.y, R_MOMO + R_JULIA);
+      if (b.kind === 'iwa') { if (!b.dead && !['dash', 'hop', 'air', 'lock'].includes(b.phase)) push(b.x, b.y, C.IWA_R + R_JULIA); }
+      else {
+        if (p.z <= C.JUMP_CLEAR) for (const r of b.rocks) if (r.alive) push(r.x, r.y, ROCK_LIM);
+        if (!b.dead && b.phase !== 'lock') push(b.x, b.y, R_MOMO + R_JULIA);
+      }
       p.x = Math.max(ARENA.x0, Math.min(ARENA.x1, p.x));
       p.ay = Math.max(ARENA.y0, Math.min(ARENA.y1, p.ay));
     }
   }
 
+  /* ---------- chefe Iwaashi (fase 3): arena livre, luta na defensiva ----------
+   * Chute AMARELO: avisa (wind), trava a direção e avança; quem DEFENDE bloqueia e ele fica tonto
+   * (stun) — aí o SOCO acerta. Combo: 3 chutes, tonto só depois do 3º. VERMELHO não se defende:
+   * rasteira (salta até ela e gira, círculo em volta) e calcanhar do céu (sombra persegue, trava,
+   * cai). Finta (Impossível): começa amarela, para na frente dela e vira rasteira. Com 3 socos
+   * ele tira os pesos e fica mais rápido. */
+  const IWA_HOME = { x: C.W / 2, y: 160 };
+  const iwaFast = b => (b.pesos ? 1 : C.IWA_FAST);
+  function startIwa(W, e, out) {
+    W.boss = { kind: 'iwa', x: IWA_HOME.x, y: IWA_HOME.y, hp: C.BOSS_HP, t: 0, phase: 'idle', pt: C.BOSS_INTRO + 0.6,
+      att: null, color: null, combo: 0, dx: 0, dy: 0, left: 0, tx: 0, ty: 0, fromX: 0, fromY: 0,
+      hurtT: 0, dead: false, deadT: 0, pesos: true, next: null, face: 1 };
+    W.arena = e.wy; W.shots = [];
+    W.p.x = C.W / 2; W.p.ay = -60;
+    out.push({ kind: 'boss-start', boss: 'iwa' });
+  }
+  function iwaPick(W) {
+    const b = W.boss, iw = W.mode.iw;
+    if (b.next) { const n = b.next; b.next = null; return n; }
+    const opts = ['chute', 'chute', 'rasteira', 'calcanhar'];
+    if (iw.combo) opts.push('combo');
+    if (iw.feint) opts.push('finta');
+    return opts[Math.floor(rng(W) * opts.length)];
+  }
+  function iwaWind(W, b) { return W.mode.iw.wind / (b.pesos ? 1 : 1.15); }
+  function iwaAim(W, b, stopShort) {             // trava a direção do chute na Julia
+    const p = W.p, dx = p.x - b.x, dy = p.ay - b.y, d = Math.hypot(dx, dy) || 1;
+    b.dx = dx / d; b.dy = dy / d; b.face = dx >= 0 ? 1 : -1;
+    b.left = stopShort ? Math.max(0, d - 44) : Math.min(260, d + 50);
+  }
+  function iwaRest(W, b, t) { b.phase = 'rest'; b.pt = t; b.color = null; b.att = null; b.combo = 0; }
+  function stepIwa(W, input, dt, out) {
+    const b = W.boss, p = W.p, m = W.mode, iw = m.iw, fast = iwaFast(b);
+    // soco da Julia (o botão PULA): acerta só com ele tonto e perto
+    if (p.punchT > 0) p.punchT = Math.max(0, p.punchT - dt);
+    if (p.punchCd > 0) p.punchCd = Math.max(0, p.punchCd - dt);
+    if (b.dead) { b.deadT += dt; return; }
+    if (input.jumpPressed && p.hurt <= 0 && p.punchCd === 0) {
+      p.punchT = 0.25; p.punchCd = C.PUNCH_CD; p.face = b.x >= p.x ? 'right' : 'left';
+      out.push({ kind: 'soco' });
+      if (b.phase === 'stun' && dist(p.x, p.ay, b.x, b.y) < C.IWA_REACH) {
+        b.hp -= 1; b.hurtT = 0.6;
+        out.push({ kind: 'boss-hit', hp: b.hp, x: b.x, y: b.y });
+        if (b.hp <= 0) { b.dead = true; W.done = true; out.push({ kind: 'boss-win' }); return; }
+        const d = dist(p.x, p.ay, b.x, b.y) || 1;          // mortal para trás, para longe dela
+        b.fromX = b.x; b.fromY = b.y;
+        b.tx = Math.max(ARENA.x0 + 30, Math.min(ARENA.x1 - 30, b.x + (b.x - p.x) / d * 110));
+        b.ty = Math.max(ARENA.y0 + 30, Math.min(ARENA.y1 - 30, b.y + (b.y - p.ay) / d * 110));
+        if (b.pesos && b.hp <= C.BOSS_HP / 2) { b.phase = 'pesos'; b.pt = C.IWA_PESOS; b.color = null; out.push({ kind: 'pesos' }); }
+        else { b.phase = 'back'; b.pt = C.IWA_BACK; b.color = null; }
+        return;
+      }
+    }
+    b.t += dt;
+    if (b.hurtT > 0) b.hurtT = Math.max(0, b.hurtT - dt);
+    b.pt -= dt;
+    const touching = () => dist(p.x, p.ay, b.x, b.y) < C.IWA_R + R_JULIA + 6;
+    switch (b.phase) {
+      case 'idle':
+      case 'rest': {                                  // saltita mantendo distância dela
+        const d = dist(p.x, p.ay, b.x, b.y) || 1;
+        const gx = p.x + (b.x - p.x) / d * C.IWA_DIST, gy = p.ay + (b.y - p.ay) / d * C.IWA_DIST;
+        const tx = Math.max(ARENA.x0 + 20, Math.min(ARENA.x1 - 20, gx)), ty = Math.max(ARENA.y0 + 20, Math.min(ARENA.y1 - 20, gy));
+        const k = Math.hypot(tx - b.x, ty - b.y), st = C.IWA_MOVE * m.foe * fast * dt;
+        if (k > st) { b.x += (tx - b.x) / k * st; b.y += (ty - b.y) / k * st; } else { b.x = tx; b.y = ty; }
+        b.face = p.x >= b.x ? 1 : -1;
+        if (b.phase === 'rest' && b.pt <= 0) { b.phase = 'idle'; b.pt = iw.rest; }
+        else if (b.phase === 'idle' && b.pt <= 0 && b.t > C.BOSS_INTRO) {
+          b.att = iwaPick(W); b.combo = 0;
+          if (b.att === 'chute' || b.att === 'combo' || b.att === 'finta') { b.phase = 'wind'; b.pt = iwaWind(W, b); b.color = 'y'; out.push({ kind: 'iwa-wind', color: 'y' }); }
+          else if (b.att === 'rasteira') { b.phase = 'hop'; b.pt = C.IWA_HOP; b.fromX = b.x; b.fromY = b.y; b.tx = p.x; b.ty = p.ay; b.color = 'r'; }
+          else { b.phase = 'air'; b.pt = C.IWA_AIR; b.tx = b.x; b.ty = b.y; b.color = null; out.push({ kind: 'iwa-jump' }); }
+        }
+        break;
+      }
+      case 'wind':                                    // brilho amarelo: vai chutar
+        b.face = p.x >= b.x ? 1 : -1;
+        if (b.pt <= 0) { iwaAim(W, b, b.att === 'finta'); b.phase = 'dash'; out.push({ kind: 'iwa-dash' }); }
+        break;
+      case 'dash': {                                  // avança na direção travada
+        const st = Math.min(b.left, C.IWA_DASH * m.foe * fast * dt);
+        b.x += b.dx * st; b.y += b.dy * st; b.left -= st;
+        b.x = Math.max(ARENA.x0, Math.min(ARENA.x1, b.x)); b.y = Math.max(ARENA.y0, Math.min(ARENA.y1, b.y));
+        if (b.att !== 'finta' && touching() && p.fallT === 0) {
+          if (p.guard) {                              // bloqueou!
+            out.push({ kind: 'block', x: (p.x + b.x) / 2, y: (p.ay + b.y) / 2 });
+            b.x -= b.dx * 16; b.y -= b.dy * 16;
+            if (b.att === 'combo' && b.combo < 2) { b.combo++; b.phase = 'wind'; b.pt = 0.35 / fast; out.push({ kind: 'iwa-wind', color: 'y' }); }
+            else { b.phase = 'stun'; b.pt = iw.stun; b.color = null; }
+            break;
+          }
+          if (p.inv <= 0) hurt(W, 'chute', out);
+          b.left = 0;
+        }
+        if (b.left <= 0) {
+          if (b.att === 'finta') { b.phase = 'swind'; b.pt = 0.5; b.color = 'r'; out.push({ kind: 'iwa-wind', color: 'r' }); }
+          else if (b.att === 'combo' && b.combo < 2) { b.combo++; b.phase = 'wind'; b.pt = 0.35 / fast; }
+          else iwaRest(W, b, 0.35);
+        }
+        break;
+      }
+      case 'stun':                                    // tonto: hora do soco!
+        if (b.pt <= 0) iwaRest(W, b, 0.3);
+        break;
+      case 'back':                                    // levou o soco: mortal para trás
+      case 'pesos': {                                 // ... e na metade tira os pesos
+        const dur = b.phase === 'back' ? C.IWA_BACK : C.IWA_PESOS;
+        const k = Math.max(0, Math.min(1, (dur - b.pt) / Math.min(dur, 0.5)));   // recua em 0,5 s; depois fica
+        b.x = b.fromX + (b.tx - b.fromX) * k; b.y = b.fromY + (b.ty - b.fromY) * k;
+        if (b.phase === 'pesos' && b.pt <= dur / 2) b.pesos = false;
+        if (b.pt <= 0) { b.pesos = b.phase === 'pesos' ? false : b.pesos; iwaRest(W, b, 0.2); }
+        break;
+      }
+      case 'hop': {                                   // rasteira: salta até onde ela estava
+        const k = Math.min(1, 1 - Math.max(0, b.pt) / C.IWA_HOP);
+        b.x = b.fromX + (b.tx - b.fromX) * k; b.y = b.fromY + (b.ty - b.fromY) * k;
+        if (b.pt <= 0) { b.phase = 'swind'; b.pt = iwaWind(W, b) + 0.15; out.push({ kind: 'iwa-wind', color: 'r' }); }
+        break;
+      }
+      case 'swind':                                   // círculo vermelho em volta dele: saia!
+        if (b.pt <= 0) { b.phase = 'sweep'; b.pt = C.IWA_SWEEP_HOT; out.push({ kind: 'iwa-sweep' }); }
+        break;
+      case 'sweep':
+        if (dist(p.x, p.ay, b.x, b.y) < C.IWA_SWEEP_R + R_JULIA * 0.5) hurt(W, 'rasteira', out);
+        if (b.pt <= 0) iwaRest(W, b, 0.4);
+        break;
+      case 'air': {                                   // lá em cima: a sombra persegue a Julia
+        const dx = p.x - b.tx, dy = p.ay - b.ty, d = Math.hypot(dx, dy), st = C.IWA_TRACK * m.foe * fast * dt;
+        if (d <= st) { b.tx = p.x; b.ty = p.ay; } else { b.tx += dx / d * st; b.ty += dy / d * st; }
+        if (b.pt <= 0) { b.phase = 'lock'; b.pt = m.lock; b.color = 'r'; out.push({ kind: 'iwa-wind', color: 'r' }); }
+        break;
+      }
+      case 'lock':                                    // sombra travada (vermelha): ele cai
+        if (b.pt <= 0) {
+          b.x = b.tx; b.y = b.ty;
+          if (dist(p.x, p.ay, b.x, b.y) < C.IWA_LAND_R + R_JULIA - 4) hurt(W, 'calcanhar', out);
+          out.push({ kind: 'iwa-land', x: b.x, y: b.y });
+          iwaRest(W, b, 0.6);
+        }
+        break;
+    }
+  }
+
   function startBoss(W, e, out) {
     if (W.level.boss === 'momo') return startMomo(W, e, out);
+    if (W.level.boss === 'iwa') return startIwa(W, e, out);
     W.boss = { x: C.W / 2, vx: C.BOSS_MOVE, hp: C.BOSS_HP, t: 0, cd: C.BOSS_INTRO + 0.4, guard: 0, tele: 0,
       teleTo: 0, block: 0, hurtT: 0, dead: false, deadT: 0, pending: 0 };
     W.arena = e.wy; W.shots = [];
@@ -362,10 +520,12 @@
 
     // velocidade: ▲ acelera, ▼ freia; caída no chão não anda
     const mul = !ctrl ? 0 : input.spd > 0 ? C.FAST : input.spd < 0 ? C.SLOW : 1;
-    p.speed = C.SPEED * m.speed * mul;
+    const lama = W.ents.some(e => e.type === 'lama' && e.alive && p.d >= e.wy && p.d <= e.wy1);
+    p.speed = C.SPEED * m.speed * mul * (lama ? C.MUD : 1);
     if (W.boss) p.speed = 0;                 // arena: a tela para
     p.d += p.speed * dt;
-    p.step += p.speed * dt + (W.boss && (input.dir || (W.boss.kind === 'momo' && input.spd)) ? C.MOVE * dt : 0);
+    const free = !!W.boss && (W.boss.kind === 'momo' || W.boss.kind === 'iwa');   // arena livre
+    p.step += p.speed * dt + (W.boss && (input.dir || (free && input.spd)) ? C.MOVE * dt : 0);
 
     // pulo e abaixar
     const momo = W.boss && W.boss.kind === 'momo';
@@ -374,17 +534,19 @@
       p.z += p.vz * dt; p.vz -= C.GRAV * dt;
       if (p.z <= 0) { p.z = 0; p.vz = 0; out.push({ kind: 'land' }); }
     }
-    p.duck = ctrl && !!input.duck && p.z === 0 && !W.boss;
+    // fase 3: o ABAIXA vira DEFENDE (não abaixa; defende no chão, andando devagar de lado)
+    p.guard = ctrl && !!input.duck && p.z === 0 && !!W.level.guard && (!W.boss || W.boss.kind === 'iwa');
+    p.duck = ctrl && !!input.duck && p.z === 0 && !W.boss && !W.level.guard;
 
     // lateral: no ar dá para se ajeitar; no chão fica dentro do galho/ponte
-    if (ctrl) p.x += (input.dir || 0) * C.MOVE * (p.duck ? 0.5 : 1) * dt;
-    if (ctrl && momo) p.ay += (input.spd || 0) * C.MOVE * dt;     // arena livre: ▲▼ andam para cima e para baixo
-    if (ctrl && momo) {                  // vira o corpo para onde anda; na diagonal fica de lado; parada, guarda
+    if (ctrl) p.x += (input.dir || 0) * C.MOVE * (p.duck || p.guard ? 0.5 : 1) * dt;
+    if (ctrl && free) p.ay += (input.spd || 0) * C.MOVE * (p.guard ? 0.5 : 1) * dt;   // arena livre: ▲▼ andam para cima e para baixo
+    if (ctrl && free) {                  // vira o corpo para onde anda; na diagonal fica de lado; parada, guarda
       if (input.dir) p.face = input.dir > 0 ? 'right' : 'left';
       else if (input.spd) p.face = input.spd > 0 ? 'up' : 'down';
     }
     for (const e of W.ents) {            // correnteza empurra de lado (dá para vencer andando contra)
-      if (e.type === 'correnteza' && e.alive && p.d >= e.wy && p.d <= e.wy1 && p.fallT === 0 && p.hurt <= 0) p.x += e.vx * m.foe * dt;
+      if ((e.type === 'correnteza' || e.type === 'redemoinho') && e.alive && p.d >= e.wy && p.d <= e.wy1 && p.fallT === 0 && p.hurt <= 0) p.x += e.vx * m.foe * dt;
     }
     let lo = C.PATH_L + C.PW / 2, hi = C.PATH_R - C.PW / 2;
     if (W.level.bounds) { lo = W.level.bounds[0] + C.PW / 2; hi = W.level.bounds[1] - C.PW / 2; }
@@ -456,14 +618,57 @@
           break;
         }
         case 'correnteza':               // fase 2: empurra de lado (aplicada antes do limite lateral)
+        case 'redemoinho':               // fase 3: redemoinho de poeira, igual
+        case 'lama':                     // fase 3: deixa mais devagar (aplicada na velocidade)
           if (e.wy1 < p.d - 50) e.alive = false;
           break;
+        case 'pedra': {                  // fase 3: rola ladeira abaixo; pequena = pule, grande = desvie
+          if (!e.on && ahead < 560) e.on = true;
+          if (e.on) e.wy -= C.ROLL_V * m.foe * dt;
+          const w = e.big ? 44 : 26;
+          if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, w, e.big ? 40 : 22) && (e.big || !dodged(p, 'low'))) hurt(W, 'pedra', out);
+          if (e.wy < p.d - 140) e.alive = false;
+          break;
+        }
+        case 'racha':                    // fase 3: o chão abre; quem passa no chão cai no buraco
+          e.open = Math.max(0, Math.min(1, (300 - ahead) / 140));
+          if (p.fallT === 0 && p.z <= C.JUMP_CLEAR && p.d >= e.wy && p.d <= e.wy + (e.len || C.RACHA)) fall(W, out, 'racha');
+          if (e.wy + (e.len || C.RACHA) < p.d - 200) e.alive = false;
+          break;
+        case 'muro':                     // fase 3: muro de terra alto com uma passagem (gx ± gw/2)
+          if (Math.abs(p.d - e.wy) * 2 < C.PD + 16 && Math.abs(p.x - e.gx) > e.gw / 2 - C.PW / 2) hurt(W, 'muro', out);
+          if (e.wy < p.d - 200) e.alive = false;
+          break;
+        case 'tora': {                   // fase 3: tora pendurada balança de um lado ao outro, na altura do peito
+          if (!e.on && ahead < 640) { e.on = true; e.t0 = W.t; }
+          if (!e.on) break;
+          e.x = e.cx + e.amp * Math.sin((W.t - e.t0) * m.foe * 2 * Math.PI / e.period + (e.ph || 0));
+          if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, C.TORA_W, 14)) hurt(W, 'tora', out);
+          if (e.wy < p.d - 200) e.alive = false;
+          break;
+        }
+        case 'boneco': {                 // fase 3: boneco de treino chuta quando ela chega; DEFENDE bloqueia
+          if (e.broken) { if (e.wy < p.d - 200) e.alive = false; break; }
+          // o chute sai quando ela vai estar na frente dele (na velocidade de agora), com aviso antes
+          if (e.t0 == null && ahead > 0 && ahead <= p.speed * C.KICK_WARN + 12) e.t0 = W.t + C.KICK_WARN;
+          const k = e.t0 == null ? -1 : W.t - e.t0;
+          e.warn = e.t0 != null && k < 0;
+          e.hot = k >= 0 && k < C.KICK_HOT;
+          if (e.hot && Math.abs(p.d - e.wy) * 2 < C.KICK_BAND && p.fallT === 0) {
+            if (p.guard) { e.broken = true; e.hot = false; out.push({ kind: 'block', x: p.x }); }
+            else { hurt(W, 'boneco', out); e.struck = true; }
+          }
+          if (k >= C.KICK_HOT && ahead < -C.KICK_BAND) e.alive = false;
+          else if (k >= C.KICK_HOT && ahead > 0 && !e.struck) e.t0 = null;   // chutou cedo (ela freou): chuta de novo quando chegar
+          break;
+        }
         case 'passaros':                 // bando em voo rasante na altura da cabeça
           if (!e.on && ahead < 560) e.on = true;
           if (e.on) e.wy -= C.BIRD_V * m.foe * dt;
           if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, e.w, 18) && !dodged(p, 'high')) hurt(W, 'passaros', out);
           if (e.wy < p.d - 140) e.alive = false;
           break;
+        case 'estacas':                  // fase 3: estacas sobem do chão em ritmo (o chão estufa antes)
         case 'cortina': {                // chuva de kunais: bate no chão em ritmo, a sombra avisa
           // o ritmo começa quando ela se aproxima, marcado para bater bem quando ela chegaria
           // andando normal: quem não freia (ou acelera) na hora certa leva
@@ -473,7 +678,7 @@
           const ph = (((W.t - e.t0) % period) + period) % period;
           e.hot = ph < e.onT;
           e.warn = ph > period - 0.6;
-          if (e.hot && overlap(p.x, p.d, C.PW, C.PD, C.W / 2, e.wy, C.W, 14)) hurt(W, 'chuva', out);
+          if (e.hot && overlap(p.x, p.d, C.PW, C.PD, C.W / 2, e.wy, C.W, 14)) hurt(W, e.type === 'estacas' ? 'estacas' : 'chuva', out);
           if (e.wy < p.d - 200) e.alive = false;
           break;
         }
@@ -509,7 +714,7 @@
           break;
       }
     }
-    if (W.boss) (W.boss.kind === 'momo' ? stepMomo : stepBoss)(W, input, dt, out);
+    if (W.boss) (W.boss.kind === 'momo' ? stepMomo : W.boss.kind === 'iwa' ? stepIwa : stepBoss)(W, input, dt, out);
     return { out };
   }
 
@@ -525,7 +730,7 @@
   }
   function unlockAfter(unlocked, phaseId, total) { return Math.min(total, Math.max(unlocked, phaseId + 1)); }
 
-  const api = { ARENA, MOMO_HOME, ROCK_LIM, R_MOMO, parseUnlocked, unlockAfter, C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged, branchAt, rng };
+  const api = { IWA_HOME, iwaFast, ARENA, MOMO_HOME, ROCK_LIM, R_MOMO, parseUnlocked, unlockAfter, C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged, branchAt, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(typeof window !== 'undefined' ? window : this);
