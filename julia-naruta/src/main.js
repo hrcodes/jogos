@@ -260,6 +260,35 @@
     text(label, C.W / 2, y + 16, 10, main ? '#fff8e7' : '#8a3300');
     uiButtons.push({ x, y, w, h, act });
   }
+  // ---------- COMO JOGAR: os botões de cada momento (teclado no PC, botões da tela no celular) ----------
+  let helpT = 0;
+  function controlsNow() {
+    const touch = document.body.classList.contains('touch'), b = W.boss && !W.boss.dead ? W.boss : null;
+    const kind = b ? (b.kind || 'yoru') : W.level.guard ? 'guard' : 'run';
+    const J = touch ? (kind === 'iwa' ? 'SOCO' : 'PULA') : 'ESPACO', D = touch ? ({ yoru: 'ATIRA', guard: 'DEFENDE', iwa: 'DEFENDE' }[kind] || 'ABAIXA') : 'CTRL';
+    const S = touch ? 'CRUZ' : 'SETAS';
+    if (kind === 'yoru') return [['<  >', 'ANDA'], [D, 'ATIRA']];   // a fonte pixel não tem ◀▶▲▼
+    if (kind === 'momo') return [[S, 'ANDA P/ TODO LADO'], [J, 'PULA A ONDA']];
+    if (kind === 'iwa') return [[S, 'ANDA P/ TODO LADO'], [D, 'DEFENDE (SEGURE)'], [J, 'SOCO NO TONTO']];
+    return [['<  >', 'ANDA'], ['^  v', 'ACELERA / FREIA'], [J, 'PULA'],
+      [D, kind === 'guard' ? 'DEFENDE (SEGURE)' : 'ABAIXA']];
+  }
+  function drawHelp(y, alpha) {
+    const rows = controlsNow(), touch = document.body.classList.contains('touch');
+    const h = 34 + rows.length * 20 + (touch ? 0 : 16);
+    ctx.globalAlpha = alpha;
+    rect(30, y, C.W - 60, h, 'rgba(60,20,0,.82)'); rect(30, y, C.W - 60, 2, '#ffd23f');
+    text('COMO JOGAR', C.W / 2, y + 10, 8, '#ffd23f');
+    rows.forEach(([k, what], i) => {
+      const ry = y + 30 + i * 20;
+      rect(44, ry - 4, 94, 15, '#fff3b0');
+      ctx.font = `7px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#8a3300'; ctx.fillText(k, 91, ry);
+      text(what, 150, ry, 7, '#fff8e7', 'left');
+    });
+    if (!touch) text('P PAUSA   M SOM', C.W / 2, y + h - 14, 6, '#f3e2b8');
+    ctx.globalAlpha = 1;
+  }
+
   function retry() { startPhase(W.checkpoint || 0); }
   function toggleMute() {
     muted = !muted;
@@ -292,6 +321,7 @@
     state = 'play'; jumpBuffer = 0; tapAny = false;
     musicTrack('fase'); puffs.length = 0; sparks.length = 0; popups.length = 0; shake = 0; flash = 0; shootBuffer = 0; duckHold = 0;
     banner = { text: from ? 'DO PERGAMINHO!' : `FASE ${W.level.id}: ${W.level.name}`, t: 2 };
+    helpT = 4.5;
   }
   function togglePause() {
     if (state === 'play') { state = 'pause'; musicStop(); }
@@ -1375,7 +1405,7 @@
             sfx('hit'); shake = 0.25;
             if (o.result === 'dead' && !out.some(x => x.kind === 'boss-win')) { sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false; break; }
           } else if (o.kind === 'end') { musicStop(); sfx('win'); state = 'end'; endT = 0; tapAny = false; }
-          else if (o.kind === 'boss-start') { banner = { text: o.boss === 'momo' ? 'MOMOHANA APARECEU!' : o.boss === 'iwa' ? 'IWAASHI APARECEU!' : 'YORUKAGE APARECEU!', t: 2.2 }; musicTrack('boss'); }
+          else if (o.kind === 'boss-start') { banner = { text: o.boss === 'momo' ? 'MOMOHANA APARECEU!' : o.boss === 'iwa' ? 'IWAASHI APARECEU!' : 'YORUKAGE APARECEU!', t: 2.2 }; musicTrack('boss'); helpT = 4; }
           else if (o.kind === 'momo-aim') sfx('brilho');
           else if (o.kind === 'momo-lock') sfx('jump');
           else if (o.kind === 'momo-slam') { sfx('ponte'); shake = 0.2; for (let i = 0; i < 10; i++) sparks.push({ x: o.x, y: C.PY - o.y, vx: (Math.random() - .5) * 200, vy: -Math.random() * 260, life: 0.5 }); }
@@ -1415,11 +1445,12 @@
       if (W.level.branches) { drawTrunks(); drawFallingLeaves(state === 'play' ? dt : 0); }
       if (flash > 0) { flash -= dt; ctx.globalAlpha = Math.max(0, flash * 2); rect(0, 0, C.W, C.H, '#fff3b0'); ctx.globalAlpha = 1; }
       drawHUD();
-      if (state === 'play') drawBanner(dt);
+      if (state === 'play') { drawBanner(dt); if (helpT > 0) { helpT -= dt; drawHelp(300, Math.min(1, helpT * 2)); } }
       if (state === 'pause') {
         rect(0, 0, C.W, C.H, 'rgba(60,20,0,.55)'); text('PAUSA', C.W / 2, 240, 16, '#fff8e7');
         button('CONTINUAR', 290, togglePause, true);
         button('MENU', 350, toTitle);
+        drawHelp(420, 1);
       }
       if (state === 'dead') drawDead(dt);
       if (state === 'end') drawEnd(dt);

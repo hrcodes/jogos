@@ -52,6 +52,9 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   dá para defender; vermelho só não abre o contra-ataque. Aviso no começo de todo golpe.
 - Arena livre (2026-11-29): a Julia vira o corpo todo para o lado que anda: de lado para
   esquerda/direita, de frente para baixo, de costas para cima.
+- Controles na tela (2026-11-29, Helder: "tive que descobrir Ctrl e espaço"): painel COMO JOGAR por
+  ~4 s no começo de cada fase e de cada chefe, e sempre na pausa (teclas no PC, nomes dos botões no
+  celular); linha de teclas na tela inicial só no PC.
 - O easter egg mostra a foto real (`arte/julia-foto.jpg`, gravada sem metadados). Decisão do
   Helder, sabendo que o repo é público (2026-11-29).
 
