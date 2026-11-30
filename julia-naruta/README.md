@@ -75,7 +75,9 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   do sol da floresta, os 5 conversando; o Hebizō aparece na fumaça roxa e joga **bolas pretas** nos 4 amigos,
   que viram os ninjas malvados e somem com ele; a Julia fica sozinha e se transforma (a abertura de sempre). No
   fim, depois da jaula, as bolas pretas saem deles e voltam para o Hebizō ("AMIGOS DE VOLTA!"); a Julia volta ao
-  normal nas ruínas, os 5 comem lamen como no começo e vem o FIM com os amigos. Arte dos amigos aprovada
+  normal nas ruínas, os 5 comem lamen como no começo e vem o FIM com os amigos. Na abertura, quando o céu escurece,
+  todos ficam com medo (olho arregalado, boca em O, suor); na barraca do fim, os amigos ficam assustados com o tanto
+  de lamen que a Julia come e, no FIM, felizes ao lado dela. Arte dos amigos aprovada
   (`arte/sprite_amigos.py` → `arte/amigos.png`, `arte/previa-amigos.png`). O Iwaashi ninja ganhou cara de malvado
   (sobrancelha em V, olho meio fechado, sorriso torto); o sorriso aberto ficou só no amigo.
 - O easter egg mostra a foto real (`arte/julia-foto.jpg`, gravada sem metadados). Decisão do
@@ -260,7 +262,7 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
   ("PRESO!") → as bolas pretas saem de cada um e voltam para o Hebizō ("NAAAO!"), e eles voltam a ser os
   amigos ("AMIGOS DE VOLTA!") → ali nas ruínas, com os amigos olhando, a Julia **volta a ser ela mesma**
   (a transformação do começo, ao contrário: "!", aura, folhas, feixe de luz, POF!, a bandana some num brilho)
-  → os 5 comem lamen na barraca, a pilha de potes da Julia crescendo → **FIM** com os amigos, "OBRIGADO POR
+  → os 5 na barraca de lamen: a pilha de potes da Julia crescendo e os amigos de boca aberta, assustados com tanto lamen → **FIM** com os amigos, "OBRIGADO POR
   AJUDAR A JULIA EM SUA JORNADA!", a medalha, JOGAR DE NOVO e MENU.
 
 | Modo | Velocidade da corrida | Lamens (fazem a cobra recuar) | Rabluegan: cada toque / esvazia por s | Aviso do ataque | Descanso | Extra |

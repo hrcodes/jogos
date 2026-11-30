@@ -15,7 +15,7 @@
     lados: img('arte/julia-lados.png'), obj3: img('arte/fase3-objetos.png'), iwa: img('arte/iwaashi.png'),
     gin: img('arte/ginkaze.png'), amarrada: img('arte/julia-amarrada.png'), obj4: img('arte/fase4-objetos.png'),
     hebi: img('arte/hebizo.png'), cobra: img('arte/cobra-gigante.png'), obj5: img('arte/fase5-objetos.png'),
-    fim5: img('arte/fase5-final.png'), amigos: img('arte/amigos.png') };   // amigos: 0 yoru, 1 momo, 2 iwa, 3 gin (versão amiga), 4-6 Julia normal comendo   // frente 0-3, lado (direita) 4-7, defende 8, soco 9
+    fim5: img('arte/fase5-final.png'), amigos: img('arte/amigos.png') };   // amigos: 0 yoru, 1 momo, 2 iwa, 3 gin (versão amiga), 4-6 Julia normal comendo, 7-10 amigos com medo, 11 Julia com medo, 12 Julia com coragem   // frente 0-3, lado (direita) 4-7, defende 8, soco 9
   // recortes de arte/fase2-objetos.png (gerado por arte/sprite_fase2.py)
   const OBJ2 = { peixe: [0, 46, 28], barbatana: [46, 40, 26], tubarao: [86, 106, 48], pedra: [192, 48, 38],
     quebrada: [240, 48, 38], tronco: [288, 76, 20] };
@@ -1327,12 +1327,14 @@
     const ami = [0, 1, -1, 2, 3];                        // -1 = a Julia (no meio)
     PIC.X.forEach((cx, k) => {
       const i = ami[k], bob = t < 3.2 ? Math.abs(Math.sin(t * 4 + k * 1.3)) * 2 : 0;
-      if (i < 0) { sitSpr(SPR.casual, 0, 0, cx, PIC.WAIST, PIC.SC, bob); return; }
+      const medo = t >= 3.2;                            // o céu escureceu: todo mundo com medo
+      const tremor = medo ? Math.sin(t * 40 + k) * 1 : 0;
+      if (i < 0) { if (medo) sitSpr(SPR.amigos, 11 * SW, 0, cx + tremor, PIC.WAIST, PIC.SC, 0); else sitSpr(SPR.casual, 0, 0, cx, PIC.WAIST, PIC.SC, bob); return; }
       const hit = PIC.HIT0 + i * PIC.GAP + PIC.FLY;
       if (once('x', t, hit, dt)) { sfx('puf'); shake = 0.15; smokeBurst(cx, PIC.WAIST - 80, 6, 0.3, ROXO); }   // fumaça pequena: dá para ver ele virar ninja
       if (once('x', t, 7.2, dt)) smokeBurst(cx, PIC.WAIST - 60, 10, 0.45, ROXO);
       if (t >= 7.2) return;                             // sumiram com ele
-      if (t < hit) sitSpr(SPR.amigos, i * SW, 0, cx, PIC.WAIST, PIC.SC, bob);
+      if (t < hit) sitSpr(SPR.amigos, (medo ? 7 + i : i) * SW, 0, cx + tremor, PIC.WAIST, PIC.SC, bob);   // 7-10: com medo
       else sitSpr(NINJA[i](), 0, 0, cx, PIC.WAIST, PIC.SC, Math.abs(Math.sin(t * 10)) * 1.5);
       // a bola preta voando até ele
       const t0 = PIC.HIT0 + i * PIC.GAP;
@@ -1388,7 +1390,8 @@
     const t = introT, cxs = C.W / 2;
     forestBg();
     if (introPicnic) picnicBlanket();                 // veio do piquenique: a toalha continua lá, vazia
-    transformCore(t, dt, { from: { img: SPR.casual, sx: 0, sy: 0 }, to: { img: SPR.ninja, sx: 0, sy: 0 },
+    transformCore(t, dt, { from: introPicnic ? { img: SPR.amigos, sx: 12 * SW, sy: 0 } : { img: SPR.casual, sx: 0, sy: 0 },   // depois do piquenique: com cara de coragem
+      to: { img: SPR.ninja, sx: 0, sy: 0 },
       enter: introPicnic ? () => 260 : k => C.H + 10 - (C.H + 10 - 260) * ease(k) });
 
     // título batendo na tela e o nome da fase
@@ -2159,10 +2162,15 @@
     const sit = (img, sx, sy, cx, sc, bob) => {        // sentado: só da cintura para cima aparece
       const h = 74; ctx.drawImage(img, sx, sy, SW, h, Math.round(cx - SW * sc / 2), Math.round(balc - h * sc + 6 - bob), SW * sc, h * sc);
     };
-    [46, 104, 262, 318].forEach((cx, i) => sit(SPR.amigos, i * SW, 0, cx, 1.2, Math.abs(Math.sin(t * 3 + i)) * 2));   // os amigos, de volta
+    // os amigos, de volta: de boca aberta (susto) vendo quanto lamen a Julia come (pedido do Helder)
+    [46, 104, 270, 324].forEach((cx, i) => {
+      sit(SPR.amigos, (7 + i) * SW, 0, cx, 1.2, Math.abs(Math.sin(t * 3 + i)) * 1.5);
+      const k = (t * 0.7 + i * 0.37) % 1;              // um "!" de espanto de vez em quando
+      if (k < 0.35) bigText('!', cx + 12, 284 - Math.sin(k / 0.35 * Math.PI) * 8, 10, '#ff5a4a', '#fff8e7');
+    });
     if (julia != null) sit(SPR.amigos, (4 + julia) * SW, 0, 182, 1.5, 0);   // a Julia normal comendo (0..2)
     ctx.drawImage(SPR.fim5, 0, 120, 240, 60, 0, balc, 360, 90);                                // o balcão por cima
-    for (const [cx, n] of [[80, 3], [140, 2], [292, 3]]) for (let k = 0; k < n; k++) fim5('vazio', cx - 18, balc - 22 - k * 9, 2);   // potes dos outros
+    for (const [cx, n] of [[80, 3], [140, 2], [300, 3]]) for (let k = 0; k < n; k++) fim5('vazio', cx - 18, balc - 22 - k * 9, 2);   // potes dos outros
     return balc;
   }
   function finLamen(t, dt) {
@@ -2170,7 +2178,7 @@
     const frame = ph < 0.6 ? 0 : ph < 1.0 ? 1 : 2;
     const balc = lamenScene(t, frame);
     const bowls = 6 + n;                              // a pilha da Julia cresce a cada pote
-    for (let k = 0; k < bowls; k++) fim5('vazio', 222 + (k >= 9 ? 18 : 0), balc - 22 - (k % 9) * 9, 2);
+    for (let k = 0; k < bowls; k++) fim5('vazio', 214 + (k >= 9 ? 16 : 0), balc - 22 - (k % 9) * 9, 2);
     if (frame !== 0) {                                // o pote cheio na frente dela, com vapor
       fim5('cheio', 164, balc - 22, 2);
       for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.5; rect(170 + i * 10, balc - 36 - ((t * 24 + i * 7) % 18), 2, 6, '#ffffff'); ctx.globalAlpha = 1; }

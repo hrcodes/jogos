@@ -275,7 +275,9 @@ def iw_cabeca(g, cx, cy, expr='firme'):
             g.ellipse(ex + (1 if ex > cx else 0), cy + 1.5, 2, 2.2, 'i')
             g.set(ex, cy, 'w')
         g.rows(cy - 5, cx - 11, ["oooo"]); g.rows(cy - 5, cx + 4, ["oooo"])   # sobrancelha normal
-        if expr != 'amigo':                                            # ninja malvado (2026-11-30, Helder)
+        if expr == 'medo':                                             # sobrancelha preocupada (pontas de dentro para cima)
+            g.rows(cy - 8, cx - 12, ["     oo", "   oooo", "oooo   "]); g.rows(cy - 8, cx + 5, ["oo     ", "oooo   ", "   oooo"])
+        if expr not in ('amigo', 'medo'):                              # ninja malvado (2026-11-30, Helder)
             for ex, s_ in ((cx - 7, 1), (cx + 7, -1)):                 # pálpebra pesada: olho meio fechado
                 for x in range(ex - 5, ex + 6):
                     for y in range(cy - 4, cy):
@@ -286,6 +288,9 @@ def iw_cabeca(g, cx, cy, expr='firme'):
             g.rows(cy - 6, cx + 2, ["          oo", "       ooooo", "   ooooooo  "])
         if expr == 'grito':
             g.rows(cy + 8, cx - 4, ["MMMMMMMM", "MwwwwwwM", "MmmmmmmM", " MmmmmM", "  MMMM"])
+        elif expr == 'medo':                                           # o amigo com medo do Hebizō: boca em O
+            g.rows(cy + 8, cx - 2, [" MM ", "MmmM", "MmmM", " MM "])
+            g.rows(cy - 6, cx + 15, ["%", "%%", "%%"])
         elif expr == 'amigo':                                          # o amigo da Julia: sorriso aberto
             g.rows(cy + 8, cx - 5, ["M        M", " MMMMMMMM ", " MwwwwwwM ", "  MMMMMM"])
         else:

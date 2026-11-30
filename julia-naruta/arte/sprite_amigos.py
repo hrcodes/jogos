@@ -59,10 +59,10 @@ def rosto(g, y0, y1, x0, x1, pele='s', manter=''):
                 g.px[y][x] = pele
 
 
-def olhos_abertos(g, y, xl, xr):
-    """Olhos redondos e simpáticos (como os da Momohana), com brilho."""
+def olhos_abertos(g, y, xl, xr, medo=False):
+    """Olhos redondos e simpáticos (como os da Momohana), com brilho; com medo: arregalados, pupila pequena."""
     for x0, flip in ((xl, False), (xr, True)):
-        pat = [" oooo ", "owwiio", "owiieo", " oooo "]
+        pat = [" oooo ", "owwwwo", "owiwwo", "owwwwo", " oooo "] if medo else [" oooo ", "owwiio", "owiieo", " oooo "]
         if flip:
             pat = [r[::-1] for r in pat]
         g.rows(y, x0, pat)
@@ -76,6 +76,19 @@ def pernas_normais(g):
                 g.px[y][x] = 's' if x % 9 else 'S'
 
 
+def cara(g, y_sob, y_olho, xl, xr, y_boca, medo):
+    """Rosto do amigo: feliz (sorriso) ou com medo (sobrancelha preocupada, olho arregalado, boca em O, suor)."""
+    if medo:
+        g.mirror(y_sob - 2, xl, ["     oo", "   oooo", "oooo   ", "oo     "])   # bem inclinada: as pontas de dentro sobem
+        olhos_abertos(g, y_olho, xl, xr, True)
+        g.rows(y_boca - 1, 30, [" MM ", "MmmM", "MmmM", " MM "])
+        g.rows(y_olho - 6, xr + 9, ["%", "%%", "%%"])
+    else:
+        g.mirror(y_sob, xl, ["  ooo "])
+        olhos_abertos(g, y_olho, xl, xr)
+        sorriso(g, y_boca, 27)
+
+
 def sorriso(g, y, x0, larg=10, dentes=True):
     g.rows(y, x0, ["o" + " " * (larg - 2) + "o", " " + "o" * (larg - 2) + " "])
     if dentes:
@@ -84,44 +97,40 @@ def sorriso(g, y, x0, larg=10, dentes=True):
 
 
 # ---------------------------------------------------------------- os amigos
-def yoru_amigo():
+def yoru_amigo(medo=False):
     g = grid(sn.yorukage())
     sem_bandana(g, 'a')
     rosto(g, 26, 41, 17, 46)
-    g.mirror(28, 21, ["  ooo "])                       # sobrancelha arqueada (simpática)
-    olhos_abertos(g, 30, 21, 37)
+    cara(g, 28, 30, 21, 37, 39, medo)
     g.mirror(36, 18, ["uuu"])                           # bochecha
     g.set(31, 36, 'S'); g.set(32, 37, 'S')              # nariz
-    sorriso(g, 39, 27)
     sn.recolor(g, {'z': 'E', 'Z': 'F'})                 # camiseta azul-clara (o cachecol roxo fica)
     pernas_normais(g)
     limpa_contorno(g)
     return g.px
 
 
-def momo_amiga():
+def momo_amiga(medo=False):
     g = grid(s2.momohana('parada'))
     sem_bandana(g, 'h', x1=48)
     rosto(g, 26, 42, 17, 47, manter='')
-    g.mirror(28, 21, ["  ooo "])
-    olhos_abertos(g, 30, 21, 37)
+    cara(g, 28, 30, 21, 37, 40, medo)
     g.mirror(37, 18, ["uuu"])
     g.set(31, 37, 'S'); g.set(32, 38, 'S')
-    sorriso(g, 40, 27)
     sn.recolor(g, {'G': 's', 'g': 'l'})                 # sem as luvas de luta
     pernas_normais(g)
     limpa_contorno(g)
     return g.px
 
 
-def iwa_amigo():
-    g = grid(s3.iwaashi('parado', False, cara='amigo'))   # sem os pesos, com o sorriso de amigo
+def iwa_amigo(medo=False):
+    g = grid(s3.iwaashi('parado', False, cara='medo' if medo else 'amigo'))   # sem os pesos; sorriso de amigo (ou medo)
     sn.recolor(g, {'q': 'E', 'Q': 'F', 'L': 'G', 'N': 'F', 'P': 'E', 'p': 'F', 'U': 'F', 'f': 's', 'F': 'S'})   # roupa comum vermelha
     limpa_contorno(g)
     return g.px
 
 
-def gin_amiga():
+def gin_amiga(medo=False):
     g = grid(s4.ginkaze('parada'))
     # tira a faixa do olho: dentro do rosto vira pele, fora vira cabelo
     for y in range(16, 46):
@@ -138,11 +147,9 @@ def gin_amiga():
         for x in range(0, 32):
             g.px[y][x] = g.px[y][63 - x]
     rosto(g, 26, 42, 17, 47)
-    g.mirror(28, 21, ["  ooo "])
-    olhos_abertos(g, 30, 21, 37)
+    cara(g, 28, 30, 21, 37, 40, medo)
     g.mirror(37, 18, ["uuu"])
     g.set(31, 37, 'S'); g.set(32, 38, 'S')
-    sorriso(g, 40, 27)
     pernas_normais(g)
     limpa_contorno(g)
     return g.px
@@ -191,13 +198,47 @@ def julia_normal_comendo(fr):
     return g.px
 
 
+def julia_medo():
+    """A Julia normal com medo (o Hebizō levando os amigos): olho arregalado atrás dos óculos, boca em O, suor."""
+    g = grid(sj.julia())
+    for y in range(28, 46):                               # limpa olhos sorrindo, sobrancelha e boca
+        for x in range(18, 46):
+            if g.px[y][x] in 'oMmwu' or (g.px[y][x] == 'h' and 28 <= y <= 30 and 20 <= x <= 44):
+                g.px[y][x] = 's'
+    g.mirror(26, 20, ["     hh", "   hhhh", "hhhh   ", "hh     "])   # sobrancelha preocupada
+    g.mirror(31, 23, [" oo ", "owwo", "owio", "owwo", " oo "])
+    g.rows(39, 30, [" MM ", "MmmM", "MmmM", " MM "])
+    g.rows(22, 47, ["%", "%%", "%%"])
+    g.outline()
+    return g.px
+
+
+def julia_coragem():
+    """A Julia normal decidida, na hora de se transformar: sobrancelha firme em V, olhar sério, boca firme."""
+    g = grid(sj.julia())
+    for y in range(26, 46):
+        for x in range(18, 46):
+            if g.px[y][x] in 'oMmwu' or (g.px[y][x] == 'h' and 26 <= y <= 30 and 20 <= x <= 44):
+                g.px[y][x] = 's'
+    g.mirror(27, 20, ["hhh    ", "  hhhh ", "     hh"])   # sobrancelha em V: firme
+    g.mirror(31, 23, [" oo ", "owio", "owio", " oo "])
+    g.rows(40, 28, ["       M", "MMMMMMM "])          # boca firme, com um cantinho para cima
+    g.outline()
+    return g.px
+
+
 JNPAL = dict(sj.PAL); JNPAL.update({'E': (232, 84, 40), 'F': (252, 248, 238), 'G': (252, 222, 120), 'I': (184, 124, 64)})
 
 
 if __name__ == '__main__':
+    for pal in (YPAL, MPAL, IPAL, GPAL, JNPAL):
+        pal['%'] = (150, 210, 255)                        # gota de suor
     amigos = [render_grid(f(), pal) for f, pal in AMIGOS]
     comendo = [render_grid(julia_normal_comendo(k), JNPAL) for k in (0, 1, 2)]
-    faixa(amigos + comendo).save(OUT / 'amigos.png')
+    medo = [render_grid(f(True), pal) for f, pal in AMIGOS] + [render_grid(julia_medo(), JNPAL)]
+    coragem = render_grid(julia_coragem(), JNPAL)
+    # 0-3 amigos felizes, 4-6 Julia comendo, 7-10 amigos com medo, 11 Julia com medo, 12 Julia com coragem
+    faixa(amigos + comendo + medo + [coragem]).save(OUT / 'amigos.png')
 
     # prévia: cada amigo ao lado do ninja (4x), a Julia normal comendo (4x) e a cena do lamen com os 5
     fundo = (56, 44, 90, 255)
@@ -218,7 +259,8 @@ if __name__ == '__main__':
         sent(im, cx, 1.2)
     sent(comendo[2], 182, 1.5)
     cena.alpha_composite(barr.crop((0, 180, 360, 270)), (0, balc))
-    linhas = [l1, l2, faixa([l3, cena], fundo, 0)]
+    l4 = faixa([z(m, 3) for m in medo] + [z(coragem, 3)], fundo, 24)   # com medo (o Hebizō chegando) e a coragem da Julia
+    linhas = [l1, l2, faixa([l3, cena], fundo, 0), l4]
     big = Image.new('RGBA', (max(l.width for l in linhas), sum(l.height for l in linhas)), fundo)
     y = 0
     for l in linhas:
