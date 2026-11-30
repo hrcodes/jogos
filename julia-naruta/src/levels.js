@@ -256,7 +256,8 @@
   const coluna = (wy, x) => R.push({ type: 'coluna', wy, x, w: 180 });
   const buraco = (wy, x) => R.push({ type: 'buraco', wy, x, w: 110 });
   const arco = wy => R.push({ type: 'arco', wy });
-  const estatua = (wy, side, alt) => R.push({ type: 'estatua', wy, side, alt });   // alt: 'low' = pule, 'high' = abaixe
+  // a língua da estátua vem sempre baixa: pule ou defenda com o Ctrl (decisão do Helder, 2026-11-30)
+  const estatua = (wy, side) => R.push({ type: 'estatua', wy, side, alt: 'low' });
   const lingua = wy => R.push({ type: 'lingua', wy });                            // a língua da cobra gigante
   const curva = (wy, side) => R.push({ type: 'curva', wy, side });
   const teto = (wy, x) => R.push({ type: 'teto', wy, x });
@@ -267,25 +268,25 @@
   raiz(500, 180); raiz(800, 120); coluna(1100, 150); lamen5(1300, 240, true);
   arco(1550); buraco(1850, 180);
   // 2) estátuas que lançam a língua (pule a baixa, abaixe na alta)
-  estatua(2150, 'L', 'low'); estatua(2450, 'R', 'high');
+  estatua(2150, 'L'); estatua(2450, 'R');
   // 3) primeira curva e a língua da cobra gigante
   curva(2800, 'L'); raiz(3100, 180); lingua(3300); arco(3650);
   curva(4000, 'R'); buraco(4300, 100); buraco(4550, 260); lamen5(4800, 180);
-  estatua(5050, 'L', 'high'); coluna(5300, 210);
+  estatua(5050, 'L'); coluna(5300, 210);
   // extras do Impossível
   raiz(650, 240); hard5(); buraco(1400, 110); hard5(); teto(2620, 180); hard5();
-  estatua(4150, 'L', 'low'); hard5(); raiz(5150, 120); hard5();
+  estatua(4150, 'L'); hard5(); raiz(5150, 120); hard5();
   // 4) pergaminho do meio
   R.push({ type: 'pergaminho', wy: 5600, x: 180 });
 
   // ---- segunda metade: pedras do teto e tudo junto ----
   teto(5900, 180); teto(6150, 100); teto(6350, 260);
-  estatua(6650, 'R', 'low'); arco(6900);
+  estatua(6650, 'R'); arco(6900);
   lingua(7100); raiz(7400, 180);
   curva(7700, 'L'); buraco(7950, 180);
   coluna(8200, 120); coluna(8450, 240); lamen5(8650, 180, true);
   teto(8850, 250); raiz(9000, 120);
-  estatua(9250, 'L', 'high'); estatua(9450, 'R', 'low');
+  estatua(9250, 'L'); estatua(9450, 'R');
   curva(9750, 'R'); lingua(9950); arco(10250);
   teto(10450, 150); lamen5(10600, 180);
   // extras do Impossível na segunda metade

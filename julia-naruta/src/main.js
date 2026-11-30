@@ -913,47 +913,22 @@
     }
   }
   function drawRuinas() { ruinFloor(W.p.d); }
-  // estátua de cobra na lateral; a língua atravessa o caminho. A ALTURA é mostrada na cena (pedido do Helder:
-  // "não tá claro quando vai pular ou abaixar"): língua baixa = estátua rente ao chão e boca no chão;
-  // língua alta = estátua num pedestal alto, boca na altura da cabeça. No aviso, uma língua fantasma pisca
-  // exatamente onde ela vai passar, com o sinal PULE ou ABAIXE.
-  const statueTongueY = e => SY(e.wy) + (e.alt === 'high' ? -62 : -4);
+  // estátua de cobra na lateral; a língua atravessa o caminho rente ao chão: pule ou defenda (Ctrl)
   function drawStatue(e) {
     const y = SY(e.wy);
-    if (y < -90 || y > C.H + 70) return;
-    const L5 = e.side === 'L', x = L5 ? C.PATH_L + 4 : C.PATH_R - 4, high = e.alt === 'high';
-    const sc = high ? 1 : 1.5, cy = statueTongueY(e) + 12 * sc;   // a boca do sprite fica 12 px (× escala) acima do centro
-    if (high) {                                       // estátua pequena em cima de uma coluna alta até o chão
-      const top = cy + 20;
-      rect(x - 13, top, 26, y + 8 - top, '#8a8c74'); rect(x - 13, top, 26, 5, '#b4b69c'); rect(x - 16, y + 2, 32, 8, '#7c7e68');
-      rect(L5 ? x + 9 : x - 13, top + 5, 4, y + 2 - top - 5, '#5c5e4c');
-      for (let k = top + 14; k < y; k += 12) rect(x - 13, k, 26, 1, '#6e705c');
-    }
-    obj5(e.warn || e.hot ? 'estatua-acesa' : 'estatua', x, cy, sc, !L5);
-    if (e.warn) bigText('!', x + (L5 ? 30 : -30), cy - 48 + Math.sin(W.t * 14) * 2, 12, '#ff5a4a', '#3a0804');
-  }
-  function tongueBar(e, y, alpha) {
-    const L5 = e.side === 'L', x0 = L5 ? C.PATH_L + 30 : C.PATH_R - 30, x1 = L5 ? C.PATH_R + 6 : C.PATH_L - 6, s = L5 ? 1 : -1;
-    ctx.globalAlpha = alpha;
-    rect(Math.min(x0, x1), y - 3, Math.abs(x1 - x0), 7, '#e24672'); rect(Math.min(x0, x1), y + 2, Math.abs(x1 - x0), 2, '#aa3656');
-    ctx.fillStyle = '#e24672'; ctx.beginPath(); ctx.moveTo(x1, y - 2); ctx.lineTo(x1 + s * 12, y - 9); ctx.lineTo(x1 + s * 4, y); ctx.lineTo(x1 + s * 12, y + 9); ctx.lineTo(x1, y + 4); ctx.fill();
-    ctx.globalAlpha = 1;
+    if (y < -60 || y > C.H + 60) return;
+    const L5 = e.side === 'L', x = L5 ? C.PATH_L + 4 : C.PATH_R - 4;
+    obj5(e.warn || e.hot ? 'estatua-acesa' : 'estatua', x, y - 22, 1.5, !L5);
+    if (e.warn) bigText('!', x + (L5 ? 30 : -30), y - 70 + Math.sin(W.t * 14) * 2, 12, '#ff5a4a', '#3a0804');
   }
   function drawStatueTongue(e) {
-    if (!e.warn && !e.hot) return;
-    const g = SY(e.wy), y = statueTongueY(e), high = e.alt === 'high';
-    if (high) {                                       // está no alto: sombra no chão ligada à língua por traços
-      rect(C.PATH_L + 30, g + 2, C.PATH_R - C.PATH_L - 30, 7, `rgba(0,0,0,${e.hot ? 0.35 : 0.25})`);
-      ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
-      for (let x = C.PATH_L + 60; x < C.PATH_R; x += 60) { ctx.beginPath(); ctx.moveTo(x, y + 4); ctx.lineTo(x, g + 4); ctx.stroke(); }
-      ctx.setLineDash([]);
-    } else if (e.warn) ellipse(C.W / 2, g + 4, (C.PATH_R - C.PATH_L) / 2, 5, 'rgba(0,0,0,.18)');
-    if (e.hot) { tongueBar(e, y, 1); return; }
-    const blink = 0.3 + 0.35 * Math.abs(Math.sin(W.t * 9));
-    tongueBar(e, y, blink);                            // língua fantasma: onde ela vai passar
-    ctx.strokeStyle = `rgba(255,255,255,${blink + 0.2})`; ctx.setLineDash([6, 5]); ctx.lineWidth = 1;
-    ctx.strokeRect(C.PATH_L + 2, y - 6, C.PATH_R - C.PATH_L - 4, 13); ctx.setLineDash([]);
-    bigText(high ? 'ABAIXE v' : 'PULE ^', C.W / 2, high ? y - 20 : y + 22, 9, high ? '#ffd23f' : '#9ff0ff', '#3a0804');
+    if (!e.hot) return;
+    const y = SY(e.wy) - 6, L5 = e.side === 'L';
+    const x0 = L5 ? C.PATH_L + 34 : C.PATH_R - 34, x1 = L5 ? C.PATH_R + 6 : C.PATH_L - 6;
+    ellipse((x0 + x1) / 2, SY(e.wy) + 4, Math.abs(x1 - x0) / 2, 4, 'rgba(0,0,0,.2)');
+    rect(Math.min(x0, x1), y - 3, Math.abs(x1 - x0), 7, '#e24672'); rect(Math.min(x0, x1), y + 2, Math.abs(x1 - x0), 2, '#aa3656');
+    const s = L5 ? 1 : -1;                          // ponta bifurcada
+    ctx.fillStyle = '#e24672'; ctx.beginPath(); ctx.moveTo(x1, y - 2); ctx.lineTo(x1 + s * 12, y - 9); ctx.lineTo(x1 + s * 4, y); ctx.lineTo(x1 + s * 12, y + 9); ctx.lineTo(x1, y + 4); ctx.fill();
   }
   function drawCeiling(e, layer) {                   // pedra do teto: sombra que cresce; cai e quebra
     const y = SY(e.wy);
@@ -1082,7 +1057,8 @@
       ctx.save(); ctx.translate(Math.round(p.x), 0); if (p.face === 'left') ctx.scale(-1, 1);
       ctx.drawImage(SPR.lados, 9 * SW, 0, SW, SH, -SW / 2, y, SW, SH); ctx.restore(); return;
     }
-    if (p.guard) {                            // defendendo: braços cruzados e um escudo de luz
+    const defStatue = p.duck && W.level.chase && W.ents.some(e => e.type === 'estatua' && (e.warn || e.hot) && Math.abs(e.wy - p.d) < 160);
+    if (p.guard || defStatue) {               // defendendo: braços cruzados e um escudo de luz (fase 5: a língua da estátua)
       ellipse(p.x, y + 46, 26, 30, 'rgba(255,230,120,.25)');
       ctx.drawImage(SPR.lados, 8 * SW, 0, SW, SH, x, y, SW, SH); return;
     }
@@ -1134,7 +1110,7 @@
     for (const e of W.ents) if (e.type === 'lingua' && e.on && e.alive && e.warn) return ['PRO LADO! < >', '#ff8a8a'];
     for (const e of W.ents) if (e.type === 'curva' && e.warn) return [e.side === 'L' ? '< VIRE!' : 'VIRE! >', '#ffd23f'];
     for (const e of W.ents) if (e.type === 'teto' && e.warn && e.wy - d < 330) return ['SAIA DA SOMBRA!', '#ffd23f'];
-    for (const e of W.ents) if (e.type === 'estatua' && e.warn) return [e.alt === 'high' ? 'LINGUA ALTA: ABAIXE!' : 'LINGUA BAIXA: PULE!', '#ff8a8a'];
+    for (const e of W.ents) if (e.type === 'estatua' && e.warn) return ['PULE OU DEFENDA!', '#ff8a8a'];
     for (const e of W.ents) if (e.type === 'arco' && e.alive && e.wy - d < 240 && e.wy - d > -10) return ['ABAIXE! ▼', '#ffd23f'];
     return null;
   }

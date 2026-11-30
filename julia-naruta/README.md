@@ -229,11 +229,9 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
 - Obstáculos:
   - **Raiz, coluna caída e buraco:** pule (cair no buraco é tropeço: ela se agarra e sobe).
   - **Arco baixo:** abaixe.
-  - **Estátua de cobra:** os olhos acendem e a língua atravessa o caminho. A cena mostra a altura (2026-11-30,
-    Helder: "não tá claro quando vai pular ou abaixar"): **língua baixa** sai da estátua grande rente ao chão e
-    passa pelo piso → **pule** ("LINGUA BAIXA: PULE!"); **língua alta** sai de uma estátua pequena em cima de uma
-    coluna, flutua com a sombra no chão ligada por traços → **abaixe** ("LINGUA ALTA: ABAIXE!"). No aviso, uma
-    língua fantasma pisca onde ela vai passar.
+  - **Estátua de cobra:** os olhos acendem e a língua atravessa o caminho rente ao chão ("PULE OU DEFENDA!"):
+    **pule** ou **defenda com o Ctrl** (ABAIXA no celular), como nos bonecos ("TOC!"). Decisão do Helder (2026-11-30),
+    no lugar da língua alta/baixa, que ficou confusa.
   - **Língua da cobra gigante:** uma faixa vermelha marca onde a Julia está; em 1 s a língua sobe por ela.
     **Pular não adianta: saia para o lado** ("PRO LADO! < >", com setas piscando dos dois lados dela).
   - **Curva:** o corredor acaba num muro com seta ("< VIRE!"); aperte o lado certo na hora e **a câmera
@@ -259,10 +257,11 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
 
 | Modo | Velocidade da corrida | Lamens (fazem a cobra recuar) | Rabluegan: cada toque / esvazia por s | Aviso do ataque | Descanso | Extra |
 |---|---|---|---|---|---|---|
-| Fácil | 1,00× → 1,25× | 4 | 10% / 10% | 0,8 s | 1,4 s | cobrinhas só retas; golpe não gasta carga |
-| Normal | 1,12× → 1,45× | 2 | 8% / 15% | 0,62 s | 1,1 s | cobrinhas fazem curva depois da troca de pele; golpe gasta metade |
-| Impossível | 1,40× → 1,85× | 0 | 7% / 20% | 0,5 s | 0,8 s | +10 obstáculos; curva sempre; leque de 5; golpe zera a carga |
+| Fácil | 1,12× → 1,38× | 4 | 10% / 10% | 0,8 s | 1,4 s | cobrinhas só retas; golpe não gasta carga |
+| Normal | 1,22× → 1,55× | 2 | 8% / 15% | 0,62 s | 1,1 s | cobrinhas fazem curva depois da troca de pele; golpe gasta metade |
+| Impossível | 1,48× → 1,92× | 0 | 7% / 20% | 0,5 s | 0,8 s | +10 obstáculos; curva sempre; leque de 5; golpe zera a carga |
 
+A velocidade da corrida subiu um pouco em todos os modos em 2026-11-30 (pedido do Helder, "mesmo no Fácil").
 Apertando 6 vezes por segundo, a esfera enche em uns 2 s no Fácil, 3 s no Normal e 5 s no Impossível;
 1 vez por segundo não enche em nenhum modo.
 

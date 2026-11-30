@@ -31,8 +31,8 @@ test('corre sem parar: ▲ e ▼ não mudam a velocidade, e ela fica mais rápid
   assert.ok(late.p.speed > a.p.speed * 1.15, `${late.p.speed} > ${a.p.speed}`);
 });
 
-test('a velocidade vai do início ao fim de cada modo (Fácil 1,00→1,25; Normal 1,12→1,45; Impossível 1,40→1,85)', () => {
-  for (const [m, v0, v1] of [[F, 1, 1.25], [N, 1.12, 1.45], [I, 1.4, 1.85]]) {
+test('a velocidade vai do início ao fim de cada modo (Fácil 1,12→1,38; Normal 1,22→1,55; Impossível 1,48→1,92)', () => {
+  for (const [m, v0, v1] of [[F, 1.12, 1.38], [N, 1.22, 1.55], [I, 1.48, 1.92]]) {
     const a = L.newWorld(ruinas([]), m); run(a, DT);
     assert.ok(Math.abs(a.p.speed - L.C.SPEED * v0) < 1, `${m.id} início ${a.p.speed}`);
     const b = L.newWorld(ruinas([]), m, 11000); run(b, DT);
@@ -132,14 +132,23 @@ test('arco baixo: parada tropeça; abaixando passa; pular não adianta', () => {
   assert.strictEqual(trips(run(mk(), 3, jumpNear(300, 30, 10))).length, 1);
 });
 
-test('estátua: os olhos acendem antes; língua baixa = pule, alta = abaixe', () => {
-  const mk = alt => L.newWorld(ruinas([{ type: 'estatua', wy: 400, side: 'L', alt }]), F);
-  const a = mk('low'), out = run(a, 4);
+test('estátua: os olhos acendem antes; a língua vem rente ao chão: parada tropeça, pulando passa', () => {
+  const mk = () => L.newWorld(ruinas([{ type: 'estatua', wy: 400, side: 'L', alt: 'low' }]), F);
+  const out = run(mk(), 4);
   assert.ok(out.some(o => o.kind === 'estatua'), 'avisa');
   assert.strictEqual(trips(out).length, 1);
-  assert.strictEqual(trips(run(mk('low'), 4, W => inp({ jumpPressed: W.ents[0].warn && W.t > W.ents[0].t0 - 0.2 }))).length, 0);
-  assert.strictEqual(trips(run(mk('high'), 4)).length, 1);
-  assert.strictEqual(trips(run(mk('high'), 4, W => inp({ duck: Math.abs(W.p.d - 400) < 60 }))).length, 0);
+  assert.strictEqual(trips(run(mk(), 4, W => inp({ jumpPressed: W.ents[0].warn && W.t > W.ents[0].t0 - 0.2 }))).length, 0);
+});
+
+test('estátua: defender com o Ctrl também segura a língua ("TOC!"), como nos bonecos', () => {
+  const W = L.newWorld(ruinas([{ type: 'estatua', wy: 400, side: 'R', alt: 'low' }]), F);
+  const out = run(W, 4, V => inp({ duck: Math.abs(V.p.d - 400) < 60 }));
+  assert.strictEqual(trips(out).length, 0);
+  assert.ok(out.some(o => o.kind === 'block'));
+});
+
+test('a fase 5 só tem língua de estátua baixa (decisão do Helder)', () => {
+  assert.ok(FASE5.entities.filter(e => e.type === 'estatua').every(e => e.alt === 'low'));
 });
 
 test('estátua: o aviso dura o mesmo tempo antes da língua (dá para reagir)', () => {
