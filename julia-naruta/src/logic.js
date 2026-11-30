@@ -122,7 +122,7 @@
     const p = W.p;
     if (p.inv > 0) return;
     if (W.level.chase && !W.boss) {        // fase 5: tropeça (não perde vida) e a cobra chega mais perto
-      W.cobra += 1; p.trip = C.TRIP; p.inv = C.TRIP_INV; p.duck = false;
+      W.cobra = Math.min(C.CHASE_MAX, W.cobra + 1); p.trip = C.TRIP; p.inv = C.TRIP_INV; p.duck = false;
       out.push({ kind: 'damage', type, chase: true, cobra: W.cobra, result: W.cobra >= C.CHASE_MAX ? 'dead' : 'hurt' });
       return;
     }
@@ -495,7 +495,7 @@
     b.pt -= dt;
     const stop = b.phase === 'wind' || b.phase === 'cast' || b.phase === 'bote' || b.phase === 'bite';
     b.moving = false;
-    if (b.phase === 'idle' || (b.ring && b.phase !== 'back' && b.phase !== 'pele')) {
+    if (!stop && (b.phase === 'idle' || (b.ring && b.phase !== 'back' && b.phase !== 'pele'))) {   // parado no aviso e no ataque (a brecha), mesmo com o anel
       // anda em volta dela; com a esfera cheia, foge para mais longe
       if ((b.orbitT -= dt) <= 0) { b.orbit = -b.orbit; b.orbitT = 2 + rng(W) * 2.5; }
       const ang = Math.atan2(b.y - p.ay, b.x - p.x) + b.orbit * 0.7;

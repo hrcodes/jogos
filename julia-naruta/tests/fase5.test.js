@@ -65,6 +65,19 @@ test('o 3º tropeço: a cobra pega a Julia (decisão do Helder)', () => {
   assert.strictEqual(W.cobra, 3);
 });
 
+test('a cobra nunca passa de colada (3), mesmo tropeçando de novo depois', () => {
+  const ents = [300, 700, 1100, 1500].map(wy => ({ type: 'raiz', wy, x: 180, w: 120 }));
+  const W = L.newWorld(ruinas(ents), F);
+  run(W, 12);
+  assert.strictEqual(W.cobra, L.C.CHASE_MAX);
+});
+
+test('curva: segurar a seta do lado certo ao chegar na janela também vira (decisão: fácil para criança)', () => {
+  const W = L.newWorld(ruinas([{ type: 'curva', wy: 400, side: 'L' }]), F);
+  const out = run(W, 4, V => inp({ dir: 400 - V.p.d < 200 ? -1 : 0 }));
+  assert.strictEqual(trips(out).length, 0);
+});
+
 test('a cobra só recua com o lamen: o tempo sem tropeçar não muda nada', () => {
   const W = L.newWorld(ruinas([{ type: 'raiz', wy: 200, x: 180, w: 120 }, { type: 'lamen', wy: 1500, x: 180 }]), F);
   run(W, 3);

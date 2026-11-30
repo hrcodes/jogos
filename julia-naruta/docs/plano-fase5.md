@@ -1,7 +1,7 @@
 # Plano — Fase 5 "Ruínas da Cobra" (última fase, chefão inspirado no Orochimaru)
 
-Criado em 2026-11-29. Status: **plano guardado, arte aprovada, código não começou**. A fase 4
-(Ginkaze) já está no main (commit 8451897); quem decide quando começar é o Helder.
+Criado em 2026-11-29. Status: **implementado em 2026-11-30** (branch `feat/fase5`; relatório em `docs/execucoes/2026-11-30-fase5-ruinas.md`). Começou
+depois da fase 4 (Ginkaze) entrar no main (commit 8451897).
 
 ## Estado do código depois da fase 4 (ler antes de começar)
 - A fase 4 é outro tipo de fase: lógica em `src/tronco.js` (`window.Tronco`), entrada em

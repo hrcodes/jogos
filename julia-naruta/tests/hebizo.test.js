@@ -128,6 +128,20 @@ test('todo ataque tem aviso: ele para com o braço brilhando antes de lançar', 
   }
 });
 
+test('com o anel ativo ele também para no aviso e no bote (regressão da revisão)', () => {
+  const W = arena(N);
+  W.boss.ring = { t: 99, rot: 0, gap: 0 };
+  W.boss.t = 99; W.boss.boteCd = 99; W.boss.phase = 'wind'; W.boss.pt = 1; W.boss.att = 'mira';
+  W.p.x = 60; W.p.ay = -100; W.p.inv = 99;
+  const x = W.boss.x, y = W.boss.y;
+  run(W, 0.3);
+  assert.strictEqual(W.boss.phase, 'wind');
+  assert.ok(W.boss.x === x && W.boss.y === y, 'parado no aviso');
+  W.boss.phase = 'bite'; W.boss.pt = 1;
+  run(W, 0.2);
+  assert.ok(W.boss.x === x && W.boss.y === y, 'parado no bote');
+});
+
 test('leque: 3 cobrinhas no Fácil e no Normal, 5 no Impossível', () => {
   for (const [m, n] of [[F, 3], [N, 3], [I, 5]]) {
     const W = arena(m);

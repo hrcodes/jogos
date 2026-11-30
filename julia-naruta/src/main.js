@@ -294,7 +294,7 @@
     }
     if (e.code === 'Space') { if (!e.repeat) { jumpBuffer = 0.12; tapAny = true; } e.preventDefault(); }
     if (e.code === 'Enter') tapAny = true;
-    if (e.code === 'Escape' && (state === 'dead' || state === 'pause')) toTitle();
+    if (e.code === 'Escape' && (state === 'dead' || state === 'pause' || state === 'final')) { fin = null; toTitle(); }
     else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
     if (e.code === 'KeyM') toggleMute();
   });
@@ -993,14 +993,20 @@
     const y = SY(a.wy) - 70;
     if (y < -160 || y > C.H + 40) return;
     obj5('portao', C.W / 2, y, 2.25);
-    if (open) { rect(C.W / 2 - 122, y - 46, 244, 118, '#1c1c16'); rect(C.W / 2 - 122, y + 60, 244, 12, '#8e9078'); }
+    if (open) {                                       // portas abertas: o chão continua pela passagem, com sombra em cima
+      rect(C.W / 2 - 122, y - 46, 244, 118, '#8e9078');
+      for (let i = 0; i < 4; i++) rect(C.W / 2 - 122, y - 40 + i * 30, 244, 2, '#6a6c58');
+      const g = ctx.createLinearGradient(0, y - 46, 0, y + 30); g.addColorStop(0, 'rgba(20,20,14,.85)'); g.addColorStop(1, 'rgba(20,20,14,0)');
+      ctx.fillStyle = g; ctx.fillRect(C.W / 2 - 122, y - 46, 244, 76);
+      rect(C.W / 2 - 134, y - 46, 12, 118, '#6e705c'); rect(C.W / 2 + 122, y - 46, 12, 118, '#6e705c');   // as folhas da porta encostadas
+    }
   }
   // cabeça da cobra gigante na parte de baixo: longe (só o focinho), perto, colada (tela treme)
   const COBRA_Y = [C.H - 52, C.H - 128, C.PY - 26];
   function drawCobra(dt) {
     const fx = W.fx; if (!fx || fx.gone) return;
     const caught = state === 'dead';
-    const ty = caught ? C.PY - 120 : COBRA_Y[Math.min(2, W.cobra)];
+    const ty = caught ? C.PY - 120 : COBRA_Y[Math.min(COBRA_Y.length - 1, W.cobra)];
     fx.cobraY += (ty - fx.cobraY) * Math.min(1, dt * (caught ? 6 : 3));
     fx.cobraX += (Math.max(110, Math.min(250, W.p.x)) - fx.cobraX) * Math.min(1, dt * 2);
     fx.bite = Math.max(0, fx.bite - dt);
@@ -1220,7 +1226,7 @@
     }
 
     // sombra no chão (some quando ela sobe)
-    ellipse(cxs, 260 + h - 4, Math.max(4, 40 - Math.abs(260 - y) * 0.6), 9, 'rgba(60,30,0,.35)');
+    ellipse(cxs, 260 + h - 4, Math.max(4, 40 - (260 - y) * 0.6), 9, 'rgba(60,30,0,.35)');   // igual à abertura; o piso protege a volta (ela vem de cima)
 
     // a Julia: o "de" até o POF, o "para" depois; branca na carga e na revelação
     const spr = t >= 3.9 ? cfg.to : cfg.from;
