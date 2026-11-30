@@ -229,8 +229,13 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
 - Obstáculos:
   - **Raiz, coluna caída e buraco:** pule (cair no buraco é tropeço: ela se agarra e sobe).
   - **Arco baixo:** abaixe.
-  - **Estátua de cobra:** os olhos acendem e a língua atravessa o caminho: baixa = pule ("PULE!"), alta = abaixe.
-  - **Língua da cobra gigante:** uma faixa vermelha marca onde a Julia está; em 1 s a língua sobe por ela. Saia da faixa.
+  - **Estátua de cobra:** os olhos acendem e a língua atravessa o caminho. A cena mostra a altura (2026-11-30,
+    Helder: "não tá claro quando vai pular ou abaixar"): **língua baixa** sai da estátua grande rente ao chão e
+    passa pelo piso → **pule** ("LINGUA BAIXA: PULE!"); **língua alta** sai de uma estátua pequena em cima de uma
+    coluna, flutua com a sombra no chão ligada por traços → **abaixe** ("LINGUA ALTA: ABAIXE!"). No aviso, uma
+    língua fantasma pisca onde ela vai passar.
+  - **Língua da cobra gigante:** uma faixa vermelha marca onde a Julia está; em 1 s a língua sobe por ela.
+    **Pular não adianta: saia para o lado** ("PRO LADO! < >", com setas piscando dos dois lados dela).
   - **Curva:** o corredor acaba num muro com seta ("< VIRE!"); aperte o lado certo na hora e **a câmera
     gira 90°**. Lado errado, cedo demais ou atrasado: bate no muro (tropeço) e vira mesmo assim.
   - **Pedra do teto** (segunda metade): a sombra cresce; saia de baixo.
