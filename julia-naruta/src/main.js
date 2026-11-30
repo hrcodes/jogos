@@ -1419,7 +1419,7 @@
   }
   function troncoBegin() {                          // fim da captura: começa a sequência
     W.sub = 'play'; W.st = 0; presses.length = 0;
-    banner = { text: 'FASE 4: SOLTE-SE!', t: 1.6 }; helpT = 4.5;
+    banner = { text: 'FASE 4: SOLTE-SE!', t: 1.6 }; helpT = 2;
     musicTrack('tronco');
   }
   function troncoWin() {                            // depois da Ginkaze cair: VITÓRIA
@@ -1644,7 +1644,10 @@
     drawSparks(state === 'play' ? dt : 0);
     if (flash > 0) { flash -= dt; ctx.globalAlpha = Math.max(0, flash * 2); rect(0, 0, C.W, C.H, '#fff3b0'); ctx.globalAlpha = 1; }
     if (W.sub !== 'intro') drawTroncoHUD();
-    if (state === 'play') { drawBanner(dt); if (helpT > 0 && W.sub === 'play') { helpT -= dt; drawHelp(250, Math.min(1, helpT * 2)); } }
+    if (state === 'play') { drawBanner(dt); if (helpT > 0 && W.sub === 'play') {   // COMO JOGAR: 2 s; apertou qualquer coisa, some na hora (regra do Helder)
+      if (keys.left || keys.right || keys.up || keys.down || keys.duck || jumpBuffer > 0) helpT = Math.min(helpT, 0.2);
+      helpT -= dt; drawHelp(250, Math.min(1, helpT * 4));
+    } }
     if (state === 'pause') {
       rect(0, 0, C.W, C.H, 'rgba(60,20,0,.55)'); text('PAUSA', C.W / 2, 240, 16, '#fff8e7');
       button('CONTINUAR', 290, togglePause, true);
