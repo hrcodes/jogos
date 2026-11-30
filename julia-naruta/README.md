@@ -322,3 +322,8 @@ quem fica parada, só pula ou só abaixa é pega pela cobra; quem fica parada na
 ## Rodar local
 `python3 -m http.server` na pasta `Jogos/` e abrir `/julia-naruta/` (`?debug` expõe
 `window.__jn`).
+
+## Vídeo de propaganda (2026-11-30)
+`video/`: 30 s, gameplay real jogado pelo robô, letreiros e trilha com as melodias do jogo. Em `video/saida/`:
+`propaganda.mp4` (em pé, 9:16), `propaganda-16x9.mp4` (deitado), `previa.mp4` (6 s muda, card da página
+inicial dos jogos) e `previa.gif` (para README do GitHub). Como refazer em `video/README.md`.

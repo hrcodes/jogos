@@ -1,0 +1,17 @@
+[
+  { "id": "piquenique",   "cena": "prologo", "de": 40,  "quadros": 45 },
+  { "id": "feitico",      "cena": "prologo", "de": 115, "quadros": 90 },
+  { "id": "transformacao","cena": "prologo", "de": 275, "quadros": 90 },
+  { "id": "titulo",       "cena": "prologo", "de": 380, "quadros": 45 },
+  { "id": "floresta",     "cena": "fase:1",  "de": 100, "quadros": 45 },
+  { "id": "yorukage",     "cena": "chefe:1", "de": 180, "quadros": 45 },
+  { "id": "mar",          "cena": "fase:2",  "de": 262, "quadros": 45 },
+  { "id": "momohana",     "cena": "chefe:2", "de": 140, "quadros": 45 },
+  { "id": "terra",        "cena": "fase:3",  "de": 205, "quadros": 45 },
+  { "id": "iwaashi",      "cena": "chefe:3", "de": 335, "quadros": 45 },
+  { "id": "tronco",       "cena": "fase:4",  "de": 250, "quadros": 45 },
+  { "id": "ruinas",       "cena": "fase:5",  "de": 445, "quadros": 45 },
+  { "id": "hebizo",       "cena": "chefe:5", "de": 30,  "quadros": 135 },
+  { "id": "amigos",       "cena": "final",   "de": 268, "quadros": 45 },
+  { "id": "fim",          "cena": "final",   "de": 800, "quadros": 90 }
+]

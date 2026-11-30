@@ -23,14 +23,19 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
 - A página inicial (`index.html` na raiz) lista os jogos; acrescente um card ao publicar um novo.
 - Card com vídeo (2026-11-29, Piscina do Douglinhas): prévia muda em loop (mp4 pequeno, não GIF) e
   botão "▶ Ver vídeo" que abre o vídeo completo com som numa janela — só baixa no clique; em pé no
-  celular, deitado no PC. Os arquivos ficam na pasta do jogo (`<jogo>/video/saida/`).
+  celular, deitado no PC. Os arquivos ficam na pasta do jogo (`<jogo>/video/saida/`). Um só player
+  (`<dialog id="video">`) para todos os cards: cada card diz a pasta em `data-video`.
 
 ## Jogos
 
 | Jogo | Pasta | Status |
 |---|---|---|
 | Piscina do Douglinhas | `piscina-do-douglinhas/` | completo (5 fases) |
-| Julia-Naruta | `julia-naruta/` | completo (2026-11-30): história dos amigos, 5 fases com 5 chefes e o final |
+| Julia-Naruta | `julia-naruta/` | completo (2026-11-30): história dos amigos, 5 fases com 5 chefes e o final; vídeo de propaganda |
+
+**Julia-Naruta** — prévia do vídeo de propaganda ([em pé](julia-naruta/video/saida/propaganda.mp4) · [deitado](julia-naruta/video/saida/propaganda-16x9.mp4)):
+
+![Prévia do vídeo da Julia-Naruta](julia-naruta/video/saida/previa.gif)
 
 ## Licença
 

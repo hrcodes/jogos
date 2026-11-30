@@ -8,3 +8,6 @@ node_modules/
 # vídeo de propaganda: quadros capturados e música gerada (refazer com npm run tudo)
 piscina-do-douglinhas/video/public/gameplay/
 piscina-do-douglinhas/video/public/tema.wav
+julia-naruta/video/public/gameplay/
+julia-naruta/video/public/sprites/
+julia-naruta/video/public/trilha.wav
