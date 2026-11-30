@@ -1,8 +1,8 @@
 # Julia-Naruta
 
 Status: fase 1 completa (floresta + chefona Yorukage). Fase 2 (mar + chefona Momohana) completa.
-Fase 3 (terra + chefe Iwaashi) completa. Fase 4 (amarrada no tronco + chefona Ginkaze) completa,
-aguardando o teste do Helder (2026-11-30).
+Fase 3 (terra + chefe Iwaashi) completa. Fase 4 (amarrada no tronco + chefona Ginkaze) completa.
+Fase 5 (ruínas + chefe Hebizō + final do jogo) completa, aguardando o teste do Helder (2026-11-30).
 
 Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 
@@ -62,6 +62,15 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   tem que apertar a **sequência de teclas** pedida (setas e AÇÃO), cada vez mais rápida. **3º erro
   perde.** Começa com a animação da Ginkaze prendendo a Julia. Impossível: só mais rápido e mais
   longo, sem truque. Vencendo: a Ginkaze fica triste, entrega um lamen e cai derrotada.
+- Fase 5 (2026-11-29, plano em `docs/plano-fase5.md`): a última. Chefão **Hebizō**, inspirado no
+  Orochimaru sem ser ele: pele branca, olhos amarelos de cobra, cabelo curto, roupa creme com a corda
+  roxa e uma **cobra na cintura**. Corrida **tipo Temple Run** nas ruínas com uma **cabeça gigante de
+  cobra atrás**: **o 3º tropeço pega**; a cobra **só recua com o lamen**; na curva **a câmera gira 90°**.
+  Na luta, a esfera azul (**Rabluegan**) **enche apertando o Ctrl (botão CARREGA) sem parar**; parando ou
+  apertando devagar, a barra esvazia (pedido do Helder, 2026-11-30). Cheia, é só **encostar nele**. No fim os
+  ex-chefes prendem o Hebizō numa jaula, todos comem lamen na barraca, a Julia **volta ao normal**
+  (animação tão bem feita quanto a transformação do começo) e aparece **"OBRIGADO POR AJUDAR A JULIA
+  EM SUA JORNADA!"**. Arte aprovada como está em `arte/previa-fase5.png`.
 - O easter egg mostra a foto real (`arte/julia-foto.jpg`, gravada sem metadados). Decisão do
   Helder, sabendo que o repo é público (2026-11-29).
 
@@ -211,9 +220,54 @@ Modos (`Logic.MODES`), escolhidos na tela inicial e salvos no navegador:
 
 O Impossível é "bem difícil, mas não impossível": o robô dos testes zera sem dano.
 
+## Como joga (fase 5: ruínas da cobra)
+- Liberada ao vencer a Ginkaze. A Julia **corre sem parar** (fica mais rápida com o tempo) por ruínas
+  antigas, e a **cabeça de uma cobra gigante** vem atrás, na parte de baixo da tela: longe (só o focinho),
+  perto ou colada (a tela treme). Não tem vida na corrida: **cada tropeço deixa a cobra mais perto e o
+  3º, ela pega** ("A COBRA TE PEGOU!"). Só o **lamen** faz ela recuar.
+- Controles: ◀ ▶ desviam e viram; **▲ ou PULA** pula; **▼ ou ABAIXA** abaixa (não tem acelerar nem frear).
+- Obstáculos:
+  - **Raiz, coluna caída e buraco:** pule (cair no buraco é tropeço: ela se agarra e sobe).
+  - **Arco baixo:** abaixe.
+  - **Estátua de cobra:** os olhos acendem e a língua atravessa o caminho: baixa = pule ("PULE!"), alta = abaixe.
+  - **Língua da cobra gigante:** uma faixa vermelha marca onde a Julia está; em 1 s a língua sobe por ela. Saia da faixa.
+  - **Curva:** o corredor acaba num muro com seta ("< VIRE!"); aperte o lado certo na hora e **a câmera
+    gira 90°**. Lado errado, cedo demais ou atrasado: bate no muro (tropeço) e vira mesmo assim.
+  - **Pedra do teto** (segunda metade): a sombra cresce; saia de baixo.
+- Dois pergaminhos: no meio (5600) e antes do portão (10800); voltar por eles deixa a cobra longe.
+- No fim a Julia passa pelo **portão**, que fecha; a cobra bate nele ("BAM!") e vira fumaça: era o Hebizō.
+- **Chefe Hebizō — arena livre:** a **esfera azul (Rabluegan)** fica na mão da Julia e **enche apertando
+  Ctrl (no celular, o botão CARREGA) sem parar** ("APERTE CTRL SEM PARAR!"); parando ou apertando devagar, a
+  barra embaixo do nome dele esvazia. Cheia, fica cheia. **Cheia ("ENCOSTE NELE!"): encoste nele** → "VUUUSH!", ele perde 1 vida e a
+  carga zera. Encostar sem carga não faz nada. Ele anda em volta dela e **foge quando a esfera está
+  cheia**; antes de cada ataque **para com a mão brilhando roxo** (a brecha para chegar perto):
+  - **Cobrinha mirada** e **leque** de cobrinhas: desvie.
+  - **Anel de cobras** girando em volta dele, **com uma brecha**: entre por ela.
+  - **Bote da cintura:** perto dele sem carga, aparece um círculo vermelho e a cobra da cintura morde. Saia.
+  - Com **3 acertos ele troca de pele** ("ELE TROCOU DE PELE!"), deixa a pele velha no chão e fica mais rápido.
+  - **6 acertos** vencem. Na luta a Julia tem 3 vidas; levar golpe gasta carga (Fácil não, Normal metade, Impossível tudo).
+- **Final** (um toque avança cada parte): os ex-chefes aparecem num POF! e baixam a jaula no Hebizō
+  ("PRESO!") → barraca de lamen à noite, todos comendo e a pilha de potes da Julia crescendo → a Julia
+  pula do banquinho e **volta a ser ela mesma** (a transformação do começo, ao contrário: "!", aura,
+  folhas, feixe de luz, POF!, a bandana some num brilho) e sorri para a tela → **FIM** com
+  "OBRIGADO POR AJUDAR A JULIA EM SUA JORNADA!", a medalha, JOGAR DE NOVO e MENU.
+
+| Modo | Velocidade da corrida | Lamens (fazem a cobra recuar) | Rabluegan: cada toque / esvazia por s | Aviso do ataque | Descanso | Extra |
+|---|---|---|---|---|---|---|
+| Fácil | 1,00× → 1,25× | 4 | 10% / 10% | 0,8 s | 1,4 s | cobrinhas só retas; golpe não gasta carga |
+| Normal | 1,12× → 1,45× | 2 | 8% / 15% | 0,62 s | 1,1 s | cobrinhas fazem curva depois da troca de pele; golpe gasta metade |
+| Impossível | 1,40× → 1,85× | 0 | 7% / 20% | 0,5 s | 0,8 s | +10 obstáculos; curva sempre; leque de 5; golpe zera a carga |
+
+Apertando 6 vezes por segundo, a esfera enche em uns 2 s no Fácil, 3 s no Normal e 5 s no Impossível;
+1 vez por segundo não enche em nenhum modo.
+
+No Impossível, sem lamen, a cobra nunca recua: 2 tropeços na corrida inteira é o limite.
+
 ## Como funciona
-- `index.html` + `src/logic.js` (regras, sem DOM, testado), `src/tronco.js` (regras da fase 4), `src/levels.js` (dados da
-  fase), `src/main.js` (desenho, controles, sons, telas). Sem build e sem biblioteca.
+- `index.html` + `src/logic.js` (regras, sem DOM, testado; inclui a perseguição e o Hebizō da fase 5), `src/tronco.js`
+  (regras da fase 4), `src/levels.js` (dados da fase), `src/main.js` (desenho, controles, sons, telas). Sem build e sem biblioteca.
+- A transformação da abertura e a volta ao normal do final usam a mesma função (`transformCore` no `main.js`),
+  só com os sprites trocados.
 - Tela lógica 360×640 (em pé) que escala para a tela.
 - Cada publicação troca o `?v=` dos scripts no `index.html` (as imagens herdam): sem isso o celular
   fica até 10 min com a versão velha no cache do GitHub Pages.
@@ -228,6 +282,12 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
 - `arte/sprite_fase4.py` → `arte/ginkaze.png` (parada, torcendo 1 e 2, rindo, nervosa, triste, entrega
   o lamen; caída 104x64 no fim), `arte/julia-amarrada.png` (amarrada, força, aflita, solta),
   `arte/fase4-objetos.png` (tronco, corda, corda rompida, lamen; alinhados embaixo) e `arte/previa-fase4.png`.
+- `arte/sprite_fase5.py` → `arte/hebizo.png` (parado 1 e 2, andando 1 e 2, lança, rindo, machucado, trocando
+  de pele, preso), `arte/cobra-gigante.png` (cabeça vista de cima: fechada, meio aberta, aberta; 120x112),
+  `arte/fase5-objetos.png` (raiz, coluna, buraco, arco, estátua apagada/acesa, muro da curva, pedra do teto,
+  cobrinha 1 e 2, pele velha, jaula, portão, língua; alinhados embaixo), `arte/fase5-final.png` (barraca,
+  pote vazio e cheio, Julia comendo 1–3, Julia sorrindo) e `arte/previa-fase5.png`. O script imprime os
+  recortes usados no `main.js`.
 - Rodar com `uv run --with pillow python arte/<arquivo>.py`.
 
 ## Testes
@@ -238,6 +298,9 @@ simulando ~1 s à frente; o teste exige que ele zere a fase **sem levar dano** e
 Fase 3: `tests/fase3.test.js` (corrida) e `tests/iwaashi.test.js` (chefe); o robô defende, soca e foge.
 Fase 4: `tests/fase4.test.js` — uma "pessoa" com reação de 0,3 s por tecla se solta em todos os modos
 sem errar; com 0,45 s perde no Impossível (e passa no Fácil); parada ou apertando aleatório perde.
+Fase 5: `tests/fase5.test.js` (perseguição) e `tests/hebizo.test.js` (chefe). O robô zera a corrida **sem
+tropeçar** e vence o Hebizō **sem levar golpe** nos 3 modos (também do pergaminho do meio e com 3 sementes);
+quem fica parada, só pula ou só abaixa é pega pela cobra; quem fica parada na luta perde.
 
 ## Rodar local
 `python3 -m http.server` na pasta `Jogos/` e abrir `/julia-naruta/` (`?debug` expõe

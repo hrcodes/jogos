@@ -35,6 +35,18 @@
     IWA_R: 22, IWA_DIST: 120, IWA_MOVE: 120, IWA_DASH: 480, IWA_REACH: 58, IWA_SWEEP_R: 72, IWA_HOP: 0.35,
     IWA_SWEEP_HOT: 0.3, IWA_AIR: 1.0, IWA_TRACK: 200, IWA_LAND_R: 38, IWA_BACK: 0.7, IWA_PESOS: 1.4,
     IWA_FAST: 1.3, PUNCH_CD: 0.35,
+    // fase 5 (ruínas): corre sem parar com a cobra gigante atrás. Tropeçar faz a cobra avançar; o 3º pega.
+    CHASE_MAX: 3, TRIP: 0.45, TRIP_SLOW: 0.5, TRIP_INV: 1.0,
+    LING_WARN: 0.7, LING_HOT: 0.28, LING_BAND: 40,          // língua da estátua: atravessa o caminho
+    TONGUE_WARN: 1.0, TONGUE_HOT: 0.3, TONGUE_W: 44,        // língua da cobra gigante: a faixa dela
+    CURVA_WARN: 1.3, CURVA_WIN: 0.55,                       // curva: aviso e janela para virar (s)
+    TETO_WARN: 1.0, TETO_HOT: 0.25, TETO_R: 30,             // pedra caindo do teto
+    // chefe Hebizō (fase 5): a esfera (Rabluegan) carrega sozinha; cheia, encostar nele tira 1 vida
+    HEBI_R: 22, HEBI_TOUCH: 10, HEBI_ORBIT: 130, HEBI_FLEE: 180, HEBI_MOVE: 95, HEBI_FULL_MOVE: 150,
+    HEBI_FAST: 1.3, HEBI_BACK: 0.7, HEBI_PELE: 1.4, HEBI_CAST: 0.35,
+    SNAKE_V: 165, SNAKE_R: 9, SNAKE_TURN: 1.6, SNAKE_CURVE_T: 1.3,
+    RING_R: 62, RING_N: 10, RING_T: 3.0, RING_SPIN: 1.5,
+    BOTE_R: 58, BOTE_HOT: 0.2, BOTE_CD: 2.5,
   };
 
   /* Modos: speed = velocidade do caminho; foe = velocidade dos inimigos; inv = tempo
@@ -46,15 +58,22 @@
     facil: { id: 'facil', name: 'FACIL', speed: 1, foe: 1, inv: 1, lives: 3, items: true, dodge: 0.35, block: 0, fire: 1.7, rage: 1,
       lock: 0.6, cd: 1.4, rocks: 3,
       // Iwaashi: wind = aviso antes do golpe; stun = janela do contra-ataque; rest = descanso entre golpes
-      iw: { wind: 0.8, stun: 1.2, rest: 1.3, combo: false, feint: false } },
+      iw: { wind: 0.8, stun: 1.2, rest: 1.3, combo: false, feint: false },
+      // fase 5: chase = velocidade início → fim; hb = Hebizō (pump = quanto cada toque no Ctrl enche o Rabluegan,
+      // decay = quanto ele esvazia por segundo sem apertar (2026-11-30, pedido do Helder: carregar apertando sem parar),
+      // wind = aviso do ataque, rest = descanso, fan = cobras no leque, curve 0 nunca / 1 depois da pele / 2 sempre,
+      // lose = quanto da carga perde ao levar golpe, bote = aviso do bote da cobra da cintura)
+      chase: [1, 1.25], hb: { pump: 0.1, decay: 0.1, wind: 0.8, rest: 1.4, fan: 3, curve: 0, flee: 1, lose: 0, bote: 0.7 } },
     normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true, dodge: 0.4, block: 0, fire: 1.4, rage: 2,
       lock: 0.5, cd: 1.1, rocks: 3,
-      iw: { wind: 0.62, stun: 0.8, rest: 1.0, combo: true, feint: false } },
+      iw: { wind: 0.62, stun: 0.8, rest: 1.0, combo: true, feint: false },
+      chase: [1.12, 1.45], hb: { pump: 0.08, decay: 0.15, wind: 0.62, rest: 1.1, fan: 3, curve: 1, flee: 1, lose: 0.5, bote: 0.55 } },
     // Impossível: bem mais rápido, galhos mais estreitos, chuva mais apertada e obstáculos extras
     impossivel: { id: 'impossivel', name: 'IMPOSSIVEL', speed: 1.4, foe: 1.65, inv: 0.45, lives: 3, items: false,
       hard: true, narrow: 22, rain: 0.82, dodge: 0.45, block: 0.35, fire: 1.15, rage: 3,
       lock: 0.42, cd: 0.8, rocks: 2, double: true,
-      iw: { wind: 0.5, stun: 0.5, rest: 0.75, combo: true, feint: true } },
+      iw: { wind: 0.5, stun: 0.5, rest: 0.75, combo: true, feint: true },
+      chase: [1.4, 1.85], hb: { pump: 0.07, decay: 0.2, wind: 0.5, rest: 0.8, fan: 5, curve: 2, flee: 1.15, lose: 1, bote: 0.45 } },
   };
 
   const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
@@ -62,7 +81,7 @@
 
   function createPlayer(d, mode) {
     return { x: C.W / 2, d: d || 0, z: 0, vz: 0, duck: false, speed: 0, lives: mode.lives,
-      inv: 0, hurt: 0, step: 0, fallT: 0, respawn: null, lastB: null, shotCd: 0, ay: 0, face: 'up', guard: false, punchT: 0, punchCd: 0 };   // face: para onde o corpo vira (arena livre)
+      inv: 0, hurt: 0, trip: 0, charge: 0, full: false, step: 0, fallT: 0, respawn: null, lastB: null, shotCd: 0, ay: 0, face: 'up', guard: false, punchT: 0, punchCd: 0 };   // face: para onde o corpo vira (arena livre)
   }
 
   /* Monta os obstáculos a partir dos dados da fase (cópias), a partir de `from`. */
@@ -73,6 +92,7 @@
       if (src.wy < (from || 0) + 1 && !zona) continue;
       if (zona && src.wy1 < (from || 0)) continue;
       if (src.type === 'lamen' && !mode.items) continue;
+      if (src.facil && mode.id !== 'facil') continue;      // fase 5: lamen extra só no Fácil
       if (src.hard && !mode.hard) continue;              // obstáculo só do Impossível
       const e = Object.assign({ alive: true, on: false }, src);
       if (e.type === 'cortina' || e.type === 'estacas') e.hot = false;
@@ -85,7 +105,7 @@
     const start = from || 0;
     const W = { level, mode, t: 0, p: createPlayer(start, mode), ents: buildLevel(level, start, mode),
       branches: level.branches ? level.branches.map(b => mode.narrow ? Object.assign({}, b, { x0: b.x0 + mode.narrow, x1: b.x1 - mode.narrow }) : b) : null,
-      checkpoint: from ? from : null, done: false, boss: null, shots: [], rng: 12345 + start };
+      checkpoint: from ? from : null, done: false, boss: null, shots: [], rng: 12345 + start, cobra: 0 };
     const b = branchAt(W, start);
     if (b) { W.p.x = Math.max(b.x0 + C.PW, Math.min(b.x1 - C.PW, W.p.x)); W.p.lastB = b; }
     if (from) W.p.inv = 1.2;
@@ -102,6 +122,15 @@
   function hurt(W, type, out) {
     const p = W.p;
     if (p.inv > 0) return;
+    if (W.level.chase && !W.boss) {        // fase 5: tropeça (não perde vida) e a cobra chega mais perto
+      W.cobra = Math.min(C.CHASE_MAX, W.cobra + 1); p.trip = C.TRIP; p.inv = C.TRIP_INV; p.duck = false;
+      out.push({ kind: 'damage', type, chase: true, cobra: W.cobra, result: W.cobra >= C.CHASE_MAX ? 'dead' : 'hurt' });
+      return;
+    }
+    if (W.boss && W.boss.kind === 'hebi') {   // Hebizō: levar golpe gasta carga (conforme o modo) e ele ri
+      p.charge *= 1 - W.mode.hb.lose; if (p.charge < 1) p.full = false;
+      W.boss.laughT = 0.9;
+    }
     p.lives -= 1; p.hurt = C.HURT; p.inv = C.HURT + C.INV * W.mode.inv; p.z = 0; p.vz = 0; p.duck = false;
     out.push({ kind: 'damage', type, result: p.lives <= 0 ? 'dead' : 'hurt' });
   }
@@ -235,7 +264,7 @@
   /* Na arena: pedras e a Momohana são sólidas (pulando passa por cima das pedras); fica dentro da água. */
   function arenaBlock(W, dt) {
     const p = W.p, b = W.boss;
-    if (!b || (b.kind !== 'momo' && b.kind !== 'iwa')) return;
+    if (!b || (b.kind !== 'momo' && b.kind !== 'iwa' && b.kind !== 'hebi')) return;
     let budget = Math.max(6, 360 * dt);            // desliza para fora (sem teletransporte de 30 px), por quadro
     const push = (cx, cy, R) => {
       const d = dist(p.x, p.ay, cx, cy);
@@ -247,6 +276,7 @@
     };
     for (let pass = 0; pass < 3; pass++) {
       if (b.kind === 'iwa') { if (!b.dead && !['dash', 'hop', 'air', 'lock'].includes(b.phase)) push(b.x, b.y, C.IWA_R + R_JULIA); }
+      else if (b.kind === 'hebi') { if (!b.dead && b.phase !== 'back') push(b.x, b.y, C.HEBI_R + R_JULIA); }
       else {
         if (p.z <= C.JUMP_CLEAR) for (const r of b.rocks) if (r.alive) push(r.x, r.y, ROCK_LIM);
         if (!b.dead && b.phase !== 'lock') push(b.x, b.y, R_MOMO + R_JULIA);
@@ -406,7 +436,152 @@
     }
   }
 
+
+  /* ---------- chefe Hebizō (fase 5): arena livre ----------
+   * O Rabluegan (esfera azul na mão da Julia) enche apertando sem parar (e esvazia se parar). Cheio: encostar nele tira 1 vida e
+   * zera a carga. Ele anda em volta dela mandando cobrinhas (mirada, leque, anel com uma brecha) e
+   * foge quando a esfera está cheia; antes de cada ataque ele para (a brecha). Perto dela sem carga, a
+   * cobra da cintura dá um bote. Com 3 acertos troca de pele e fica mais rápido (e, conforme o modo,
+   * as cobrinhas passam a fazer curva atrás dela). 6 acertos vencem. */
+  const HEBI_HOME = { x: C.W / 2, y: 170 };
+  const hebiFast = b => (b.skin ? C.HEBI_FAST : 1);
+  const hebiCurve = (W, b) => W.mode.hb.curve === 2 || (W.mode.hb.curve === 1 && b.skin);
+  const inArena = (x, y, m) => [Math.max(ARENA.x0 + m, Math.min(ARENA.x1 - m, x)), Math.max(ARENA.y0 + m, Math.min(ARENA.y1 - m, y))];
+  function startHebi(W, e, out) {
+    W.boss = { kind: 'hebi', x: HEBI_HOME.x, y: HEBI_HOME.y, hp: C.BOSS_HP, t: 0, phase: 'idle', pt: C.BOSS_INTRO + 0.6,
+      att: null, snakes: [], ring: null, skin: false, peles: [], hurtT: 0, dead: false, deadT: 0, boteCd: 0,
+      face: 1, moving: false, laughT: 0, orbit: 1, orbitT: 3, fromX: 0, fromY: 0, tx: 0, ty: 0 };
+    W.arena = e.wy; W.shots = [];
+    W.p.x = C.W / 2; W.p.ay = -60; W.p.charge = 0; W.p.full = false;
+    out.push({ kind: 'boss-start', boss: 'hebi' });
+  }
+  function hebiSnake(W, b, ang, curve) {
+    const v = C.SNAKE_V * W.mode.foe * hebiFast(b);
+    b.snakes.push({ x: b.x + Math.cos(ang) * 26, y: b.y + Math.sin(ang) * 26, vx: Math.cos(ang) * v, vy: Math.sin(ang) * v, t: 0, curve });
+  }
+  function ringSnakes(b) {                       // posições das cobras do anel (sem as duas da brecha)
+    const r = b.ring, pts = [];
+    if (!r) return pts;
+    for (let i = 0; i < C.RING_N; i++) {
+      if (i === r.gap || i === (r.gap + 1) % C.RING_N) continue;
+      const a = r.rot + i * 2 * Math.PI / C.RING_N;
+      pts.push({ x: b.x + Math.cos(a) * C.RING_R, y: b.y + Math.sin(a) * C.RING_R, a });
+    }
+    return pts;
+  }
+  function stepHebi(W, input, dt, out) {
+    const b = W.boss, p = W.p, m = W.mode, hb = m.hb, fast = hebiFast(b);
+    if (b.dead) { b.deadT += dt; b.snakes = []; b.ring = null; return; }
+    b.t += dt;
+    if (b.hurtT > 0) b.hurtT = Math.max(0, b.hurtT - dt);
+    if (b.laughT > 0) b.laughT = Math.max(0, b.laughT - dt);
+    if (b.boteCd > 0) b.boteCd = Math.max(0, b.boteCd - dt);
+    // o Rabluegan enche apertando sem parar (Ctrl / botão CARREGA); parado ou devagar, esvazia. Cheio, fica cheio.
+    if (!p.full) {
+      const n = p.hurt > 0 ? 0 : (input.pump || 0);
+      p.charge = Math.max(0, Math.min(1, p.charge + n * hb.pump - (n ? 0 : hb.decay * dt)));
+      if (p.charge >= 1) { p.full = true; out.push({ kind: 'charged' }); }
+    }
+    // encostou com a esfera cheia: acerto!
+    const d = dist(p.x, p.ay, b.x, b.y);
+    if (p.full && p.hurt <= 0 && b.phase !== 'back' && b.phase !== 'pele' && d < C.HEBI_R + R_JULIA + C.HEBI_TOUCH) {
+      b.hp -= 1; b.hurtT = 0.6; p.charge = 0; p.full = false; b.ring = null;
+      out.push({ kind: 'boss-hit', hp: b.hp, x: b.x, y: b.y });
+      if (b.hp <= 0) { b.dead = true; W.done = true; b.snakes = []; out.push({ kind: 'boss-win' }); return; }
+      const k = d || 1;
+      b.fromX = b.x; b.fromY = b.y;
+      [b.tx, b.ty] = inArena(b.x + (b.x - p.x) / k * 120, b.y + (b.y - p.ay) / k * 120, 30);
+      b.phase = 'back'; b.pt = C.HEBI_BACK; b.att = null;
+      return;
+    }
+    b.pt -= dt;
+    const stop = b.phase === 'wind' || b.phase === 'cast' || b.phase === 'bote' || b.phase === 'bite';
+    b.moving = false;
+    if (!stop && (b.phase === 'idle' || (b.ring && b.phase !== 'back' && b.phase !== 'pele'))) {   // parado no aviso e no ataque (a brecha), mesmo com o anel
+      // anda em volta dela; com a esfera cheia, foge para mais longe
+      if ((b.orbitT -= dt) <= 0) { b.orbit = -b.orbit; b.orbitT = 2 + rng(W) * 2.5; }
+      const ang = Math.atan2(b.y - p.ay, b.x - p.x) + b.orbit * 0.7;
+      const R = p.full ? C.HEBI_FLEE : C.HEBI_ORBIT;
+      const [tx, ty] = inArena(p.x + Math.cos(ang) * R, p.ay + Math.sin(ang) * R, 26);
+      const k = Math.hypot(tx - b.x, ty - b.y);
+      let v = (p.full ? Math.min(C.HEBI_FULL_MOVE, C.HEBI_MOVE * m.foe * fast * hb.flee * 1.2) : C.HEBI_MOVE * m.foe * fast) * (b.ring ? 0.5 : 1);
+      const st = v * dt;
+      if (k > 1) { b.moving = true; if (k > st) { b.x += (tx - b.x) / k * st; b.y += (ty - b.y) / k * st; } else { b.x = tx; b.y = ty; } }
+      b.face = p.x >= b.x ? 1 : -1;
+    }
+    switch (b.phase) {
+      case 'idle':
+        if (!p.full && b.boteCd <= 0 && d < C.BOTE_R && b.t > C.BOSS_INTRO) {   // perto dele sem carga: bote da cintura
+          b.phase = 'bote'; b.pt = hb.bote; out.push({ kind: 'hebi-bote' }); break;
+        }
+        if (b.pt <= 0 && b.t > C.BOSS_INTRO) {
+          const opts = ['mira', 'mira', 'leque', 'anel'];
+          if (b.skin) opts.push('leque');
+          b.att = b.next || opts[Math.floor(rng(W) * opts.length)]; b.next = null;
+          if (b.att === 'anel' && b.ring) b.att = 'mira';
+          b.phase = 'wind'; b.pt = hb.wind / fast; b.face = p.x >= b.x ? 1 : -1;
+          out.push({ kind: 'hebi-wind', att: b.att });
+        }
+        break;
+      case 'wind':                                  // braço esticado, brilho roxo: vai lançar (e está parado)
+        if (b.pt <= 0) {
+          const aim = Math.atan2(p.ay - b.y, p.x - b.x), curve = hebiCurve(W, b);
+          if (b.att === 'mira') hebiSnake(W, b, aim, curve);
+          else if (b.att === 'leque') { const n = hb.fan; for (let i = 0; i < n; i++) hebiSnake(W, b, aim + (i - (n - 1) / 2) * 0.32, false); }
+          else b.ring = { t: C.RING_T, rot: rng(W) * 6.28, gap: Math.floor(rng(W) * C.RING_N) };
+          out.push({ kind: 'hebi-cast', att: b.att });
+          b.phase = 'cast'; b.pt = C.HEBI_CAST;
+        }
+        break;
+      case 'cast':
+        if (b.pt <= 0) { b.phase = 'idle'; b.pt = hb.rest; }
+        break;
+      case 'bote':                                  // a cobra da cintura recua (aviso)... e dá o bote
+        if (b.pt <= 0) { b.phase = 'bite'; b.pt = C.BOTE_HOT; out.push({ kind: 'hebi-bite' }); }
+        break;
+      case 'bite':
+        if (d < C.BOTE_R + 6) hurt(W, 'bote', out);
+        if (b.pt <= 0) { b.phase = 'idle'; b.pt = Math.max(b.pt, 0.6); b.boteCd = C.BOTE_CD; }
+        break;
+      case 'back': {                                // levou o Rabluegan: sai girando para trás
+        const k = Math.min(1, 1 - Math.max(0, b.pt) / C.HEBI_BACK);
+        b.x = b.fromX + (b.tx - b.fromX) * ease3(k); b.y = b.fromY + (b.ty - b.fromY) * ease3(k);
+        if (b.pt <= 0) {
+          if (!b.skin && b.hp <= C.BOSS_HP / 2) { b.phase = 'pele'; b.pt = C.HEBI_PELE; out.push({ kind: 'hebi-pele' }); }
+          else { b.phase = 'idle'; b.pt = hb.rest; }
+        }
+        break;
+      }
+      case 'pele':                                  // troca de pele: deixa a velha no chão e fica mais rápido
+        if (b.pt <= C.HEBI_PELE / 2 && !b.skin) { b.skin = true; b.peles.push({ x: b.x - 16, y: b.y - 4 }); }
+        if (b.pt <= 0) { b.phase = 'idle'; b.pt = 0.5; }
+        break;
+    }
+    // anel de cobras girando em volta dele (com uma brecha)
+    if (b.ring) {
+      b.ring.t -= dt; b.ring.rot += C.RING_SPIN * m.foe * dt;
+      for (const s of ringSnakes(b)) if (dist(p.x, p.ay, s.x, s.y) < C.SNAKE_R + R_JULIA) { hurt(W, 'cobra', out); break; }
+      if (b.ring.t <= 0) b.ring = null;
+    }
+    // cobrinhas andando (as de curva viram na direção dela por um tempo)
+    for (const s of b.snakes) {
+      s.t += dt;
+      if (s.curve && s.t < C.SNAKE_CURVE_T) {
+        const a = Math.atan2(s.vy, s.vx), want = Math.atan2(p.ay - s.y, p.x - s.x);
+        let da = want - a; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+        const na = a + Math.max(-C.SNAKE_TURN * dt, Math.min(C.SNAKE_TURN * dt, da)), v = Math.hypot(s.vx, s.vy);
+        s.vx = Math.cos(na) * v; s.vy = Math.sin(na) * v;
+      }
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      if (!s.dead && dist(p.x, p.ay, s.x, s.y) < C.SNAKE_R + R_JULIA) { s.dead = true; hurt(W, 'cobra', out); }
+      if (s.x < -30 || s.x > C.W + 30 || s.y < ARENA.y0 - 60 || s.y > ARENA.y1 + 60) s.dead = true;
+    }
+    b.snakes = b.snakes.filter(s => !s.dead);
+  }
+  const ease3 = k => 1 - Math.pow(1 - k, 3);
+
   function startBoss(W, e, out) {
+    if (W.level.boss === 'hebi') return startHebi(W, e, out);
     if (W.level.boss === 'momo') return startMomo(W, e, out);
     if (W.level.boss === 'iwa') return startIwa(W, e, out);
     W.boss = { x: C.W / 2, vx: C.BOSS_MOVE, hp: C.BOSS_HP, t: 0, cd: C.BOSS_INTRO + 0.4, guard: 0, tele: 0,
@@ -524,14 +699,19 @@
     const ctrl = p.hurt <= 0;
     if (p.hurt > 0) p.hurt = Math.max(0, p.hurt - dt);
     if (p.inv > 0) p.inv = Math.max(0, p.inv - dt);
+    if (p.trip > 0) p.trip = Math.max(0, p.trip - dt);
 
     // velocidade: ▲ acelera, ▼ freia; caída no chão não anda
     const mul = !ctrl ? 0 : input.spd > 0 ? C.FAST : input.spd < 0 ? C.SLOW : 1;
     const lama = W.ents.some(e => e.type === 'lama' && e.alive && p.d >= e.wy && p.d <= e.wy1);
     p.speed = C.SPEED * m.speed * mul * (lama ? C.MUD : 1);
+    if (W.level.chase) {                     // fase 5: corre sem parar (▲▼ não mudam), mais rápido com o tempo
+      const [v0, v1] = m.chase, k = Math.max(0, Math.min(1, p.d / W.level.end));
+      p.speed = C.SPEED * (v0 + (v1 - v0) * k) * (p.trip > 0 ? C.TRIP_SLOW : 1);
+    }
     if (W.boss) p.speed = 0;                 // arena: a tela para
     p.d += p.speed * dt;
-    const free = !!W.boss && (W.boss.kind === 'momo' || W.boss.kind === 'iwa');   // arena livre
+    const free = !!W.boss && (W.boss.kind === 'momo' || W.boss.kind === 'iwa' || W.boss.kind === 'hebi');   // arena livre
     p.step += p.speed * dt + (W.boss && (input.dir || (free && input.spd)) ? C.MOVE * dt : 0);
 
     // pulo e abaixar
@@ -703,10 +883,62 @@
         case 'lamen':
           if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, 18, 16) && p.hurt <= 0) {
             e.alive = false;
-            p.lives = Math.min(C.MAX_LIVES, p.lives + 1);
-            out.push({ kind: 'lamen' });
+            if (W.level.chase) { W.cobra = Math.max(0, W.cobra - 1); out.push({ kind: 'lamen', chase: true }); }   // fase 5: a cobra recua
+            else { p.lives = Math.min(C.MAX_LIVES, p.lives + 1); out.push({ kind: 'lamen' }); }
           }
           break;
+        // ---------- fase 5: ruínas ----------
+        case 'raiz':                     // baixa no chão: pule
+        case 'coluna':                   // coluna caída atravessada: pule
+          if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, e.w, e.type === 'coluna' ? 22 : 12) && !dodged(p, 'low')) hurt(W, e.type, out);
+          if (e.wy < p.d - 200) e.alive = false;
+          break;
+        case 'buraco':                   // piso quebrado: pule (cair = tropeço, ela se agarra e sobe)
+          if (overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, e.w, 36) && p.z <= C.JUMP_CLEAR) hurt(W, 'buraco', out);
+          if (e.wy < p.d - 200) e.alive = false;
+          break;
+        case 'arco':                     // viga / arco baixo atravessado: abaixe
+          if (overlap(p.x, p.d, C.PW, C.PD, C.W / 2, e.wy, C.W, 16) && !dodged(p, 'high')) hurt(W, 'arco', out);
+          if (e.wy < p.d - 200) e.alive = false;
+          break;
+        case 'estatua': {                // estátua de cobra: os olhos acendem e a língua atravessa o caminho
+          if (e.t0 == null && ahead > 0 && ahead <= p.speed * C.LING_WARN + 10) { e.t0 = W.t + C.LING_WARN; out.push({ kind: 'estatua' }); }
+          const k = e.t0 == null ? -1 : W.t - e.t0;
+          e.warn = e.t0 != null && k < 0;
+          e.hot = k >= 0 && k < C.LING_HOT;
+          if (e.hot && !e.struck && Math.abs(p.d - e.wy) * 2 < C.LING_BAND && !dodged(p, e.alt)) { e.struck = true; hurt(W, 'lingua', out); }
+          if (k >= C.LING_HOT && ahead < -200) e.alive = false;
+          break;
+        }
+        case 'lingua': {                 // língua da cobra gigante: mira a faixa dela, vem de trás; mude de lado
+          if (!e.on && p.d >= e.wy) { e.on = true; e.x = p.x; e.t0 = W.t + C.TONGUE_WARN; out.push({ kind: 'lingua' }); }
+          if (!e.on) break;
+          const k = W.t - e.t0;
+          e.warn = k < 0;
+          e.hot = k >= 0 && k < C.TONGUE_HOT;
+          if (e.hot && !e.struck && Math.abs(p.x - e.x) * 2 < C.TONGUE_W + C.PW) { e.struck = true; hurt(W, 'lingua', out); }
+          if (k >= C.TONGUE_HOT) e.alive = false;
+          break;
+        }
+        case 'curva': {                  // o corredor vira: aperte o lado certo na hora (a câmera gira 90°)
+          e.warn = !e.turned && ahead > 0 && ahead <= p.speed * C.CURVA_WARN + 40;
+          const win = ahead > -4 && ahead <= Math.max(60, p.speed * C.CURVA_WIN);
+          if (!e.turned && win && ctrl && input.dir === (e.side === 'L' ? -1 : 1)) { e.turned = true; out.push({ kind: 'curva', side: e.side }); }
+          if (!e.turned && p.d >= e.wy) { e.turned = true; e.bump = true; hurt(W, 'muro', out); out.push({ kind: 'curva', side: e.side, bump: true }); }
+          if (ahead < -400) e.alive = false;
+          break;
+        }
+        case 'teto': {                   // pedra caindo do teto: a sombra cresce; saia de baixo
+          if (!e.on && ahead < 560) { e.on = true; e.t0 = W.t + Math.max(C.TETO_WARN, ahead / Math.max(60, p.speed)) - C.TETO_HOT / 2; }
+          if (!e.on) break;
+          const k = W.t - e.t0;
+          e.k = k;
+          e.warn = k < 0 && k > -C.TETO_WARN;
+          e.hot = k >= 0 && k < C.TETO_HOT;
+          if (e.hot && !e.struck && overlap(p.x, p.d, C.PW, C.PD, e.x, e.wy, C.TETO_R * 2, 40)) { e.struck = true; hurt(W, 'teto', out); }
+          if (k > 0.8 && ahead < -100) e.alive = false;
+          break;
+        }
         case 'pergaminho':
           if (p.d >= e.wy) {
             e.alive = false; W.checkpoint = e.wy;
@@ -721,7 +953,7 @@
           break;
       }
     }
-    if (W.boss) (W.boss.kind === 'momo' ? stepMomo : W.boss.kind === 'iwa' ? stepIwa : stepBoss)(W, input, dt, out);
+    if (W.boss) (W.boss.kind === 'momo' ? stepMomo : W.boss.kind === 'iwa' ? stepIwa : W.boss.kind === 'hebi' ? stepHebi : stepBoss)(W, input, dt, out);
     return { out };
   }
 
@@ -743,7 +975,7 @@
   }
   function unlockAfter(unlocked, phaseId, total) { return Math.min(total, Math.max(unlocked, phaseId + 1)); }
 
-  const api = { bossCheckpoint, IWA_HOME, iwaFast, ARENA, MOMO_HOME, ROCK_LIM, R_MOMO, parseUnlocked, unlockAfter, C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged, branchAt, rng };
+  const api = { HEBI_HOME, ringSnakes, hebiCurve, bossCheckpoint, IWA_HOME, iwaFast, ARENA, MOMO_HOME, ROCK_LIM, R_MOMO, parseUnlocked, unlockAfter, C, MODES, overlap, createPlayer, buildLevel, newWorld, stepWorld, restart, dodged, branchAt, rng };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Logic = api;
 })(typeof window !== 'undefined' ? window : this);
