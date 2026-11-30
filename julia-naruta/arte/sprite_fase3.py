@@ -275,10 +275,21 @@ def iw_cabeca(g, cx, cy, expr='firme'):
             g.ellipse(ex + (1 if ex > cx else 0), cy + 1.5, 2, 2.2, 'i')
             g.set(ex, cy, 'w')
         g.rows(cy - 5, cx - 11, ["oooo"]); g.rows(cy - 5, cx + 4, ["oooo"])   # sobrancelha normal
+        if expr != 'amigo':                                            # ninja malvado (2026-11-30, Helder)
+            for ex, s_ in ((cx - 7, 1), (cx + 7, -1)):                 # pálpebra pesada: olho meio fechado
+                for x in range(ex - 5, ex + 6):
+                    for y in range(cy - 4, cy):
+                        if g.get(x, y) in 'wi':
+                            g.set(x, y, 's')
+                g.rows(cy - 1, ex - 4, ["ooooooooo"])
+            g.rows(cy - 6, cx - 13, ["oo          ", "ooooo       ", "  ooooooo   "])   # sobrancelha em V, grossa
+            g.rows(cy - 6, cx + 2, ["          oo", "       ooooo", "   ooooooo  "])
         if expr == 'grito':
             g.rows(cy + 8, cx - 4, ["MMMMMMMM", "MwwwwwwM", "MmmmmmmM", " MmmmmM", "  MMMM"])
-        else:
+        elif expr == 'amigo':                                          # o amigo da Julia: sorriso aberto
             g.rows(cy + 8, cx - 5, ["M        M", " MMMMMMMM ", " MwwwwwwM ", "  MMMMMM"])
+        else:
+            g.rows(cy + 9, cx - 5, ["         M", "MMMMMMMMM ", " w w w   "])          # sorriso torto, de canto
         g.set(cx, cy + 5, 'S'); g.set(cx + 1, cy + 6, 'S')
         g.rows(cy + 6, cx - 13, ["uu"]); g.rows(cy + 6, cx + 11, ["uu"])
 
@@ -331,7 +342,7 @@ def iw_perna(g, hip, knee, foot, pesos, perto=True):
     g.set(int(fx), int(fy) - 1, 'B')
 
 
-def iwaashi(pose='parado', pesos=True):
+def iwaashi(pose='parado', pesos=True, cara='firme'):
     g = SG(W, H)
     if pose == 'parado':
         iw_perna(g, (26, 74), (25, 85), (25, 96), pesos)
@@ -339,7 +350,7 @@ def iwaashi(pose='parado', pesos=True):
         iw_tronco(g, 19, 52, 44, 75)
         thick(g, (17, 56), (14, 72), 2.8, 'q'); thick(g, (46, 56), (49, 72), 2.8, 'q')
         iw_mao(g, 14, 75); iw_mao(g, 49, 75)
-        iw_cabeca(g, 32, 33)
+        iw_cabeca(g, 32, 33, cara)
     elif pose == 'chute':                                              # chute lateral para a direita
         iw_perna(g, (24, 76), (22, 86), (21, 96), pesos)
         iw_tronco(g, 14, 54, 38, 76)

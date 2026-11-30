@@ -71,6 +71,13 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   ex-chefes prendem o Hebizō numa jaula, todos comem lamen na barraca, a Julia **volta ao normal**
   (animação tão bem feita quanto a transformação do começo) e aparece **"OBRIGADO POR AJUDAR A JULIA
   EM SUA JORNADA!"**. Arte aprovada como está em `arte/previa-fase5.png`.
+- **História (2026-11-30, ideia do Helder):** os chefes eram **amigos da Julia**. Abertura: piquenique no pôr
+  do sol da floresta, os 5 conversando; o Hebizō aparece na fumaça roxa e joga **bolas pretas** nos 4 amigos,
+  que viram os ninjas malvados e somem com ele; a Julia fica sozinha e se transforma (a abertura de sempre). No
+  fim, depois da jaula, as bolas pretas saem deles e voltam para o Hebizō ("AMIGOS DE VOLTA!"); a Julia volta ao
+  normal nas ruínas, os 5 comem lamen como no começo e vem o FIM com os amigos. Arte dos amigos aprovada
+  (`arte/sprite_amigos.py` → `arte/amigos.png`, `arte/previa-amigos.png`). O Iwaashi ninja ganhou cara de malvado
+  (sobrancelha em V, olho meio fechado, sorriso torto); o sorriso aberto ficou só no amigo.
 - O easter egg mostra a foto real (`arte/julia-foto.jpg`, gravada sem metadados). Decisão do
   Helder, sabendo que o repo é público (2026-11-29).
 
@@ -250,10 +257,11 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
   - Com **3 acertos ele troca de pele** ("ELE TROCOU DE PELE!"), deixa a pele velha no chão e fica mais rápido.
   - **6 acertos** vencem. Na luta a Julia tem 3 vidas; levar golpe gasta carga (Fácil não, Normal metade, Impossível tudo).
 - **Final** (um toque avança cada parte): os ex-chefes aparecem num POF! e baixam a jaula no Hebizō
-  ("PRESO!") → barraca de lamen à noite, todos comendo e a pilha de potes da Julia crescendo → a Julia
-  pula do banquinho e **volta a ser ela mesma** (a transformação do começo, ao contrário: "!", aura,
-  folhas, feixe de luz, POF!, a bandana some num brilho) e sorri para a tela → **FIM** com
-  "OBRIGADO POR AJUDAR A JULIA EM SUA JORNADA!", a medalha, JOGAR DE NOVO e MENU.
+  ("PRESO!") → as bolas pretas saem de cada um e voltam para o Hebizō ("NAAAO!"), e eles voltam a ser os
+  amigos ("AMIGOS DE VOLTA!") → ali nas ruínas, com os amigos olhando, a Julia **volta a ser ela mesma**
+  (a transformação do começo, ao contrário: "!", aura, folhas, feixe de luz, POF!, a bandana some num brilho)
+  → os 5 comem lamen na barraca, a pilha de potes da Julia crescendo → **FIM** com os amigos, "OBRIGADO POR
+  AJUDAR A JULIA EM SUA JORNADA!", a medalha, JOGAR DE NOVO e MENU.
 
 | Modo | Velocidade da corrida | Lamens (fazem a cobra recuar) | Rabluegan: cada toque / esvazia por s | Aviso do ataque | Descanso | Extra |
 |---|---|---|---|---|---|---|
@@ -286,6 +294,8 @@ No Impossível, sem lamen, a cobra nunca recua: 2 tropeços na corrida inteira �
 - `arte/sprite_fase4.py` → `arte/ginkaze.png` (parada, torcendo 1 e 2, rindo, nervosa, triste, entrega
   o lamen; caída 104x64 no fim), `arte/julia-amarrada.png` (amarrada, força, aflita, solta),
   `arte/fase4-objetos.png` (tronco, corda, corda rompida, lamen; alinhados embaixo) e `arte/previa-fase4.png`.
+- `arte/sprite_amigos.py` → `arte/amigos.png` (Yorukage, Momohana, Iwaashi e Ginkaze na versão amiga, a partir
+  dos sprites de ninja; e a Julia normal comendo lamen, 3 quadros) e `arte/previa-amigos.png`.
 - `arte/sprite_fase5.py` → `arte/hebizo.png` (parado 1 e 2, andando 1 e 2, lança, rindo, machucado, trocando
   de pele, preso), `arte/cobra-gigante.png` (cabeça vista de cima: fechada, meio aberta, aberta; 120x112),
   `arte/fase5-objetos.png` (raiz, coluna, buraco, arco, estátua apagada/acesa, muro da curva, pedra do teto,

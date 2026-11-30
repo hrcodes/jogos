@@ -15,7 +15,7 @@
     lados: img('arte/julia-lados.png'), obj3: img('arte/fase3-objetos.png'), iwa: img('arte/iwaashi.png'),
     gin: img('arte/ginkaze.png'), amarrada: img('arte/julia-amarrada.png'), obj4: img('arte/fase4-objetos.png'),
     hebi: img('arte/hebizo.png'), cobra: img('arte/cobra-gigante.png'), obj5: img('arte/fase5-objetos.png'),
-    fim5: img('arte/fase5-final.png') };   // frente 0-3, lado (direita) 4-7, defende 8, soco 9
+    fim5: img('arte/fase5-final.png'), amigos: img('arte/amigos.png') };   // amigos: 0 yoru, 1 momo, 2 iwa, 3 gin (versão amiga), 4-6 Julia normal comendo   // frente 0-3, lado (direita) 4-7, defende 8, soco 9
   // recortes de arte/fase2-objetos.png (gerado por arte/sprite_fase2.py)
   const OBJ2 = { peixe: [0, 46, 28], barbatana: [46, 40, 26], tubarao: [86, 106, 48], pedra: [192, 48, 38],
     quebrada: [240, 48, 38], tronco: [288, 76, 20] };
@@ -402,7 +402,9 @@
     document.body.classList.add('jogando');
     resize();
     tapAny = false; jumpBuffer = 0; puffs.length = 0;
-    if (phaseIdx === 0 && !startFrom()) { state = 'intro'; introT = 0; } else startPhase(startFrom());   // a transformação abre só a fase 1
+    introPicnic = false;
+    if (phaseIdx === 0 && !startFrom()) { state = 'prologo'; proT = 0; introPicnic = true; musicTrack('fim'); }   // a história e a transformação abrem só a fase 1
+    else startPhase(startFrom());
   }
   document.getElementById('jogar').addEventListener('click', startGame);
 
@@ -1131,13 +1133,14 @@
 
   // ---------- transformação ----------
   // ---------- fumaça: nuvens que se espalham, freiam, crescem, sobem e somem ----------
-  function smokeBurst(x, y, n, power) {
+  const ROXO = { c: '#6a3a8a', cs: '#2e1440', cl: '#a874d0' };   // fumaça roxa do Hebizō (as bolas pretas)
+  function smokeBurst(x, y, n, power, cor) {
     for (let i = 0; i < n; i++) {
       const a = Math.random() * 6.28, v = (60 + Math.random() * 200) * power;
       const life = 0.9 + Math.random() * 0.9;
       puffs.push({ x: x + Math.cos(a) * 8, y: y + Math.sin(a) * 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.7 - 20,
         s: (8 + Math.random() * 10) * (0.6 + power * 0.4), grow: (22 + Math.random() * 26) * power, life, max: life,
-        rot: Math.random() * 6.28 });
+        rot: Math.random() * 6.28, cor: cor || null });
     }
   }
   function drawSmoke(dt) {
@@ -1150,11 +1153,11 @@
       if (f.life <= 0) puffs.splice(i, 1);
     }
     const alpha = f => { const k = f.life / f.max; return Math.min(1, (1 - k) * 8) * Math.pow(k, 0.7); };
-    for (const f of puffs) { ctx.globalAlpha = alpha(f) * 0.55; ellipse(f.x + 3, f.y + 4, f.s * 1.05, f.s * 0.9, '#b8926a'); }   // sombra
-    for (const f of puffs) { ctx.globalAlpha = alpha(f); ellipse(f.x, f.y, f.s, f.s * 0.86, '#f1e4cc'); }                  // corpo
+    for (const f of puffs) { ctx.globalAlpha = alpha(f) * 0.55; ellipse(f.x + 3, f.y + 4, f.s * 1.05, f.s * 0.9, f.cor ? f.cor.cs : '#b8926a'); }   // sombra
+    for (const f of puffs) { ctx.globalAlpha = alpha(f); ellipse(f.x, f.y, f.s, f.s * 0.86, f.cor ? f.cor.c : '#f1e4cc'); }                  // corpo
     for (const f of puffs) {                                                                                               // luz
       ctx.globalAlpha = alpha(f) * 0.9;
-      ellipse(f.x - f.s * 0.28 + Math.cos(f.rot) * 2, f.y - f.s * 0.3, f.s * 0.5, f.s * 0.36, '#fffdf6');
+      ellipse(f.x - f.s * 0.28 + Math.cos(f.rot) * 2, f.y - f.s * 0.3, f.s * 0.5, f.s * 0.36, f.cor ? f.cor.cl : '#fffdf6');
     }
     ctx.globalAlpha = 1;
   }
@@ -1285,6 +1288,96 @@
     return { y: 0 };
   }
 
+  // ---------- abertura da história (2026-11-30, ideia do Helder) ----------
+  // piquenique no pôr do sol: a Julia e os 4 amigos conversando → o Hebizō aparece e joga bolas pretas →
+  // os amigos viram os ninjas malvados e somem com ele → a Julia fica sozinha e se transforma (a abertura de sempre)
+  let proT = 0, introPicnic = false;
+  const PIC = { X: [62, 118, 180, 242, 298], WAIST: 466, SC: 1.25, HX: 252, HF: 330, HIT0: 4.4, GAP: 0.35, FLY: 0.45 };
+  const NINJA = [() => SPR.yoru, () => SPR.momo, () => SPR.iwa, () => SPR.gin];
+  const FALAS = ['HAHA!', 'OBA!', 'LAMEN!', 'HIHI', '...'];
+  function sitSpr(im, sx, sy, cx, waist, sc, bob) {   // sentado: aparece da cintura para cima
+    const h = 74; ctx.drawImage(im, sx, sy, SW, h, Math.round(cx - SW * sc / 2), Math.round(waist - h * sc - bob), SW * sc, h * sc);
+  }
+  function balloon(x, y, txt) {
+    ctx.font = `7px ${FONT}`; const w = ctx.measureText(txt).width + 12;
+    rect(x - w / 2, y - 16, w, 16, '#fff8e7'); rect(x - 3, y, 6, 4, '#fff8e7');
+    ctx.fillStyle = '#5a2008'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(txt, x, y - 12);
+  }
+  function drawPrologo(dt) {
+    proT += dt;
+    const t = proT;
+    if (tapAny && t > 0.4) { tapAny = false; puffs.length = 0; musicStop(); state = 'intro'; introT = 0.6; return; }   // um toque pula para a transformação
+    tapAny = false;
+    const dark = t < 3.2 ? 0 : Math.min(0.45, (t - 3.2) * 0.6) * (t < 7.2 ? 1 : Math.max(0, 1 - (t - 7.2) * 2));
+    forestBg(dark);
+    // o Hebizō: aparece rindo na fumaça roxa, lança as bolas e some
+    const hebiOn = t >= 3.55 && t < 7.2;
+    if (once('x', t, 3.2, dt)) { musicStop(); sfx('sss'); }
+    if (once('x', t, 3.5, dt)) { sfx('puf'); smokeBurst(PIC.HX, PIC.HF - 50, 22, 0.7, ROXO); }
+    if (hebiOn) {
+      const throwing = t >= PIC.HIT0 - 0.15 && t < PIC.HIT0 + 3 * PIC.GAP + 0.2;
+      ellipse(PIC.HX, PIC.HF + 4, 18, 5, 'rgba(0,0,0,.3)');
+      hebiFrame(throwing ? 4 : t < PIC.HIT0 ? 5 : 0, PIC.HX, PIC.HF, true, 1.1);
+      if (t < PIC.HIT0) bigText('HA HA HA!', PIC.HX - 10, PIC.HF - 140 + Math.sin(t * 12) * 2, 10, '#e8d4ff', '#2a0838');
+    }
+    if (once('x', t, 3.7, dt)) sfx('risada');
+    picnicBlanket();
+    fim5('cheio', 90, 478, 2); fim5('cheio', 196, 500, 2);
+    // os 5 sentados; cada amigo atingido pela bola vira o ninja malvado
+    const ami = [0, 1, -1, 2, 3];                        // -1 = a Julia (no meio)
+    PIC.X.forEach((cx, k) => {
+      const i = ami[k], bob = t < 3.2 ? Math.abs(Math.sin(t * 4 + k * 1.3)) * 2 : 0;
+      if (i < 0) { sitSpr(SPR.casual, 0, 0, cx, PIC.WAIST, PIC.SC, bob); return; }
+      const hit = PIC.HIT0 + i * PIC.GAP + PIC.FLY;
+      if (once('x', t, hit, dt)) { sfx('puf'); shake = 0.15; smokeBurst(cx, PIC.WAIST - 80, 6, 0.3, ROXO); }   // fumaça pequena: dá para ver ele virar ninja
+      if (once('x', t, 7.2, dt)) smokeBurst(cx, PIC.WAIST - 60, 10, 0.45, ROXO);
+      if (t >= 7.2) return;                             // sumiram com ele
+      if (t < hit) sitSpr(SPR.amigos, i * SW, 0, cx, PIC.WAIST, PIC.SC, bob);
+      else sitSpr(NINJA[i](), 0, 0, cx, PIC.WAIST, PIC.SC, Math.abs(Math.sin(t * 10)) * 1.5);
+      // a bola preta voando até ele
+      const t0 = PIC.HIT0 + i * PIC.GAP;
+      if (t >= t0 && t < hit) {
+        const k2 = (t - t0) / PIC.FLY, x0 = PIC.HX - 30, y0 = PIC.HF - 64, x1 = cx, y1 = PIC.WAIST - 70;
+        const bx = x0 + (x1 - x0) * k2, by = y0 + (y1 - y0) * k2 - Math.sin(k2 * Math.PI) * 50;
+        ellipse(bx, by, 13, 13, 'rgba(120,60,170,.35)'); ellipse(bx, by, 8, 8, '#160a1e'); ellipse(bx - 2, by - 3, 2.5, 2.5, '#7a4aa0');
+        if (once('x', t, t0, dt)) sfx('bossthrow');
+      }
+    });
+    if (once('x', t, 7.2, dt)) { sfx('puf'); smokeBurst(PIC.HX, PIC.HF - 50, 14, 0.55, ROXO); }
+    if (t >= 6.1 && t < 7.2) bigText('HA HA!', PIC.HX - 10, PIC.HF - 140, 10, '#e8d4ff', '#2a0838');   // ri dos amigos virados
+    // conversa no piquenique
+    if (t < 3.0) {
+      const k = Math.floor(t / 0.75) % 5, ph = (t % 0.75) / 0.75;
+      if (ph < 0.8) balloon(PIC.X[k], PIC.WAIST - 98, FALAS[k]);
+    }
+    if (t >= 7.5) { bigText('!', C.W / 2 + 34, PIC.WAIST - 112 + Math.sin(t * 20) * 2, 16, '#e2231a', '#fff8e7'); if (once('x', t, 7.5, dt)) sfx('blink'); }
+    drawSmoke(dt);
+    if (t < 7.2) text('toque para pular', C.W / 2, 60, 7, '#fff3b0');
+    if (t >= 8.2) { puffs.length = 0; state = 'intro'; introT = 0.6; }   // ela se levanta e começa a transformação
+  }
+
+  // céu de fim de tarde na floresta, com o sol atrás (abertura e piquenique)
+  function forestBg(dark) {
+    const cxs = C.W / 2, g = ctx.createLinearGradient(0, 0, 0, C.H);
+    g.addColorStop(0, '#ff7a1a'); g.addColorStop(0.5, '#ffc23c'); g.addColorStop(0.62, '#ffd86a');
+    g.addColorStop(0.63, '#8a6a32'); g.addColorStop(1, '#5e4520');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, C.W, C.H);
+    ellipse(cxs, 330, 120, 120, 'rgba(255,243,176,.35)'); ellipse(cxs, 330, 86, 86, '#fff3b0');
+    for (const tx of [26, 334]) { rect(tx - 14, 110, 28, 300, '#4a2610'); rect(tx + 6, 110, 6, 300, '#2e1608'); }
+    for (let i = 0; i < 26; i++) leafCluster(hash(i * 5) * C.W, 118 + hash(i * 11) * 40, 5, i, true);
+    for (let i = 0; i < 18; i++) leafCluster(hash(i * 7 + 3) * C.W, 402 + hash(i * 3) * 14, 4, i + 40, false);
+    if (dark) { ctx.fillStyle = `rgba(40,10,60,${dark})`; ctx.fillRect(0, 0, C.W, C.H); }   // o Hebizō chegando escurece o céu
+  }
+  function picnicBlanket() {                        // toalha xadrez do piquenique, com a cesta
+    ctx.save(); ctx.beginPath(); ctx.moveTo(62, 452); ctx.lineTo(298, 452); ctx.lineTo(330, 540); ctx.lineTo(30, 540); ctx.closePath(); ctx.clip();
+    rect(30, 452, 300, 88, '#fff4e6');
+    for (let x = 30; x < 330; x += 20) rect(x, 452, 10, 88, 'rgba(214,52,40,.75)');
+    for (let y = 452; y < 540; y += 16) rect(30, y, 300, 8, 'rgba(214,52,40,.55)');
+    ctx.restore();
+    rect(250, 496, 30, 18, '#b07838'); rect(250, 496, 30, 4, '#d8a058'); ctx.strokeStyle = '#8a5a28'; ctx.lineWidth = 3;   // cesta
+    ctx.beginPath(); ctx.arc(265, 496, 12, Math.PI, 0); ctx.stroke();
+  }
+
   // ---------- transformação (~7 s; um toque pula) ----------
   // chega → "!" → carga (aura, raios, folhas em espiral, pisca) → sobe no feixe de luz →
   // POF! (clarão, fumaça) → revela a ninja (silhueta branca vira cor, brilhos) → pose e título
@@ -1293,18 +1386,10 @@
     if (tapAny && introT > 0.3) { tapAny = false; startPhase(0); return; }
     tapAny = false;
     const t = introT, cxs = C.W / 2;
-
-    // céu de fim de tarde com o sol atrás dela
-    const g = ctx.createLinearGradient(0, 0, 0, C.H);
-    g.addColorStop(0, '#ff7a1a'); g.addColorStop(0.5, '#ffc23c'); g.addColorStop(0.62, '#ffd86a');
-    g.addColorStop(0.63, '#8a6a32'); g.addColorStop(1, '#5e4520');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, C.W, C.H);
-    ellipse(cxs, 330, 120, 120, 'rgba(255,243,176,.35)'); ellipse(cxs, 330, 86, 86, '#fff3b0');
-    for (const tx of [26, 334]) { rect(tx - 14, 110, 28, 300, '#4a2610'); rect(tx + 6, 110, 6, 300, '#2e1608'); }
-    for (let i = 0; i < 26; i++) leafCluster(hash(i * 5) * C.W, 118 + hash(i * 11) * 40, 5, i, true);
-    for (let i = 0; i < 18; i++) leafCluster(hash(i * 7 + 3) * C.W, 402 + hash(i * 3) * 14, 4, i + 40, false);
-
-    transformCore(t, dt, { from: { img: SPR.casual, sx: 0, sy: 0 }, to: { img: SPR.ninja, sx: 0, sy: 0 }, enter: k => C.H + 10 - (C.H + 10 - 260) * ease(k) });
+    forestBg();
+    if (introPicnic) picnicBlanket();                 // veio do piquenique: a toalha continua lá, vazia
+    transformCore(t, dt, { from: { img: SPR.casual, sx: 0, sy: 0 }, to: { img: SPR.ninja, sx: 0, sy: 0 },
+      enter: introPicnic ? () => 260 : k => C.H + 10 - (C.H + 10 - 260) * ease(k) });
 
     // título batendo na tela e o nome da fase
     if (t >= 4.9) {
@@ -1999,9 +2084,11 @@
   }
 
   // ---------- fase 5: o fim do jogo (um toque avança) ----------
-  // 1) os ex-chefes aparecem e prendem o Hebizō na jaula → 2) barraca de lamen, todo mundo comendo →
-  // 3) a Julia volta a ser ela mesma (a transformação do começo, ao contrário) → 4) FIM e o recado
-  const FIN = { jaula: 6.2, lamen: 7.0, volta: 8.4 };
+  // 1) os ex-chefes aparecem e prendem o Hebizō na jaula → 2) as bolas pretas saem deles e voltam para o
+  // Hebizō: viram os amigos de novo → 3) a Julia volta a ser ela mesma ali (a transformação do começo, ao
+  // contrário) → 4) os 5 comendo lamen, como no começo → 5) FIM e o recado (história nova, 2026-11-30)
+  const FIN = { jaula: 6.2, cura: 5.0, volta: 8.4, lamen: 7.0 };
+  const FX = 180, FF = 330;                          // a jaula no meio da arena (pé)
   let fin = null;
   function startFinal() {
     const b = W.boss;
@@ -2012,10 +2099,10 @@
     state = 'final'; tapAny = false; jumpBuffer = 0; saveMedal(); unlockNext(W.level.id);
   }
   function finNext() {
-    const order = ['jaula', 'lamen', 'volta', 'fim'];
+    const order = ['jaula', 'cura', 'volta', 'lamen', 'fim'];
     fin.part = order[order.indexOf(fin.part) + 1]; fin.t = 0; tapAny = false; puffs.length = 0; popups.length = 0; flash = 0.35;
     if (fin.part === 'lamen') musicTrack('fim');
-    if (fin.part === 'volta') musicStop();
+    if (fin.part === 'cura' || fin.part === 'volta') musicStop();
     if (fin.part === 'fim') { sfx('win'); musicTrack('fim'); }
   }
   const EX = [                                       // os ex-chefes: sprite, quadro e lugar em volta da jaula
@@ -2072,36 +2159,68 @@
     const sit = (img, sx, sy, cx, sc, bob) => {        // sentado: só da cintura para cima aparece
       const h = 74; ctx.drawImage(img, sx, sy, SW, h, Math.round(cx - SW * sc / 2), Math.round(balc - h * sc + 6 - bob), SW * sc, h * sc);
     };
-    sit(SPR.yoru, 0, 0, 46, 1.2, Math.abs(Math.sin(t * 3)) * 2);
-    sit(SPR.momo, 0, 0, 104, 1.2, Math.abs(Math.sin(t * 3 + 1)) * 2);
-    sit(SPR.iwa, 0, 0, 262, 1.2, Math.abs(Math.sin(t * 3 + 2)) * 2);
-    sit(SPR.gin, 0, 0, 318, 1.2, Math.abs(Math.sin(t * 3 + 3)) * 2);
-    if (julia) { const [sx, w, hh] = FIM5[julia]; sit(SPR.fim5, sx, 180 - hh, 182, 1.5, 0); }
+    [46, 104, 262, 318].forEach((cx, i) => sit(SPR.amigos, i * SW, 0, cx, 1.2, Math.abs(Math.sin(t * 3 + i)) * 2));   // os amigos, de volta
+    if (julia != null) sit(SPR.amigos, (4 + julia) * SW, 0, 182, 1.5, 0);   // a Julia normal comendo (0..2)
     ctx.drawImage(SPR.fim5, 0, 120, 240, 60, 0, balc, 360, 90);                                // o balcão por cima
     for (const [cx, n] of [[80, 3], [140, 2], [292, 3]]) for (let k = 0; k < n; k++) fim5('vazio', cx - 18, balc - 22 - k * 9, 2);   // potes dos outros
     return balc;
   }
   function finLamen(t, dt) {
     const loop = 1.4, ph = t % loop, n = Math.floor(t / loop);
-    const frame = ph < 0.6 ? 'comendo0' : ph < 1.0 ? 'comendo1' : 'comendo2';
+    const frame = ph < 0.6 ? 0 : ph < 1.0 ? 1 : 2;
     const balc = lamenScene(t, frame);
     const bowls = 6 + n;                              // a pilha da Julia cresce a cada pote
     for (let k = 0; k < bowls; k++) fim5('vazio', 222 + (k >= 9 ? 18 : 0), balc - 22 - (k % 9) * 9, 2);
-    if (frame !== 'comendo0') {                       // o pote cheio na frente dela, com vapor
+    if (frame !== 0) {                                // o pote cheio na frente dela, com vapor
       fim5('cheio', 164, balc - 22, 2);
       for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.5; rect(170 + i * 10, balc - 36 - ((t * 24 + i * 7) % 18), 2, 6, '#ffffff'); ctx.globalAlpha = 1; }
     }
     if (t > dt && Math.floor(t / loop) !== Math.floor((t - dt) / loop)) sfx('lamen');   // mais um pote vazio
-    if (frame === 'comendo2') for (let i = 0; i < 3; i++) {   // coraçõezinhos subindo
+    if (frame === 2) for (let i = 0; i < 3; i++) {   // coraçõezinhos subindo
       const k = (ph - 1.0) / 0.4, x = 150 + i * 30, y = balc - 150 - k * 40 - i * 6;
       ctx.globalAlpha = Math.max(0, 1 - k); heart(x, y, '#ff6a8a'); ctx.globalAlpha = 1;
     }
   }
+  function cageScene(t, amigo) {                    // a arena com o Hebizō preso e os 4 em volta (ninjas ou já amigos)
+    drawHebiArena();
+    const items = [{ y: FF, draw: () => { ellipse(FX, FF + 4, 20, 6, 'rgba(0,0,0,.3)'); hebiFrame(8, FX + Math.sin(t * 28) * 1.5, FF, false); obj5('jaula', FX, FF - 116 * 1.3 / 2 + 8, 1.3); } }];
+    EX.forEach((e, i) => {
+      const ex = FX + e.dx, ef = FF + e.dy, ok = amigo(i), hop = ok ? Math.abs(Math.sin(t * 6 + i)) * 5 : 0;
+      items.push({ y: ef, draw: () => {
+        ellipse(ex, ef + 2, 16, 5, 'rgba(0,0,0,.3)');
+        if (ok) ctx.drawImage(SPR.amigos, i * SW, 0, SW, SH, Math.round(ex - SW / 2), Math.round(ef - SH + 6 - hop), SW, SH);
+        else ctx.drawImage(e.img(), e.f * SW, 0, SW, SH, Math.round(ex - SW / 2), Math.round(ef - SH + 6), SW, SH);
+      } });
+    });
+    items.sort((a, b) => a.y - b.y).forEach(i => i.draw());
+  }
+  function finCura(t, dt) {                          // as bolas pretas saem deles e voltam para o Hebizō
+    const T0 = 0.6, GAP = 0.55, FLY = 0.5;
+    cageScene(t, i => t >= T0 + i * GAP);
+    EX.forEach((e, i) => {
+      const ts = T0 + i * GAP, ex = FX + e.dx, ey = FF + e.dy - 70;
+      if (once('x', t, ts, dt)) { sfx('puf'); smokeBurst(ex, ey + 20, 16, 0.55); flash = 0.15; }
+      if (t >= ts && t < ts + FLY) {                 // a bola preta voando de volta para a jaula
+        const k = (t - ts) / FLY, bx = ex + (FX - ex) * k, by = ey + (FF - 70 - ey) * k - Math.sin(k * Math.PI) * 60;
+        ellipse(bx, by, 13, 13, 'rgba(120,60,170,.35)'); ellipse(bx, by, 8, 8, '#160a1e'); ellipse(bx - 2, by - 3, 2.5, 2.5, '#7a4aa0');
+      }
+      if (once('x', t, ts + FLY, dt)) { sfx('nhac'); shake = 0.15; smokeBurst(FX, FF - 70, 8, 0.4, ROXO); if (i === 0) popups.push({ text: 'NAAAO!', x: FX, y: FF - 180, t: 1.2 }); }
+    });
+    const cx = C.W / 2, jh = Math.abs(Math.sin(t * 5)) * 8;   // a Julia na frente, comemorando
+    ellipse(cx, 590, 18, 5, 'rgba(0,0,0,.3)');
+    ctx.drawImage(SPR.ninja, Math.round(cx - SW / 2), Math.round(590 - SH + 6 - jh), SW, SH);
+    if (t > T0 + 3 * GAP + FLY + 0.2) {
+      if (once('x', t, T0 + 3 * GAP + FLY + 0.2, dt)) sfx('feliz');
+      const k = Math.min(1, (t - (T0 + 3 * GAP + FLY + 0.2)) / 0.25);
+      ctx.save(); ctx.translate(cx, 120); ctx.scale(2 - k, 2 - k); ctx.globalAlpha = k; bigText('AMIGOS DE VOLTA!', 0, 0, 14, '#fff8e7', '#8a3300'); ctx.restore(); ctx.globalAlpha = 1;
+    }
+    drawSmoke(dt);
+  }
   function finVolta(t, dt) {
-    lamenScene(fin.t + 99, null);                      // a barraca escurece em volta
-    ctx.fillStyle = `rgba(14,10,30,${Math.min(0.82, t * 1.4)})`; ctx.fillRect(0, 0, C.W, C.H);
+    cageScene(t + 9, () => true);                      // nas ruínas, com os amigos olhando; escurece em volta
+    ctx.fillStyle = `rgba(14,10,30,${Math.min(0.75, t * 1.4)})`; ctx.fillRect(0, 0, C.W, C.H);
     transformCore(t, dt, { from: { img: SPR.ninja, sx: 0, sy: 0 }, to: { img: SPR.fim5, sx: FIM5.sorri[0], sy: 76 },
-      enter: k => 150 + (260 - 150) * k - Math.sin(k * Math.PI) * 90 });   // pula do banquinho para o meio
+      enter: k => 382 - 122 * ease(k) });             // anda até o meio
     if (t >= 4.1 && t < 4.9) {                         // a bandana some num brilho
       const k = (t - 4.1) / 0.8; sparkle(C.W / 2, 300 - k * 30, 26 * Math.sin(k * Math.PI), '#bfe4ff');
     }
@@ -2120,6 +2239,10 @@
     const sc = 2.4 - 1.4 * ease(t / 0.35);
     ctx.save(); ctx.translate(C.W / 2, 70); ctx.scale(sc, sc); bigText('FIM', 0, 0, 30, '#fff8e7', '#8a3300'); ctx.restore();
     const hop = Math.abs(Math.sin(t * 3)) * 6;
+    [36, 88, 272, 324].forEach((x, i) => {            // os 4 amigos junto com ela
+      const h = Math.abs(Math.sin(t * 3 + i * 0.8)) * 5;
+      ctx.drawImage(SPR.amigos, i * SW, 0, SW, SH, Math.round(x - SW / 2), Math.round(222 - h), SW, SH);
+    });
     ctx.drawImage(SPR.fim5, FIM5.sorri[0], 76, SW, SH, C.W / 2 - SW, 112 - hop, SW * 2, SH * 2);
     for (let i = 0; i < 7; i++) { const a = hash(i * 7) * 6.28, r = 100 + hash(i) * 50, kk = (t * 1.5 + hash(i * 3)) % 1; sparkle(C.W / 2 + Math.cos(a) * r, 220 + Math.sin(a) * r * 0.7, 8 * Math.sin(kk * Math.PI)); }
     const k = ease((t - 0.5) / 0.5);
@@ -2141,6 +2264,7 @@
     fin.t += dt;
     const t = fin.t;
     if (fin.part === 'jaula') finJaula(t, dt);
+    else if (fin.part === 'cura') finCura(t, dt);
     else if (fin.part === 'lamen') finLamen(t, dt);
     else if (fin.part === 'volta') finVolta(t, dt);
     else finFim(t, dt);
@@ -2207,6 +2331,7 @@
     if (shake > 0) { shake -= dt; ctx.translate((Math.random() - .5) * 6, (Math.random() - .5) * 6); }
 
     if (state === 'intro') drawIntro(dt);
+    else if (state === 'prologo') drawPrologo(dt);   // a história: o piquenique e o Hebizō
     else if (state === 'final') drawFinal(dt);   // fase 5: fim do jogo (jaula, lamen, volta ao normal, FIM)
     else if (W && W.tronco) troncoFrame(dt);   // fase 4: outro tipo de fase
     else {
