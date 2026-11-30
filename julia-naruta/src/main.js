@@ -225,7 +225,7 @@
     ArrowDown: 'down', KeyS: 'down', ControlLeft: 'duck', ControlRight: 'duck', KeyC: 'duck', KeyX: 'duck', KeyZ: 'duck' };
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('jogando')) return;
-    if (KEYMAP[e.code] && !e.repeat && W && W.tronco) presses.push(TKEY[KEYMAP[e.code]]);   // fase 4: cada toque conta uma vez
+    if (KEYMAP[e.code] && !e.repeat && W && W.tronco && Tronco.acceptsInput(state, W.sub)) presses.push(TKEY[KEYMAP[e.code]]);   // fase 4: cada toque conta uma vez
     if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; if (KEYMAP[e.code] === 'duck' && !e.repeat) { shootBuffer = 0.15; duckHold = 0.5; } e.preventDefault(); }
     if (e.code === 'Space') { if (!e.repeat) { jumpBuffer = 0.12; tapAny = true; } e.preventDefault(); }
     if (e.code === 'Enter') tapAny = true;
@@ -252,7 +252,7 @@
     const down = e => {
       e.preventDefault(); b.classList.add('on'); audio();
       if (k === 'jump') { jumpBuffer = 0.12; tapAny = true; } else keys[k] = true;
-      if (k !== 'jump' && W && W.tronco) presses.push(TKEY[k]);
+      if (k !== 'jump' && W && W.tronco && Tronco.acceptsInput(state, W.sub)) presses.push(TKEY[k]);
       if (k === 'duck') { shootBuffer = 0.15; duckHold = 0.5; }   // toque rápido: atira (luta) ou fica abaixada 0,5 s
     };
     const up = e => { e.preventDefault(); b.classList.remove('on'); if (k !== 'jump') keys[k] = false; };
@@ -345,6 +345,7 @@
     helpT = 2;
   }
   function togglePause() {
+    presses.length = 0; tapAny = false;          // nada apertado na pausa conta depois
     if (state === 'play') { state = 'pause'; musicStop(); }
     else if (state === 'pause') { state = 'play'; musicStart(); }
   }
@@ -1411,7 +1412,7 @@
   function startTronco() {
     const g = Tronco.newGame(modeId, (Math.random() * 1e9) >>> 0);
     W = { tronco: true, level: PHASES[phaseIdx], checkpoint: 0, t: 0, g, sub: 'intro', st: 0,
-      okT: 0, errT: 0, laughT: 0, fly: [], gx: TR.GX };
+      okT: 0, errT: 0, laughT: 0, laughSfx: 0, fly: [], gx: TR.GX };
     state = 'play'; tapAny = false; presses.length = 0; jumpBuffer = 0;
     puffs.length = 0; sparks.length = 0; popups.length = 0; shake = 0; flash = 0; banner = null; helpT = 0;
     musicTrack('boss');
@@ -1446,12 +1447,13 @@
         W.fly.push({ dy: TR.ROPE[e.left], t: 0 });
         popups.push({ text: 'TEC!', x: C.W / 2 + 54, y: TR.JY + TR.ROPE[e.left] - 10, t: 0.8 });
       } else if (e.kind === 'error') {
-        sfx('hit'); setTimeout(() => sfx('risada'), 220); shake = 0.25;
+        sfx('hit'); W.laughSfx = 0.22; shake = 0.25;   // a risada vem logo depois (pelo relógio do jogo)
         W.errT = 0.9; W.laughT = 1.1;
         banner = { text: e.reason === 'time' ? 'O TEMPO ACABOU!' : 'TECLA ERRADA!', t: 1 };
         popups.push({ text: 'HA HA!', x: W.gx, y: TR.GF - 120, t: 1 });
       } else if (e.kind === 'lose') {
         sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false;
+        W.laughSfx = 0; popups.length = 0; jumpBuffer = 0; presses.length = 0;
       } else if (e.kind === 'free') {
         W.sub = 'outro'; W.st = 0; musicStop(); sfx('puf'); flash = 0.4; shake = 0.3;
         smokeBurst(C.W / 2, TR.JY + 60, 34, 0.9);
@@ -1463,6 +1465,7 @@
     const w = W, g = w.g;
     w.t += dt; w.st += dt;
     w.okT = Math.max(0, w.okT - dt); w.errT = Math.max(0, w.errT - dt); w.laughT = Math.max(0, w.laughT - dt);
+    if (w.laughSfx > 0) { w.laughSfx -= dt; if (w.laughSfx <= 0) sfx('risada'); }
     for (const f of w.fly) f.t += dt;
     w.fly = w.fly.filter(f => f.t < 0.8);
     if (w.sub === 'intro') {
@@ -1634,6 +1637,7 @@
   function troncoFrame(dt) {
     if (state === 'play') troncoUpdate(dt);
     else W.t += dt;
+    jumpBuffer = Math.max(0, jumpBuffer - dt);
     drawClearing();
     drawTroncoScene();
     drawSmoke(state === 'play' || state === 'victory' ? dt : 0);

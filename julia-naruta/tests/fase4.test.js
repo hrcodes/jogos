@@ -146,3 +146,38 @@ test('a fase 4 está na lista de fases, depois da 3, e é a do tronco', () => {
   assert.ok(f4 && f4.tronco, 'fase 4 marcada como tronco');
   assert.strictEqual(PHASES.indexOf(f4), 3);
 });
+
+test('regressão (revisão): só aceita tecla durante a sequência — nada da pausa, captura, final ou derrota conta', () => {
+  assert.strictEqual(T.acceptsInput('play', 'play'), true);
+  for (const [st, sub] of [['pause', 'play'], ['dead', 'play'], ['victory', 'outro'], ['play', 'intro'], ['play', 'outro'], ['title', 'play']]) {
+    assert.strictEqual(T.acceptsInput(st, sub), false, `${st}/${sub}`);
+  }
+});
+
+test('tecla que não existe é ignorada (não é erro); modo desconhecido cai no Fácil', () => {
+  const G = T.newGame('facil', 2);
+  assert.deepStrictEqual(T.press(G, 'X'), []);
+  assert.strictEqual(G.lives, 3);
+  assert.strictEqual(T.newGame('???', 1).mode, T.MODES.facil);
+});
+
+test('mesma semente = mesma sequência (o jogo sorteia uma semente nova a cada partida)', () => {
+  assert.deepStrictEqual(T.newGame('normal', 77).seq, T.newGame('normal', 77).seq);
+  assert.notDeepStrictEqual(T.newGame('normal', 77).seq.join() + T.newGame('normal', 78).seq.join(), T.newGame('normal', 77).seq.join().repeat(2));
+});
+
+test('na última rodada a última corda arrebenta junto com o "se soltou"', () => {
+  const { ev } = play('impossivel', {});
+  const i = ev.findIndex(e => e.kind === 'free');
+  assert.ok(i > 0);
+  assert.deepStrictEqual(ev[i - 1], { kind: 'rope', left: 0 });
+});
+
+test('tecla na pausa curta depois de "BOA!" ou de um erro não conta (nem como acerto, nem como erro)', () => {
+  const G = T.newGame('facil', 4);
+  for (const k of G.seq.slice()) T.press(G, k);
+  assert.strictEqual(G.phase, 'gap');
+  assert.deepStrictEqual(T.press(G, 'L'), []);
+  assert.strictEqual(G.lives, 3);
+  assert.strictEqual(G.round, 1);
+});

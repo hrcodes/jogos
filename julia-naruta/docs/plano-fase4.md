@@ -1,6 +1,6 @@
 # Plano — Fase 4 "Amarrada no tronco" (chefona inspirada no Kakashi)
 
-Criado em 2026-11-29. Status: **plano guardado, não começou**. Executar depois, na ordem abaixo.
+Criado em 2026-11-29. Status: **implementada em 2026-11-30 (ponta a ponta), aguardando o teste do Helder.** Relatório em `docs/execucoes/2026-11-30-fase4-tronco.md`.
 
 Tamanho: **média** — mecânica nova (sequência de teclas), mas cabe no padrão que já existe
 (`logic.js` puro e testado, `levels.js`/`main.js`, arte em `arte/*.py`, robô que prova que é justa).
@@ -94,7 +94,7 @@ difícil, mas não impossível": 0,38 s por tecla ainda é humano no celular.
   abre todas).
 
 ## Ordem de execução
-1. **Arte — feita em 2026-11-29, aguardando aprovação do Helder.** `arte/sprite_fase4.py` gera:
+1. **Arte — feita e aprovada pelo Helder em 2026-11-29 ("Gostei!!").** `arte/sprite_fase4.py` gera:
    - `arte/ginkaze.png`: 7 quadros 64x104 (parada, torce1, torce2, rindo, nervosa, triste,
      prato) em x = 0, 64 … 384; `caida` 104x64 em x = 448 (alinhada embaixo).
    - `arte/julia-amarrada.png`: amarrada, forca, aflita, solta (64x104 cada).

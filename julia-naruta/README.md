@@ -1,7 +1,8 @@
 # Julia-Naruta
 
 Status: fase 1 completa (floresta + chefona Yorukage). Fase 2 (mar + chefona Momohana) completa.
-Fase 3 (terra + chefe Iwaashi) completa.
+Fase 3 (terra + chefe Iwaashi) completa. Fase 4 (amarrada no tronco + chefona Ginkaze) completa,
+aguardando o teste do Helder (2026-11-30).
 
 Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 
@@ -55,6 +56,12 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 - Controles na tela (2026-11-29, Helder: "tive que descobrir Ctrl e espaço"): painel COMO JOGAR por
   2 s (some na hora ao apertar qualquer botão) no começo de cada fase e de cada chefe, e sempre na pausa (teclas no PC, nomes dos botões no
   celular); linha de teclas na tela inicial só no PC.
+- Fase 4 (2026-11-29, plano em `docs/plano-fase4.md`): chefona **Ginkaze**, inspirada no Kakashi sem
+  ser ele: mulher, cabelo cinza comprido e pontudo, faixa preta na diagonal tapando um olho (a boca
+  fica à mostra), roupa azul-ardósia com faixa verde-água. A Julia fica **amarrada num tronco** e
+  tem que apertar a **sequência de teclas** pedida (setas e AÇÃO), cada vez mais rápida. **3º erro
+  perde.** Começa com a animação da Ginkaze prendendo a Julia. Impossível: só mais rápido e mais
+  longo, sem truque. Vencendo: a Ginkaze fica triste, entrega um lamen e cai derrotada.
 - O easter egg mostra a foto real (`arte/julia-foto.jpg`, gravada sem metadados). Decisão do
   Helder, sabendo que o repo é público (2026-11-29).
 
@@ -168,6 +175,32 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 | Normal | 0,62 s | 0,8 s | 1,0 s | combo |
 | Impossível | 0,5 s | 0,5 s | 0,75 s | combo + finta |
 
+## Como joga (fase 4: amarrada no tronco)
+- Liberada ao vencer o Iwaashi. Clareira no fim da tarde, com neblina prateada.
+- **Captura** (~6 s, um toque pula): a Julia chega correndo, a Ginkaze aparece num redemoinho de
+  vento, joga a corda e prende a Julia no tronco com 4 voltas: "SOLTE-SE SE PUDER!".
+- No alto aparece a **sequência** (◀ ▶ ▲ ▼ e a **bola laranja = AÇÃO**: Ctrl/C/X/Z no PC, botão ACAO no
+  celular) com uma **barra de tempo**. Aperte na ordem: cada acerto fica amarelo e toca uma nota.
+  Só essas 5 teclas contam (espaço não é erro). Cada toque conta uma vez (segurar não repete).
+  Entre uma sequência e a próxima há uma pausa curta (0,6 s depois de "BOA!", 1 s depois de erro) em que
+  as teclas não contam, nem como acerto nem como erro; na pausa (P), na captura e no final também não.
+- **Erro** = tecla errada ou o tempo acabar: a corda aperta, a Ginkaze ri ("HA HA!"), perde 1 coração
+  e a mesma rodada volta com outra sequência do mesmo tamanho. **3º erro**: "NAO CONSEGUIU SE SOLTAR
+  A TEMPO!", com TENTAR DE NOVO ou MENU.
+- Cada rodada vencida ("BOA!") deixa a próxima mais longa e mais rápida; a cada quarto das rodadas
+  **uma volta de corda arrebenta** ("TEC!"). A Ginkaze olha de braços cruzados, torce quando a barra
+  está acabando e fica nervosa nas 2 últimas rodadas. A música acelera junto.
+- Última rodada: a Julia se solta (POF!), a Ginkaze diz "NAO!", fica triste, entrega o **lamen** e cai
+  derrotada → VITÓRIA com medalha. Sem pergaminho (a fase é curta).
+
+| Modo | Rodadas | Teclas por sequência | Tempo por tecla | Perde no |
+|---|---|---|---|---|
+| Fácil | 8 | 3 → 5 | 1,2 s → 0,9 s | 3º erro |
+| Normal | 10 | 4 → 6 | 0,9 s → 0,6 s | 3º erro |
+| Impossível | 12 | 4 → 8 | 0,6 s → 0,38 s | 3º erro |
+
+Tempo da rodada = teclas × tempo por tecla + 0,4 s para ler. Lógica em `src/tronco.js` (`Tronco.MODES`).
+
 Modos (`Logic.MODES`), escolhidos na tela inicial e salvos no navegador:
 
 | Modo | Velocidade | Inimigos | Pisca após golpe | Lamen | Extra | Yorukage (some na fumaça / ataque) | Medalha |
@@ -179,7 +212,7 @@ Modos (`Logic.MODES`), escolhidos na tela inicial e salvos no navegador:
 O Impossível é "bem difícil, mas não impossível": o robô dos testes zera sem dano.
 
 ## Como funciona
-- `index.html` + `src/logic.js` (regras, sem DOM, testado), `src/levels.js` (dados da
+- `index.html` + `src/logic.js` (regras, sem DOM, testado), `src/tronco.js` (regras da fase 4), `src/levels.js` (dados da
   fase), `src/main.js` (desenho, controles, sons, telas). Sem build e sem biblioteca.
 - Tela lógica 360×640 (em pé) que escala para a tela.
 - Cada publicação troca o `?v=` dos scripts no `index.html` (as imagens herdam): sem isso o celular
@@ -192,6 +225,9 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
 - `arte/sprite_fase3.py` → `arte/julia-lados.png` (de frente 4 quadros, de lado 4, defende, soco;
   rosto sério), `arte/iwaashi.png` (parado, chute, rasteira, salto, tonto; linha 2 sem os pesos),
   `arte/fase3-objetos.png` (pedra, estaca, tora, boneco, muro) e `arte/previa-fase3.png`.
+- `arte/sprite_fase4.py` → `arte/ginkaze.png` (parada, torcendo 1 e 2, rindo, nervosa, triste, entrega
+  o lamen; caída 104x64 no fim), `arte/julia-amarrada.png` (amarrada, força, aflita, solta),
+  `arte/fase4-objetos.png` (tronco, corda, corda rompida, lamen; alinhados embaixo) e `arte/previa-fase4.png`.
 - Rodar com `uv run --with pillow python arte/<arquivo>.py`.
 
 ## Testes
@@ -200,6 +236,8 @@ simulando ~1 s à frente; o teste exige que ele zere a fase **sem levar dano** e
 (prova que é justa) e que quem não faz nada ou só pula perca (prova que não é passeio).
 `node tests/robot.js` mostra o resultado por modo.
 Fase 3: `tests/fase3.test.js` (corrida) e `tests/iwaashi.test.js` (chefe); o robô defende, soca e foge.
+Fase 4: `tests/fase4.test.js` — uma "pessoa" com reação de 0,3 s por tecla se solta em todos os modos
+sem errar; com 0,45 s perde no Impossível (e passa no Fácil); parada ou apertando aleatório perde.
 
 ## Rodar local
 `python3 -m http.server` na pasta `Jogos/` e abrir `/julia-naruta/` (`?debug` expõe

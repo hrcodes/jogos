@@ -100,10 +100,14 @@
     return out;
   }
 
+  /* O jogo (main.js) só guarda tecla na hora da sequência: nada da pausa, da captura, do final ou das
+   * telas de derrota/vitória vira erro depois (achado da revisão de 2026-11-30). */
+  function acceptsInput(appState, sub) { return appState === 'play' && sub === 'play'; }
+
   /* Falta pouco (últimas 2 rodadas): a Ginkaze fica nervosa. */
   const nearEnd = G => G.round >= G.mode.rounds - 2;
 
-  const api = { KEYS, C, MODES, roundSpec, ropesLeft, newGame, press, step, nearEnd, makeSeq };
+  const api = { acceptsInput, KEYS, C, MODES, roundSpec, ropesLeft, newGame, press, step, nearEnd, makeSeq };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Tronco = api;
 })(typeof window !== 'undefined' ? window : this);
