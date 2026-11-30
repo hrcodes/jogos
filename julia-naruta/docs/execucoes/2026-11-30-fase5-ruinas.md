@@ -88,3 +88,24 @@ só mostra a fase nova depois do merge).
 - Dificuldade no celular: velocidade da corrida, quanto cada toque enche a esfera e se o Impossível sem lamen
   (2 tropeços na corrida inteira) está duro demais.
 - Se os ex-chefes devem fazer algum gesto próprio na cena da jaula (hoje aparecem, pulam e seguram a corda).
+
+## Rodada final (2026-11-30, depois dos testes do Helder)
+Pedidos dele, todos publicados no `main`:
+- Língua da estátua **sempre baixa: pule ou defenda com o Ctrl** (alta/baixa ficou confuso); corrida um pouco
+  mais rápida em todos os modos; Rabluegan **enche apertando Ctrl sem parar**.
+- **História dos amigos:** abertura com piquenique no pôr do sol, o Hebizō transforma os 4 amigos com bolas pretas;
+  no final as bolas voltam para ele e os amigos voltam ("AMIGOS DE VOLTA!"), a Julia volta ao normal nas ruínas,
+  lamen com os 5 e FIM com eles. Arte nova aprovada: `arte/sprite_amigos.py` → `arte/amigos.png`.
+- Caras: todos com **medo** quando o Hebizō aparece; a Julia com **coragem** na transformação; os amigos
+  **espantados** com o tanto de lamen; o **Iwaashi ninja com cara de malvado**.
+- "Diretório final": card da página inicial dos jogos e `Jogos/README.md` agora dizem que o jogo está completo.
+
+Testes finais:
+- `node --test tests/` → **218 testes, 218 passaram, 0 falharam**.
+- Chromium sem tela, como jogador novo: só a FASE 1 aberta; FASE 1 começa pelo piquenique → transformação →
+  jogando; toque pula as cenas; as 5 fases começam e rodam, P pausa e Esc volta ao menu em todas; o final vai até o
+  FIM, JOGAR DE NOVO e MENU funcionam; medalha da fase 5 gravada; no celular (toque) PULA/ABAIXA na corrida,
+  CARREGA na luta e tocar sem parar enche a esfera. Nenhum erro de JavaScript.
+- code-reviewer (rodada final): nenhum problema importante. Corrigidos: Esc também sai da abertura e da
+  transformação; a dica "APERTE CTRL" some quando apertar não adianta; testes novos da folha dos amigos e da
+  ordem do final. Fica como está: um parâmetro sem uso no `lamenScene` (inofensivo).

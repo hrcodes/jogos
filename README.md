@@ -30,7 +30,7 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
 | Jogo | Pasta | Status |
 |---|---|---|
 | Piscina do Douglinhas | `piscina-do-douglinhas/` | completo (5 fases) |
-| Julia-Naruta | `julia-naruta/` | fase 1 completa, com a chefona Yorukage |
+| Julia-Naruta | `julia-naruta/` | completo (2026-11-30): história dos amigos, 5 fases com 5 chefes e o final |
 
 ## Licença
 

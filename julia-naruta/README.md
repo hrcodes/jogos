@@ -2,7 +2,8 @@
 
 Status: fase 1 completa (floresta + chefona Yorukage). Fase 2 (mar + chefona Momohana) completa.
 Fase 3 (terra + chefe Iwaashi) completa. Fase 4 (amarrada no tronco + chefona Ginkaze) completa.
-Fase 5 (ruínas + chefe Hebizō + final do jogo) completa, aguardando o teste do Helder (2026-11-30).
+Fase 5 (ruínas + chefe Hebizō + final do jogo) completa. **Jogo completo** (2026-11-30): história dos amigos,
+5 fases e o final; validado pelo Helder.
 
 Jogar: https://hrcodes.github.io/jogos/julia-naruta/
 

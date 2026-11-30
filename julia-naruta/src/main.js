@@ -294,7 +294,9 @@
     }
     if (e.code === 'Space') { if (!e.repeat) { jumpBuffer = 0.12; tapAny = true; } e.preventDefault(); }
     if (e.code === 'Enter') tapAny = true;
-    if (e.code === 'Escape' && (state === 'dead' || state === 'pause' || state === 'final')) { fin = null; toTitle(); }
+    if (e.code === 'Escape' && (state === 'dead' || state === 'pause' || state === 'final' || state === 'prologo' || state === 'intro')) {
+      fin = null; puffs.length = 0; introPicnic = false; toTitle();   // sair da história e da transformação também
+    }
     else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
     if (e.code === 'KeyM') toggleMute();
   });
@@ -1760,7 +1762,7 @@
       rect(24, 64, (C.W - 48) * p.charge, 8, p.full ? (Math.floor(W.t * 10) % 2 ? '#bfe4ff' : '#3c8cff') : '#3c8cff');
       text('RABLUEGAN', C.W / 2, 65, 6, '#e6f6ff');
       if (p.full) bigText('ENCOSTE NELE!', C.W / 2, 92, 10, Math.floor(W.t * 8) % 2 ? '#bfe4ff' : '#ffffff', '#0a2a6a');
-      else if (b.t > 1) bigText(document.body.classList.contains('touch') ? 'APERTE CARREGA SEM PARAR!' : 'APERTE CTRL SEM PARAR!', C.W / 2, 92, 8, Math.floor(W.t * 4) % 2 ? '#bfe4ff' : '#ffffff', '#0a2a6a');
+      else if (b.t > 1 && p.hurt <= 0 && b.phase !== 'back' && b.phase !== 'pele') bigText(document.body.classList.contains('touch') ? 'APERTE CARREGA SEM PARAR!' : 'APERTE CTRL SEM PARAR!', C.W / 2, 92, 8, Math.floor(W.t * 4) % 2 ? '#bfe4ff' : '#ffffff', '#0a2a6a');
       return;
     }
     if (b.kind === 'iwa') {

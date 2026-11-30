@@ -246,3 +246,18 @@ test('quem fica parado, só pula ou só abaixa é pego pela cobra', () => {
     assert.ok(caught, JSON.stringify(input));
   }
 });
+
+// ---------- arte e ordem do final (main.js não tem teste de tela; estes pegam o essencial) ----------
+const fs = require('node:fs');
+const path = require('node:path');
+function pngSize(file) {                         // largura e altura do cabeçalho IHDR do PNG
+  const b = fs.readFileSync(file);
+  return [b.readUInt32BE(16), b.readUInt32BE(20)];
+}
+test('amigos.png tem os 13 quadros que o jogo usa (amigos, Julia comendo, medo, coragem)', () => {
+  assert.deepStrictEqual(pngSize(path.join(__dirname, '../arte/amigos.png')), [13 * 64, 104]);
+});
+test('o final vai na ordem: jaula → cura (amigos de volta) → volta ao normal → lamen → FIM', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../src/main.js'), 'utf8');
+  assert.ok(src.includes("const order = ['jaula', 'cura', 'volta', 'lamen', 'fim'];"));
+});
