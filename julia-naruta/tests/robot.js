@@ -98,7 +98,7 @@ module.exports = { playPhase, choose, inputOf };
 if (require.main === module) {
   const { PHASES } = require('../src/levels.js');
   const modes = process.argv[2] ? [process.argv[2]] : Object.keys(L.MODES);
-  for (const mode of modes) for (const ph of PHASES) {
+  for (const mode of modes) for (const ph of PHASES.filter(p => !p.tronco)) {
     const t0 = Date.now();
     const r = playPhase(ph, { mode });
     console.log(`${mode} fase ${ph.id}: done=${r.done} dead=${r.dead} hits=${r.hits} [${r.hitAt.join(' ')}] d=${Math.round(r.d)}/${ph.end} chefona=${r.bossHp} t=${r.t.toFixed(1)}s (${Date.now() - t0}ms)`);

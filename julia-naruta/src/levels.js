@@ -250,6 +250,8 @@
     { id: 1, name: 'FLORESTA', entities: E, branches, end: 13000 },
     { id: 2, name: 'MAR', entities: M, bounds: [24, 336], water: true, boss: 'momo', end: 12000 },
     { id: 3, name: 'TERRA', entities: T, guard: true, boss: 'iwa', end: 11900 },
+    // fase 4: amarrada no tronco, sequência de teclas (lógica em src/tronco.js, não é corrida)
+    { id: 4, name: 'TRONCO', entities: [], tronco: true, boss: 'gin', end: 1 },
   ];
 
   const api = { PHASES };

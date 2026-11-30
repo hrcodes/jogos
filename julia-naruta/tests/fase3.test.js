@@ -230,7 +230,7 @@ test('rachadura depois do pergaminho: cai, perde 1 vida e volta para o pergaminh
 });
 
 test('?liberar: cada fase tem um pergaminho logo antes do chefe, e começar dele cai direto na luta', () => {
-  for (const ph of PHASES) {
+  for (const ph of PHASES.filter(p => !p.tronco)) {   // a fase 4 (tronco) não tem corrida
     const arena = ph.entities.find(e => e.type === 'arena').wy;
     const save = L.bossCheckpoint(ph);
     assert.ok(save > 0 && save < arena, `fase ${ph.id}: ${save}`);

@@ -14,8 +14,12 @@ Tamanho: **média** — mecânica nova (sequência de teclas), mas cabe no padr�
   o botão de ação). Ela tem que apertar na ordem pedida.
 - As sequências vão **ficando mais rápidas**. Fácil é tranquilo; Normal no meio; Impossível
   bem mais rápido.
-- Pode **errar até 3 vezes**. Chegou ao fim → **se solta**. Errou mais que isso → perde, com a
-  mensagem de que **não conseguiu se soltar a tempo**.
+- **3 erros perdem** (o 3º erro já perde, como as 3 vidas das outras fases). Chegou ao fim →
+  **se solta**. Perdeu → mensagem de que **não conseguiu se soltar a tempo**.
+- A fase é **só a cena do tronco**, mas começa com uma **animação da chefona prendendo a Julia**
+  no tronco; depois a fase começa.
+- Nome da chefona: **Ginkaze** (aprovado).
+- No Impossível **não tem truque extra**: só mais rápido e mais longo.
 - Fase **mais curta** que as outras.
 - A chefona **só fica olhando e torcendo** para ela não conseguir.
 - Quando a Julia se solta: a chefona **fica triste → entrega um prato de comida → cai
@@ -24,9 +28,9 @@ Tamanho: **média** — mecânica nova (sequência de teclas), mas cabe no padr�
 ## Proposta (para o Helder aprovar ou trocar)
 
 ### Nome e visual da chefona
-- Nome: **Ginkaze** ("vento prateado"). Alternativas: Haiiro, Ginka.
+- Nome: **Ginkaze** ("vento prateado") — aprovado.
 - Tema como os outros (Julia = sol, Yorukage = lua, Momohana = flor, Iwaashi = rocha):
-  **vento/prata**. Roupa cinza-azulada com colete verde-escuro; faixa do olho preta na
+  **vento/prata**. Roupa azul-ardósia com faixa verde-água na cintura; faixa do olho preta na
   diagonal; bandana com um símbolo de redemoinho de vento. Sem máscara na boca, sem olho
   vermelho, sem nada que copie o Kakashi.
 - Quadros (`arte/sprite_fase4.py` → `arte/ginkaze.png`): parada olhando, torcendo (2 quadros,
@@ -44,14 +48,16 @@ Tamanho: **média** — mecânica nova (sequência de teclas), mas cabe no padr�
   lamen que já dá vida nas fases 1–3).
 
 ### Como joga
-1. Entrada curta (~3 s): a Julia aparece amarrada, a Ginkaze ri: "SOLTE-SE SE PUDER!".
-   Um toque pula.
+1. **Animação da captura (~6 s, um toque pula):** a Julia entra correndo na clareira, a
+   Ginkaze surge num redemoinho de vento atrás dela, joga a corda, a corda dá as 4 voltas
+   prendendo a Julia no tronco, a Ginkaze cruza os braços e ri: "SOLTE-SE SE PUDER!".
+   Aí a fase começa.
 2. No alto da tela aparece a sequência em ícones grandes (ex.: ▶ ◀ ▲ ● ▼; ● = AÇÃO), com
    uma **barra de tempo** que esvazia.
 3. Cada tecla certa acende o ícone (e toca uma nota subindo a escala japonesa da trilha).
 4. **Erro** = tecla errada **ou** o tempo acabar. Erro: buzina, a corda aperta (Julia treme),
-   a Ginkaze ri, perde 1 das chances (3 kunais/corações no canto), e **a mesma rodada
-   recomeça** com uma sequência nova do mesmo tamanho.
+   a Ginkaze ri, perde 1 das 3 chances (corações no canto); se ainda tem chance, **a mesma
+   rodada recomeça** com uma sequência nova do mesmo tamanho. O 3º erro perde.
 5. Completou a sequência → próxima rodada, um pouco mais longa e/ou mais rápida. A cada
    quarto das rodadas, uma volta de corda arrebenta.
 6. Última rodada vencida → POF! de fumaça, a Julia salta solta, a Ginkaze fica triste,
@@ -69,11 +75,11 @@ Regras finas propostas:
 
 ### Modos (números iniciais, ajustar no teste do Helder no celular)
 
-| Modo | Rodadas | Tamanho (início → fim) | Tempo por tecla (início → fim) | Chances |
+| Modo | Rodadas | Tamanho (início → fim) | Tempo por tecla (início → fim) | Perde no |
 |---|---|---|---|---|
-| Fácil | 8 | 3 → 5 | 1,2 s → 0,9 s | 3 erros |
-| Normal | 10 | 4 → 6 | 0,9 s → 0,6 s | 3 erros |
-| Impossível | 12 | 4 → 8 | 0,6 s → 0,38 s | 3 erros |
+| Fácil | 8 | 3 → 5 | 1,2 s → 0,9 s | 3º erro |
+| Normal | 10 | 4 → 6 | 0,9 s → 0,6 s | 3º erro |
+| Impossível | 12 | 4 → 8 | 0,6 s → 0,38 s | 3º erro |
 
 O tempo da rodada = tamanho × tempo por tecla (a barra mostra o total). Impossível "bem
 difícil, mas não impossível": 0,38 s por tecla ainda é humano no celular.
@@ -88,20 +94,27 @@ difícil, mas não impossível": 0,38 s por tecla ainda é humano no celular.
   abre todas).
 
 ## Ordem de execução
-1. **Arte primeiro, aprovada pelo Helder** (padrão das fases anteriores): `arte/sprite_fase4.py`
-   gera Ginkaze, Julia amarrada, tronco/cordas/prato e `arte/previa-fase4.png`. Mostrar a prévia
-   e ajustar antes de codar.
+1. **Arte — feita em 2026-11-29, aguardando aprovação do Helder.** `arte/sprite_fase4.py` gera:
+   - `arte/ginkaze.png`: 7 quadros 64x104 (parada, torce1, torce2, rindo, nervosa, triste,
+     prato) em x = 0, 64 … 384; `caida` 104x64 em x = 448 (alinhada embaixo).
+   - `arte/julia-amarrada.png`: amarrada, forca, aflita, solta (64x104 cada).
+   - `arte/fase4-objetos.png`: tronco [0, 56, 172], corda [56, 64, 9], rompida [120, 64, 20],
+     lamen [184, 32, 26] (x, largura, altura).
+   - `arte/previa-fase4.png`: maquete da tela no celular + quadros ampliados.
+   - Visual da Ginkaze: roupa azul-ardósia com faixa verde-água (troquei o "colete verde" da
+     proposta, que ficava perto demais do Kakashi).
+   - Cordas: 4 voltas na Julia em dy = 58, 68, 80, 90 do topo do sprite dela.
 2. **Lógica pura** em `src/logic.js`: estado da fase (`rodada`, `seq`, `pos`, `tempo`, `erros`,
    `cordas`), gerador de sequência com semente (para teste), `input(tecla)`, `tick(dt)`,
    eventos (`acerto`, `erro`, `corda`, `solta`, `perdeu`). Modos em `Logic.MODES`.
 3. **Testes** em `tests/fase4.test.js`:
    - acertar tudo vence em cada modo; tecla errada e tempo esgotado contam erro;
-   - 3 erros ainda dá para vencer, o 4º perde; erro recomeça a rodada;
+   - 2 erros ainda dá para vencer, o 3º perde; erro recomeça a rodada;
    - rodadas ficam mais longas/rápidas; sem tecla repetida 3×;
    - robô "humano" (reação de 300 ms por tecla) zera o Impossível sem erro → prova que é justa;
    - quem não aperta nada perde; quem aperta aleatório perde.
-4. **Tela** em `src/main.js`: cena do tronco, ícones da sequência + barra, chances, animações da
-   Ginkaze por estado, entrada, vitória (triste → prato → caída), derrota, controles do celular
+4. **Tela** em `src/main.js`: animação da captura, cena do tronco, ícones da sequência + barra,
+   chances, animações da Ginkaze por estado, vitória (triste → prato → caída), derrota, controles do celular
    com botão AÇÃO.
 5. **Desbloqueio** e menu (FASE 4), medalha, `?v=` novo nos scripts do `index.html`.
 6. **Docs**: README (decisões + "Como joga (fase 4)" + tabela de modos), relatório em
@@ -109,14 +122,9 @@ difícil, mas não impossível": 0,38 s por tecla ainda é humano no celular.
 7. `node --test tests/` inteiro verde → `code-reviewer` → corrigir → publicar para o Helder
    testar no celular.
 
-## Perguntas abertas (responder antes ou no começo da execução)
-1. "Errar até 3 vezes": o **4º erro perde** (3 erros perdoados) ou o **3º erro já perde**
-   (3 vidas, como nas outras fases)? O plano assumiu o 4º.
-2. A fase é **só** a cena do tronco, ou tem uma corridinha antes (com a Julia sendo pega)?
-   O plano assumiu só o tronco.
-3. Nome **Ginkaze** serve?
-4. No Impossível, só mais rápido e mais longo, ou também um truque extra (ex.: a sequência
-   aparece por um instante e some — tem que decorar)? O plano assumiu só mais rápido/longo.
+## Perguntas abertas
+Nenhuma — respondidas pelo Helder em 2026-11-29 (ver "Decidido"). A arte (passo 1) ainda
+passa pela aprovação dele.
 
 ## Fora do escopo
 - Nenhuma mudança nas fases 1–3. Sem custo novo (GitHub Pages, sem serviço).
