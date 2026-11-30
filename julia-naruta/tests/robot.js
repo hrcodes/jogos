@@ -25,7 +25,10 @@ for (const dir of [-1, 0, 1]) for (const spd of [-1, 0, 1]) for (const a of ['no
 const HEBI_A = [];
 for (const dir of [-1, 0, 1]) for (const spd of [-1, 0, 1]) HEBI_A.push({ dir, spd, a: 'none' });
 
-const inputOf = (o, k) => ({ dir: o.dir, spd: o.spd, jumpPressed: o.a === 'jump' && k === 0, duck: o.a === 'duck', shoot: o.a === 'shoot' });
+// pump: no Hebizō o robô aperta o Ctrl 6 vezes por segundo (uma pessoa comum), contando os quadros desde o começo (fr)
+const PUMP_EVERY = 10;
+const inputOf = (o, k, fr) => ({ dir: o.dir, spd: o.spd, jumpPressed: o.a === 'jump' && k === 0, duck: o.a === 'duck', shoot: o.a === 'shoot',
+  pump: fr != null && fr % PUMP_EVERY === 0 ? 1 : 0 });
 
 // cópia rasa do chefe: hoje os campos do Iwaashi são números/textos; arrays novos precisam ser copiados aqui
 function clone(W) {
@@ -41,11 +44,11 @@ function clone(W) {
   });
 }
 
-function simulate(W, a, b) {
+function simulate(W, a, b, fr0) {
   const S = clone(W);
   let bossHits = 0;
   for (let k = 0; k < A_STEPS + B_STEPS; k++) {
-    const { out } = L.stepWorld(S, k < A_STEPS ? inputOf(a, k) : inputOf(b, k - A_STEPS), DT);
+    const { out } = L.stepWorld(S, k < A_STEPS ? inputOf(a, k, fr0 + k + 1) : inputOf(b, k - A_STEPS, fr0 + k + 1), DT);
     for (const o of out) if (o.kind === 'boss-hit') bossHits++;
     if (out.some(o => o.kind === 'damage')) return { hit: k, S, bossHits };
   }
@@ -60,7 +63,7 @@ function choose(W) {
   const thenOf = a => hebi ? [{ dir: a.dir, spd: a.spd, a: 'none' }, { dir: 0, spd: 0, a: 'none' }] : iwa ? [{ dir: a.dir, spd: a.spd, a: a.a === 'duck' ? 'duck' : 'none' }, { dir: 0, spd: 0, a: 'none' }, { dir: 0, spd: 0, a: 'duck' }, { dir: 0, spd: 0, a: 'jump' }]
     : momo ? [{ dir: a.dir, spd: a.spd, a: 'none' }, { dir: 0, spd: 0, a: 'none' }] : boss ? BOSS_B : OPTS_B;
   for (const a of hebi ? HEBI_A : iwa ? IWA_A : momo ? MOMO_A : boss ? BOSS_A : OPTS) for (const b of thenOf(a)) {
-    const r = simulate(W, a, b);
+    const r = simulate(W, a, b, W._fr || 0);
     const cost = (a.a !== 'none' ? 1 : 0) + Math.abs(a.dir) * 0.3 + Math.abs(a.spd) * 0.5;
     // na luta: ficar embaixo dela ajuda a mirar, mas longe das beiradas (encurralada não tem para onde fugir)
     const edge = Math.max(0, 90 - r.S.p.x) + Math.max(0, r.S.p.x - (L.C.W - 90));
@@ -96,7 +99,7 @@ function playPhase(ph, opts) {
   while (!W.done && t < (opts.maxT || 260)) {
     const plan = choose(W);
     for (let k = 0; k < A_STEPS; k++) {
-      const { out } = L.stepWorld(W, inputOf(plan.a, k), DT);
+      const { out } = L.stepWorld(W, inputOf(plan.a, k, W._fr = (W._fr || 0) + 1), DT);
       t += DT;
       for (const o of out) if (o.kind === 'damage') { hits++; hitAt.push(Math.round(W.p.d) + ':' + o.type); if (o.result === 'dead') dead = true; }
       if (dead || W.done) break;

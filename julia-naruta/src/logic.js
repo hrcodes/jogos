@@ -59,20 +59,21 @@
       lock: 0.6, cd: 1.4, rocks: 3,
       // Iwaashi: wind = aviso antes do golpe; stun = janela do contra-ataque; rest = descanso entre golpes
       iw: { wind: 0.8, stun: 1.2, rest: 1.3, combo: false, feint: false },
-      // fase 5: chase = velocidade início → fim; hb = Hebizō (charge = s para carregar o Rabluegan,
+      // fase 5: chase = velocidade início → fim; hb = Hebizō (pump = quanto cada toque no Ctrl enche o Rabluegan,
+      // decay = quanto ele esvazia por segundo sem apertar (2026-11-30, pedido do Helder: carregar apertando sem parar),
       // wind = aviso do ataque, rest = descanso, fan = cobras no leque, curve 0 nunca / 1 depois da pele / 2 sempre,
       // lose = quanto da carga perde ao levar golpe, bote = aviso do bote da cobra da cintura)
-      chase: [1, 1.25], hb: { charge: 3.5, wind: 0.8, rest: 1.4, fan: 3, curve: 0, flee: 1, lose: 0, bote: 0.7 } },
+      chase: [1, 1.25], hb: { pump: 0.1, decay: 0.1, wind: 0.8, rest: 1.4, fan: 3, curve: 0, flee: 1, lose: 0, bote: 0.7 } },
     normal: { id: 'normal', name: 'NORMAL', speed: 1.12, foe: 1.18, inv: 0.8, lives: 3, items: true, dodge: 0.4, block: 0, fire: 1.4, rage: 2,
       lock: 0.5, cd: 1.1, rocks: 3,
       iw: { wind: 0.62, stun: 0.8, rest: 1.0, combo: true, feint: false },
-      chase: [1.12, 1.45], hb: { charge: 4.5, wind: 0.62, rest: 1.1, fan: 3, curve: 1, flee: 1, lose: 0.5, bote: 0.55 } },
+      chase: [1.12, 1.45], hb: { pump: 0.08, decay: 0.15, wind: 0.62, rest: 1.1, fan: 3, curve: 1, flee: 1, lose: 0.5, bote: 0.55 } },
     // Impossível: bem mais rápido, galhos mais estreitos, chuva mais apertada e obstáculos extras
     impossivel: { id: 'impossivel', name: 'IMPOSSIVEL', speed: 1.4, foe: 1.65, inv: 0.45, lives: 3, items: false,
       hard: true, narrow: 22, rain: 0.82, dodge: 0.45, block: 0.35, fire: 1.15, rage: 3,
       lock: 0.42, cd: 0.8, rocks: 2, double: true,
       iw: { wind: 0.5, stun: 0.5, rest: 0.75, combo: true, feint: true },
-      chase: [1.4, 1.85], hb: { charge: 5.5, wind: 0.5, rest: 0.8, fan: 5, curve: 2, flee: 1.15, lose: 1, bote: 0.45 } },
+      chase: [1.4, 1.85], hb: { pump: 0.07, decay: 0.2, wind: 0.5, rest: 0.8, fan: 5, curve: 2, flee: 1.15, lose: 1, bote: 0.45 } },
   };
 
   const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
@@ -437,7 +438,7 @@
 
 
   /* ---------- chefe Hebizō (fase 5): arena livre ----------
-   * O Rabluegan (esfera azul na mão da Julia) carrega sozinho. Cheio: encostar nele tira 1 vida e
+   * O Rabluegan (esfera azul na mão da Julia) enche apertando sem parar (e esvazia se parar). Cheio: encostar nele tira 1 vida e
    * zera a carga. Ele anda em volta dela mandando cobrinhas (mirada, leque, anel com uma brecha) e
    * foge quando a esfera está cheia; antes de cada ataque ele para (a brecha). Perto dela sem carga, a
    * cobra da cintura dá um bote. Com 3 acertos troca de pele e fica mais rápido (e, conforme o modo,
@@ -475,9 +476,10 @@
     if (b.hurtT > 0) b.hurtT = Math.max(0, b.hurtT - dt);
     if (b.laughT > 0) b.laughT = Math.max(0, b.laughT - dt);
     if (b.boteCd > 0) b.boteCd = Math.max(0, b.boteCd - dt);
-    // o Rabluegan carrega sozinho
+    // o Rabluegan enche apertando sem parar (Ctrl / botão CARREGA); parado ou devagar, esvazia. Cheio, fica cheio.
     if (!p.full) {
-      p.charge = Math.min(1, p.charge + dt / hb.charge);
+      const n = p.hurt > 0 ? 0 : (input.pump || 0);
+      p.charge = Math.max(0, Math.min(1, p.charge + n * hb.pump - (n ? 0 : hb.decay * dt)));
       if (p.charge >= 1) { p.full = true; out.push({ kind: 'charged' }); }
     }
     // encostou com a esfera cheia: acerto!

@@ -77,7 +77,14 @@ só mostra a fase nova depois do merge).
 ## Custo
 - Nenhum (GitHub Pages, sem serviço novo).
 
+## Ajuste depois da primeira entrega (2026-11-30, pedido do Helder)
+- O Rabluegan deixou de carregar sozinho: **enche apertando Ctrl (botão CARREGA no celular) sem parar**; sem
+  apertar (ou devagar) a barra esvazia. Decidi: **cheia, fica cheia** (dá para correr até ele sem apertar) e
+  **caída depois de um golpe, apertar não carrega**. Cada toque enche 10% / 8% / 7% e esvazia 10% / 15% / 20% por
+  segundo (Fácil / Normal / Impossível). O robô aperta 6 vezes por segundo e vence os 3 modos sem levar golpe;
+  1 toque por segundo não enche. Publicado no `main` a pedido do Helder ("publique").
+
 ## Para o Helder decidir
-- Dificuldade no celular: velocidade da corrida, tempo da esfera (3,5 / 4,5 / 5,5 s) e se o Impossível sem lamen
+- Dificuldade no celular: velocidade da corrida, quanto cada toque enche a esfera e se o Impossível sem lamen
   (2 tropeços na corrida inteira) está duro demais.
 - Se os ex-chefes devem fazer algum gesto próprio na cena da jaula (hoje aparecem, pulam e seguram a corda).

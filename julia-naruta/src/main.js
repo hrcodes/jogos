@@ -281,13 +281,13 @@
   const keys = { left: false, right: false, up: false, down: false, duck: false };
   // fase 4: teclas apertadas (uma por toque) e o nome delas na lógica do tronco
   const presses = [], TKEY = { left: 'L', right: 'R', up: 'U', down: 'D', duck: 'A' };
-  let jumpBuffer = 0, shootBuffer = 0, duckHold = 0, tapAny = false;
+  let jumpBuffer = 0, shootBuffer = 0, duckHold = 0, tapAny = false, pumps = 0;   // pumps: toques no Ctrl (Rabluegan)
   const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
     ArrowDown: 'down', KeyS: 'down', ControlLeft: 'duck', ControlRight: 'duck', KeyC: 'duck', KeyX: 'duck', KeyZ: 'duck' };
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('jogando')) return;
     if (KEYMAP[e.code] && !e.repeat && W && W.tronco && Tronco.acceptsInput(state, W.sub)) presses.push(TKEY[KEYMAP[e.code]]);   // fase 4: cada toque conta uma vez
-    if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; if (KEYMAP[e.code] === 'duck' && !e.repeat) { shootBuffer = 0.15; duckHold = 0.5; } e.preventDefault(); }
+    if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; if (KEYMAP[e.code] === 'duck' && !e.repeat) { shootBuffer = 0.15; duckHold = 0.5; if (state === 'play') pumps++; } e.preventDefault(); }
     if (KEYMAP[e.code] && !e.repeat && chaseRun()) {   // fase 5: ela corre sozinha, então ▲ pula e ▼ abaixa
       if (KEYMAP[e.code] === 'up') { jumpBuffer = 0.12; tapAny = true; }
       if (KEYMAP[e.code] === 'down') duckHold = 0.5;
@@ -318,7 +318,7 @@
       e.preventDefault(); b.classList.add('on'); audio();
       if (k === 'jump') { jumpBuffer = 0.12; tapAny = true; } else keys[k] = true;
       if (k !== 'jump' && W && W.tronco && Tronco.acceptsInput(state, W.sub)) presses.push(TKEY[k]);
-      if (k === 'duck') { shootBuffer = 0.15; duckHold = 0.5; }   // toque rápido: atira (luta) ou fica abaixada 0,5 s
+      if (k === 'duck') { shootBuffer = 0.15; duckHold = 0.5; if (state === 'play') pumps++; }   // toque rápido: atira (luta) ou fica abaixada 0,5 s; na luta do Hebizō, carrega
       if (chaseRun() && k === 'up') jumpBuffer = 0.12;            // fase 5: ▲ pula e ▼ abaixa (ela corre sozinha)
       if (chaseRun() && k === 'down') duckHold = 0.5;
     };
@@ -351,7 +351,7 @@
       return [[tt ? 'CRUZ' : 'SETAS', 'A SETA PEDIDA'], [tt ? 'ACAO' : 'CTRL', 'A BOLA LARANJA'], ['NA ORDEM', 'ANTES DO TEMPO']];
     }
     const touch = document.body.classList.contains('touch'), b = W.boss && !W.boss.dead ? W.boss : null;
-    if (b && b.kind === 'hebi') return [[touch ? 'CRUZ' : 'SETAS', 'ANDA P/ TODO LADO'], ['ESPERE', 'A ESFERA ENCHER'], ['ENCOSTE', 'NELE COM A ESFERA']];
+    if (b && b.kind === 'hebi') return [[touch ? 'CARREGA' : 'CTRL', 'APERTE SEM PARAR'], [touch ? 'CRUZ' : 'SETAS', 'ANDA P/ TODO LADO'], ['ENCOSTE', 'NELE COM A ESFERA']];
     if (W.level.chase && !b) return [['<  >', 'DESVIA / VIRA'], [touch ? 'PULA ou ^' : 'ESPACO ou ^', 'PULA'],
       [touch ? 'ABAIXA ou v' : 'CTRL ou v', 'ABAIXA'], ['CUIDADO', 'A COBRA ATRAS!']];
     const kind = b ? (b.kind || 'yoru') : W.level.guard ? 'guard' : 'run';
@@ -1371,10 +1371,10 @@
     kind = kind || null;
     if (kind === arenaUI) return;
     arenaUI = kind;
-    duckBtn.textContent = kind === 'tronco' ? 'ACAO' : kind === 'yoru' ? 'ATIRA' : kind === 'guard' || kind === 'iwa' ? 'DEFENDE' : 'ABAIXA';
+    duckBtn.textContent = kind === 'tronco' ? 'ACAO' : kind === 'yoru' ? 'ATIRA' : kind === 'guard' || kind === 'iwa' ? 'DEFENDE' : kind === 'hebi' ? 'CARREGA' : 'ABAIXA';
     jumpBtn.textContent = kind === 'iwa' ? 'SOCO' : 'PULA';
-    duckBtn.style.visibility = kind === 'momo' || kind === 'hebi' ? 'hidden' : '';   // Hebizō: a esfera carrega sozinha, sem botão
-    jumpBtn.style.visibility = kind === 'yoru' || kind === 'tronco' || kind === 'hebi' ? 'hidden' : '';
+    duckBtn.style.visibility = kind === 'momo' || kind === 'final' ? 'hidden' : '';   // Hebizō: o ABAIXA vira CARREGA (apertar sem parar)
+    jumpBtn.style.visibility = kind === 'yoru' || kind === 'tronco' || kind === 'hebi' || kind === 'final' ? 'hidden' : '';
   }
   // ---------- chefona Momohana ----------
   function momoFrame(f, x, y, sc) { ctx.drawImage(SPR.momo, f * SW, 0, SW, SH, Math.round(x - SW * sc / 2), Math.round(y), SW * sc, SH * sc); }
@@ -1668,6 +1668,7 @@
       rect(24, 64, (C.W - 48) * p.charge, 8, p.full ? (Math.floor(W.t * 10) % 2 ? '#bfe4ff' : '#3c8cff') : '#3c8cff');
       text('RABLUEGAN', C.W / 2, 65, 6, '#e6f6ff');
       if (p.full) bigText('ENCOSTE NELE!', C.W / 2, 92, 10, Math.floor(W.t * 8) % 2 ? '#bfe4ff' : '#ffffff', '#0a2a6a');
+      else if (b.t > 1) bigText(document.body.classList.contains('touch') ? 'APERTE CARREGA SEM PARAR!' : 'APERTE CTRL SEM PARAR!', C.W / 2, 92, 8, Math.floor(W.t * 4) % 2 ? '#bfe4ff' : '#ffffff', '#0a2a6a');
       return;
     }
     if (b.kind === 'iwa') {
@@ -2146,7 +2147,7 @@
       if ((tapAny && t > 0.4) || t >= FIN[fin.part]) finNext();
     }
     tapAny = false;
-    setArenaButtons('hebi');
+    setArenaButtons('final');
   }
 
   // ---------- fase 5: eventos da corrida e do Hebizō (true = já tratado) ----------
@@ -2208,7 +2209,8 @@
       if (state === 'play') {
         const input = { dir: (keys.right ? 1 : 0) - (keys.left ? 1 : 0), spd: (keys.up ? 1 : 0) - (keys.down ? 1 : 0),
           jumpPressed: jumpBuffer > 0, duck: (!W.boss || W.boss.kind === 'iwa') && (keys.duck || duckHold > 0 || (chaseRun() && keys.down)),
-          shoot: !!W.boss && W.boss.kind !== 'iwa' && (keys.duck || shootBuffer > 0) };
+          shoot: !!W.boss && W.boss.kind !== 'iwa' && W.boss.kind !== 'hebi' && (keys.duck || shootBuffer > 0), pump: pumps };
+        pumps = 0;
         const { out } = Logic.stepWorld(W, input, dt);
         if (out.some(o => o.kind === 'jump')) jumpBuffer = 0;
         for (const o of out) {

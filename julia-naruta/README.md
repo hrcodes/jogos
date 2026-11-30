@@ -66,7 +66,8 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   Orochimaru sem ser ele: pele branca, olhos amarelos de cobra, cabelo curto, roupa creme com a corda
   roxa e uma **cobra na cintura**. Corrida **tipo Temple Run** nas ruínas com uma **cabeça gigante de
   cobra atrás**: **o 3º tropeço pega**; a cobra **só recua com o lamen**; na curva **a câmera gira 90°**.
-  Na luta, a esfera azul (**Rabluegan**) carrega sozinha e, cheia, é só **encostar nele**. No fim os
+  Na luta, a esfera azul (**Rabluegan**) **enche apertando o Ctrl (botão CARREGA) sem parar**; parando ou
+  apertando devagar, a barra esvazia (pedido do Helder, 2026-11-30). Cheia, é só **encostar nele**. No fim os
   ex-chefes prendem o Hebizō numa jaula, todos comem lamen na barraca, a Julia **volta ao normal**
   (animação tão bem feita quanto a transformação do começo) e aparece **"OBRIGADO POR AJUDAR A JULIA
   EM SUA JORNADA!"**. Arte aprovada como está em `arte/previa-fase5.png`.
@@ -235,8 +236,9 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
   - **Pedra do teto** (segunda metade): a sombra cresce; saia de baixo.
 - Dois pergaminhos: no meio (5600) e antes do portão (10800); voltar por eles deixa a cobra longe.
 - No fim a Julia passa pelo **portão**, que fecha; a cobra bate nele ("BAM!") e vira fumaça: era o Hebizō.
-- **Chefe Hebizō — arena livre:** a **esfera azul (Rabluegan)** carrega sozinha na mão da Julia (barra
-  embaixo do nome dele). **Cheia ("ENCOSTE NELE!"): encoste nele** → "VUUUSH!", ele perde 1 vida e a
+- **Chefe Hebizō — arena livre:** a **esfera azul (Rabluegan)** fica na mão da Julia e **enche apertando
+  Ctrl (no celular, o botão CARREGA) sem parar** ("APERTE CTRL SEM PARAR!"); parando ou apertando devagar, a
+  barra embaixo do nome dele esvazia. Cheia, fica cheia. **Cheia ("ENCOSTE NELE!"): encoste nele** → "VUUUSH!", ele perde 1 vida e a
   carga zera. Encostar sem carga não faz nada. Ele anda em volta dela e **foge quando a esfera está
   cheia**; antes de cada ataque **para com a mão brilhando roxo** (a brecha para chegar perto):
   - **Cobrinha mirada** e **leque** de cobrinhas: desvie.
@@ -250,11 +252,14 @@ O Impossível é "bem difícil, mas não impossível": o robô dos testes zera s
   folhas, feixe de luz, POF!, a bandana some num brilho) e sorri para a tela → **FIM** com
   "OBRIGADO POR AJUDAR A JULIA EM SUA JORNADA!", a medalha, JOGAR DE NOVO e MENU.
 
-| Modo | Velocidade da corrida | Lamens (fazem a cobra recuar) | Rabluegan enche em | Aviso do ataque | Descanso | Extra |
+| Modo | Velocidade da corrida | Lamens (fazem a cobra recuar) | Rabluegan: cada toque / esvazia por s | Aviso do ataque | Descanso | Extra |
 |---|---|---|---|---|---|---|
-| Fácil | 1,00× → 1,25× | 4 | 3,5 s | 0,8 s | 1,4 s | cobrinhas só retas; golpe não gasta carga |
-| Normal | 1,12× → 1,45× | 2 | 4,5 s | 0,62 s | 1,1 s | cobrinhas fazem curva depois da troca de pele; golpe gasta metade |
-| Impossível | 1,40× → 1,85× | 0 | 5,5 s | 0,5 s | 0,8 s | +10 obstáculos; curva sempre; leque de 5; golpe zera a carga |
+| Fácil | 1,00× → 1,25× | 4 | 10% / 10% | 0,8 s | 1,4 s | cobrinhas só retas; golpe não gasta carga |
+| Normal | 1,12× → 1,45× | 2 | 8% / 15% | 0,62 s | 1,1 s | cobrinhas fazem curva depois da troca de pele; golpe gasta metade |
+| Impossível | 1,40× → 1,85× | 0 | 7% / 20% | 0,5 s | 0,8 s | +10 obstáculos; curva sempre; leque de 5; golpe zera a carga |
+
+Apertando 6 vezes por segundo, a esfera enche em uns 2 s no Fácil, 3 s no Normal e 5 s no Impossível;
+1 vez por segundo não enche em nenhum modo.
 
 No Impossível, sem lamen, a cobra nunca recua: 2 tropeços na corrida inteira é o limite.
 

@@ -53,6 +53,8 @@ arte em `arte/*.py`, robô que prova que é justa).
    Hebizō com a cobra verde na cintura e cabelo curto; Julia normal com o sorrisão no final.
 9. A animação que faz a Julia **voltar ao normal** tem que ser **tão bem feita quanto a
    transformação do começo** (detalhe no "Final do jogo", passo 4).
+10. (2026-11-30, depois de ver a fase pronta) O Rabluegan **não carrega sozinho**: enche **apertando o Ctrl
+    sem parar**; se parar ou apertar muito devagar, a barra vai diminuindo.
 
 ## Proposta (para o Helder aprovar ou trocar)
 

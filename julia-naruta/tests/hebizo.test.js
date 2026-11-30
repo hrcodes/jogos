@@ -50,18 +50,58 @@ test('na luta, levar golpe tira vida (não é tropeço) e a corrida não continu
   assert.strictEqual(W.cobra, 0);
 });
 
-test('o Rabluegan carrega sozinho no tempo do modo (Fácil 3,5 s; Normal 4,5 s; Impossível 5,5 s)', () => {
-  for (const [m, s] of [[F, 3.5], [N, 4.5], [I, 5.5]]) {
+// o Rabluegan enche apertando o Ctrl sem parar (pedido do Helder, 2026-11-30); parado ou devagar, esvazia
+const mash = (per) => { let f = 0; return () => inp({ pump: (f++ % per === 0) ? 1 : 0 }); };
+
+test('sem apertar o Ctrl a esfera não enche (e esvazia o que tinha)', () => {
+  const W = arena(F); calm(W);
+  W.p.charge = 0.5;
+  run(W, 2, W => { calm(W); return idle; });
+  assert.ok(W.p.charge < 0.5 - F.hb.decay * 1.9, `${W.p.charge}`);
+  run(W, 10, W => { calm(W); return idle; });
+  assert.strictEqual(W.p.charge, 0);
+  assert.ok(!W.p.full);
+});
+
+test('apertando rápido (6 por segundo) a esfera enche em todos os modos, mais devagar no Impossível', () => {
+  const tempo = {};
+  for (const m of [F, N, I]) {
     const W = arena(m); calm(W);
-    W.p.charge = 0; W.p.full = false;
+    const press = mash(10);
     let at = null;
-    for (let t = 0; t < 8 && at == null; t += DT) {
+    for (let t = 0; t < 30 && at == null; t += DT) {
       calm(W);
-      if (L.stepWorld(W, idle, DT).out.some(o => o.kind === 'charged')) at = t;
+      if (L.stepWorld(W, press(), DT).out.some(o => o.kind === 'charged')) at = t;
     }
-    assert.ok(at != null && Math.abs(at - s) < 0.05, `${m.id}: ${at}`);
-    assert.ok(W.p.full && W.p.charge === 1);
+    assert.ok(at != null, m.id);
+    tempo[m.id] = at;
   }
+  assert.ok(tempo.facil < tempo.normal && tempo.normal < tempo.impossivel, JSON.stringify(tempo));
+});
+
+test('apertando muito devagar (1 por segundo) a esfera não enche', () => {
+  for (const m of [F, N, I]) {
+    const W = arena(m); calm(W);
+    const press = mash(60);
+    run(W, 20, W => { calm(W); return press(); });
+    assert.ok(!W.p.full, m.id);
+  }
+});
+
+test('cheia, a esfera fica cheia sem precisar apertar (dá para correr até ele)', () => {
+  const W = arena(F); calm(W);
+  W.p.charge = 0.95;
+  const out = run(W, 0.1, inp({ pump: 1 }));
+  assert.ok(out.some(o => o.kind === 'charged') && W.p.full);
+  run(W, 5, W => { calm(W); return idle; });
+  assert.ok(W.p.full && W.p.charge === 1);
+});
+
+test('caída depois de um golpe, apertar não carrega', () => {
+  const W = arena(F); calm(W);
+  W.p.charge = 0.2; W.p.hurt = 0.5;
+  run(W, 0.3, inp({ pump: 1 }));
+  assert.ok(W.p.charge <= 0.2);
 });
 
 test('encostar sem a esfera cheia não tira vida dele', () => {
