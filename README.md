@@ -21,6 +21,9 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
 
 - Cada `index.html` vira um link: `https://hrcodes.github.io/jogos/<caminho da pasta>/`.
 - A página inicial (`index.html` na raiz) lista os jogos; acrescente um card ao publicar um novo.
+- Recado do criador (2026-12-01): começa fechado (só foto, nome e "Recado do criador"), para os jogos
+  aparecerem logo; aberto mostra a oferta inteira e o botão "Encomende o seu". Apresentação: "Cientista da
+  Computação / Desenvolvedor de Sistemas" (não "dev").
 - Card com vídeo (2026-11-29, Piscina do Douglinhas): prévia muda em loop (mp4 pequeno, não GIF) e
   botão "▶ Ver vídeo" que abre o vídeo completo com som numa janela — só baixa no clique; em pé no
   celular, deitado no PC. Os arquivos ficam na pasta do jogo (`<jogo>/video/saida/`). Um só player
