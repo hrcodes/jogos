@@ -21,8 +21,9 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
 
 - Cada `index.html` vira um link: `https://hrcodes.github.io/jogos/<caminho da pasta>/`.
 - A página inicial (`index.html` na raiz) lista os jogos; acrescente um card ao publicar um novo.
-- Recado do criador (2026-12-02): card de uma linha só com foto, "Recado do criador", "Olá, eu sou o
-  Helder!" e o botão "🎮 Encomende seu jogo" — sem a apresentação e sem a setinha; quem quer ver o jogo
+- Recado do criador (2026-12-02): card de uma linha só com foto, "Recado do criador", "Oi, eu sou o
+  Helder!", o convite "Quer um desses com a sua cara ou com a cara de quem você ama?" e o botão
+  "🎮 Quero o meu" (texto mais humano, 2026-12-02) — sem a apresentação e sem a setinha; quem quer ver o jogo
   primeiro não precisa ler quem eu sou. O botão abre uma janela (`<dialog id="encomenda">`) com preço,
   passos, temas (Aniversário, Namoro, Família, Time do trabalho, Escola, Empresa, Clientes), "Liderança e
   Desenvolvimento de Sistemas há mais de 20 anos" (não "dev") e os contatos.
