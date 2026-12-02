@@ -3,6 +3,8 @@ lixo/
 desktop.ini
 Thumbs.db
 .claude/
+.env
+.env.*
 __pycache__/
 node_modules/
 # vídeo de propaganda: quadros capturados e música gerada (refazer com npm run tudo)

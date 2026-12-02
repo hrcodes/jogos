@@ -33,8 +33,8 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
   `Jogar: <jogo>`, `Vídeo: <jogo>`). Painel em cloud.umami.is.
   A tag leva `data-domains="hrcodes.github.io"` (abrir local não conta) e `data-exclude-search`/`-hash`
   (nada de `?nome=` ou `#...` vai para o Umami — regra: nunca dado pessoal em URL). O script é carregado
-  do CDN do Umami, sem SRI (o Umami atualiza o arquivo); risco aceito por ser site sem login. Rodapé avisa
-  que a contagem é sem cookies e sem dados pessoais (LGPD).
+  do CDN do Umami, sem SRI (o Umami atualiza o arquivo); risco aceito por ser site sem login. Sem aviso
+  no rodapé (decisão do Helder, 2026-12-02: sem cookie e sem dado pessoal, não é obrigatório).
 - Fases (2026-12-02): cada jogo manda `<Jogo> F<n>: começou`, `perdeu` e `venceu` (com fase e modo) — mostra
   até onde as pessoas chegam e onde travam. Tentar de novo depois de perder não conta como novo começo. Em
   jogo novo: uma função `conta(acao)` igual à dos outros dois.
