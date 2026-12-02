@@ -204,8 +204,14 @@
   };
   const phase = () => PHASES[S.phaseIdx];
 
+  // analytics (Umami): até onde as pessoas chegam em cada fase. Só fase e modo — nunca dado pessoal.
+  function conta(acao, ph = phase()) {
+    try { if (window.umami) window.umami.track(`Douglinhas F${ph.id}: ${acao}`, { fase: ph.id, modo: modeId }); } catch (_) { /* sem analytics, o jogo segue */ }
+  }
+
   function startPhase(idx, fromCheckpoint) {
     const ph = PHASES[idx];
+    if (!(S.mode === 'gameover' && idx === S.phaseIdx)) conta('começou', ph);   // tentar de novo depois de perder não conta como começo
     const cp = fromCheckpoint ? S.st.checkpoint : null;
     S.phaseIdx = idx;
     S.stage = Logic.stageForPhase(ph.id);
@@ -294,7 +300,7 @@
         if (o.type === 'buraco') toast('Caiu no buraco!', '#ff7aa2');
         if (o.result === 'shield') { sfx('shield'); toast('O Gartic segurou!', '#ffd166'); burst(p.x + 15, p.y + 30, ['#ff5d5d', '#ffd166', '#4fd1ff', '#7CFC9A'], 14, 140); }
         else { sfx(o.result === 'dead' ? 'dead' : 'hit'); S.shake = 0.25; burst(p.x + 15, p.y + 30, ['#ffffff', '#ff7aa2'], 10, 100); }
-        if (o.result === 'dead') { S.mode = 'gameover'; return; }
+        if (o.result === 'dead') { S.mode = 'gameover'; conta('perdeu'); return; }
       }
     }
     if (p.x >= ph.end) startCutscene();
@@ -348,7 +354,7 @@
     const ph = phase();
     S.prevBest = progress.best[bestKey(ph.id)] || 0;
     progress = Logic.completePhase(progress, ph.id, S.st.sp, PHASES.length, bestKey(ph.id));
-    saveProgress();
+    saveProgress(); conta('venceu');
     if (!S.cut.final) sfx('win');
     S.mode = 'done';
   }

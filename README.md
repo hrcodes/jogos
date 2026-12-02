@@ -21,9 +21,23 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
 
 - Cada `index.html` vira um link: `https://hrcodes.github.io/jogos/<caminho da pasta>/`.
 - A página inicial (`index.html` na raiz) lista os jogos; acrescente um card ao publicar um novo.
-- Recado do criador (2026-12-01): começa fechado (só foto, nome e "Recado do criador"), para os jogos
-  aparecerem logo; aberto mostra a oferta inteira e o botão "Encomende o seu". Apresentação: "Olá, eu sou o
-  Helder!" e "Liderança e Desenvolvimento de Sistemas há mais de 20 anos" (não "dev"; 2026-12-01).
+- Recado do criador (2026-12-02): card de uma linha só com foto, "Recado do criador", "Olá, eu sou o
+  Helder!" e o botão "🎮 Encomende seu jogo" — sem a apresentação e sem a setinha; quem quer ver o jogo
+  primeiro não precisa ler quem eu sou. O botão abre uma janela (`<dialog id="encomenda">`) com preço,
+  passos, temas (Aniversário, Namoro, Família, Time do trabalho, Escola, Empresa, Clientes), "Liderança e
+  Desenvolvimento de Sistemas há mais de 20 anos" (não "dev") e os contatos.
+- Analytics (2026-12-02): **Umami Cloud** (plano Hobby, grátis; sem cookie, então sem banner de
+  consentimento). O script fica no `<head>` da vitrine e de cada jogo — ao publicar um jogo novo, copie a
+  mesma linha. Cliques medidos com `data-umami-event` (abriu encomenda, WhatsApp, Instagram/LinkedIn/E-mail,
+  `Jogar: <jogo>`, `Vídeo: <jogo>`). Painel em cloud.umami.is.
+  A tag leva `data-domains="hrcodes.github.io"` (abrir local não conta) e `data-exclude-search`/`-hash`
+  (nada de `?nome=` ou `#...` vai para o Umami — regra: nunca dado pessoal em URL). O script é carregado
+  do CDN do Umami, sem SRI (o Umami atualiza o arquivo); risco aceito por ser site sem login. Rodapé avisa
+  que a contagem é sem cookies e sem dados pessoais (LGPD).
+- Fases (2026-12-02): cada jogo manda `<Jogo> F<n>: começou`, `perdeu` e `venceu` (com fase e modo) — mostra
+  até onde as pessoas chegam e onde travam. Tentar de novo depois de perder não conta como novo começo. Em
+  jogo novo: uma função `conta(acao)` igual à dos outros dois.
+- Testes da vitrine: `node --test tests/` na raiz.
 - Card com vídeo (2026-11-29, Piscina do Douglinhas): prévia muda em loop (mp4 pequeno, não GIF) e
   botão "▶ Ver vídeo" que abre o vídeo completo com som numa janela — só baixa no clique; em pé no
   celular, deitado no PC. Os arquivos ficam na pasta do jogo (`<jogo>/video/saida/`). Um só player

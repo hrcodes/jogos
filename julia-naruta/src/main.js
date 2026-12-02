@@ -381,6 +381,11 @@
     ctx.globalAlpha = 1;
   }
 
+  // analytics (Umami): até onde as pessoas chegam em cada fase. Só fase e modo — nunca dado pessoal.
+  function conta(acao) {
+    const fase = PHASES[phaseIdx].id;
+    try { if (window.umami) window.umami.track(`Julia-Naruta F${fase}: ${acao}`, { fase, modo: modeId }); } catch (_) { /* sem analytics, o jogo segue */ }
+  }
   function retry() { startPhase(W.checkpoint || 0); }
   function chaseRun() { return !!(W && !W.tronco && W.level && W.level.chase && !W.boss); }
   function toggleMute() {
@@ -411,6 +416,7 @@
   document.getElementById('jogar').addEventListener('click', startGame);
 
   function startPhase(from) {
+    if (state !== 'dead') conta('começou');        // tentar de novo depois de perder não conta como começo
     if (PHASES[phaseIdx].tronco) { startTronco(); return; }   // fase 4: amarrada no tronco
     W = Logic.newWorld(PHASES[phaseIdx], Logic.MODES[modeId], from);
     wakes.length = 0; lastWake = from || 0; arenaWake = null;
@@ -1783,7 +1789,8 @@
   }
   // medalha por modo, guardada no navegador
   const MEDAL = { facil: ['BRONZE', '#cd7f32'], normal: ['PRATA', '#d8d8e0'], impossivel: ['OURO', '#ffd23f'] };
-  function saveMedal() {
+  function saveMedal() {             // chamado em toda vitória de fase
+    conta('venceu');
     try { const m = JSON.parse(localStorage.getItem('jn-medalhas') || '{}'); m[W.level.id === 1 ? modeId : `${modeId}-fase${W.level.id}`] = true; localStorage.setItem('jn-medalhas', JSON.stringify(m)); } catch (_) { /* ok */ }
   }
   function drawVictory(dt) {
@@ -1881,7 +1888,7 @@
         banner = { text: e.reason === 'time' ? 'O TEMPO ACABOU!' : 'TECLA ERRADA!', t: 1 };
         popups.push({ text: 'HA HA!', x: W.gx, y: TR.GF - 120, t: 1 });
       } else if (e.kind === 'lose') {
-        sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false;
+        sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false; conta('perdeu');
         W.laughSfx = 0; popups.length = 0; jumpBuffer = 0; presses.length = 0;
       } else if (e.kind === 'free') {
         W.sub = 'outro'; W.st = 0; musicStop(); sfx('puf'); flash = 0.4; shake = 0.3;
@@ -2294,7 +2301,7 @@
     if (o.kind === 'damage' && o.chase) {
       sfx('ugh'); sfx('nhac'); shake = 0.3; if (fx) fx.bite = 0.6;
       popups.push({ text: 'UGH!', x: W.p.x, y: C.PY - 120, t: 0.8 });
-      if (o.result === 'dead') { musicStop(); sfx('dead'); state = 'dead'; deadT = 0; tapAny = false; jumpBuffer = 0; }
+      if (o.result === 'dead') { musicStop(); sfx('dead'); state = 'dead'; deadT = 0; tapAny = false; jumpBuffer = 0; conta('perdeu'); }
       return true;
     }
     if (o.kind === 'lamen' && o.chase) { sfx('lamen'); banner = { text: 'A COBRA RECUOU!', t: 1.4 }; return true; }
@@ -2375,8 +2382,8 @@
           else if (o.kind === 'pesos') { sfx('ponte'); shake = 0.4; banner = { text: 'ELE TIROU OS PESOS!', t: 1.8 }; smokeBurst(W.boss.x, C.PY - W.boss.y, 16, 0.6); }
           else if (o.kind === 'damage') {
             sfx('hit'); shake = 0.25;
-            if (o.result === 'dead' && !out.some(x => x.kind === 'boss-win')) { sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false; break; }
-          } else if (o.kind === 'end') { musicStop(); sfx('win'); state = 'end'; endT = 0; tapAny = false; }
+            if (o.result === 'dead' && !out.some(x => x.kind === 'boss-win')) { sfx('dead'); musicStop(); state = 'dead'; deadT = 0; tapAny = false; conta('perdeu'); break; }
+          } else if (o.kind === 'end') { musicStop(); sfx('win'); state = 'end'; endT = 0; tapAny = false; conta('venceu'); }
           else if (o.kind === 'boss-start') { banner = { text: o.boss === 'momo' ? 'MOMOHANA APARECEU!' : o.boss === 'iwa' ? 'IWAASHI APARECEU!' : 'YORUKAGE APARECEU!', t: 2.2 }; musicTrack('boss'); helpT = 2; }
           else if (o.kind === 'momo-aim') sfx('brilho');
           else if (o.kind === 'momo-lock') sfx('jump');
