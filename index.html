@@ -7,6 +7,7 @@
 <meta name="description" content="Jogos do Helder.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="561af630-d906-4919-968e-3b5ab3d055a1" data-domains="hrcodes.github.io" data-exclude-search="true" data-exclude-hash="true"></script>
 <style>
 /* ===== base: cores da marca, uma escala de espaço e entrelinha folgada ===== */
 :root{--bg:#06263d;--panel:#0d3a5a;--panel-2:#0a3150;--ink:#eef8ff;--muted:#b3cfe2;--accent:#4fd1ff;--sun:#ffd166;--wpp:#25d366;
@@ -23,27 +24,33 @@ h1,h2,h3,.preco,.cta,.comprar,.play,.card-video b,.quem b{font-family:Fredoka,sy
 header h1{font-size:clamp(44px,8vw,68px);color:var(--sun);line-height:1;letter-spacing:-.01em}
 p.m{color:var(--muted);margin-top:var(--s2);font-size:18px;line-height:1.55;max-width:520px}
 
-/* ===== recado do criador: fechado mostra só foto, nome e apresentação; aberto mostra a oferta ===== */
-.contato{margin-top:var(--s5);border-radius:22px;border:1px solid rgba(255,209,102,.55);
+/* ===== recado do criador: card de uma linha (foto, nome e o botão); o botão abre a janela com a oferta ===== */
+.contato{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s5);border-radius:22px;border:1px solid rgba(255,209,102,.55);
   background:linear-gradient(135deg,rgba(255,209,102,.13),rgba(79,209,255,.08) 60%),var(--panel);
   box-shadow:0 0 0 4px rgba(255,209,102,.06),0 18px 50px rgba(0,0,0,.25);padding:var(--s4)}
-.contato[open]{padding-bottom:var(--s5)}
-summary.quem{display:flex;align-items:center;gap:var(--s3);cursor:pointer;list-style:none;border-radius:14px}
-summary.quem::-webkit-details-marker{display:none}
-summary.quem:focus-visible{outline:3px solid var(--accent);outline-offset:6px}
-.quem img{flex:none;width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid var(--sun);box-shadow:0 0 0 5px rgba(255,209,102,.14)}
-.quem>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.contato>img{flex:none;width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid var(--sun);box-shadow:0 0 0 5px rgba(255,209,102,.14)}
+.quem{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .quem .tag{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);line-height:1.3}
 .quem b{font-size:22px;font-weight:700;line-height:1.25}
-.quem small{color:var(--muted);font-size:15px;line-height:1.5}
-.abre{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgba(255,209,102,.14);color:var(--sun);font-size:18px;transition:transform .3s,background .2s}
-summary.quem:hover .abre{background:rgba(255,209,102,.26)}
-.contato[open] .abre{transform:rotate(180deg)}
-.contato::details-content{height:0;overflow:clip;overflow-clip-margin:24px;transition:height .35s ease,content-visibility .35s allow-discrete}
-.contato[open]::details-content{height:auto}
 
-.recado{margin-top:var(--s4);padding-top:var(--s5);border-top:1px solid rgba(255,209,102,.22)}
-.recado h2{margin-top:var(--s5);font-size:clamp(30px,5vw,42px);color:var(--sun);line-height:1.15}
+/* janela da encomenda; com qualquer janela aberta o fundo não rola */
+body:has(dialog[open]){overflow:hidden}
+dialog.encomenda{margin:auto;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;
+  color:var(--ink);border:1px solid rgba(255,209,102,.55);border-radius:22px;padding:var(--s5) var(--s5) var(--s4);
+  background:linear-gradient(135deg,rgba(255,209,102,.1),rgba(79,209,255,.06) 60%),var(--panel);box-shadow:0 24px 70px rgba(0,0,0,.5);
+  opacity:0;transform:translateY(16px) scale(.98);transition:opacity .25s ease,transform .25s ease,overlay .25s allow-discrete,display .25s allow-discrete}
+dialog.encomenda[open]{opacity:1;transform:none}
+@starting-style{dialog.encomenda[open]{opacity:0;transform:translateY(16px) scale(.98)}}
+dialog.encomenda::backdrop{background:rgba(3,18,30,.82);opacity:0;transition:opacity .25s,overlay .25s allow-discrete,display .25s allow-discrete}
+dialog.encomenda[open]::backdrop{opacity:1}
+@starting-style{dialog.encomenda[open]::backdrop{opacity:0}}
+dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2) * -1) calc(var(--s2) * -1) 0 var(--s2);z-index:1;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;font-size:20px;background:var(--sun);color:#06263d;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.criador{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s5)}
+.criador img{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--sun)}
+.criador p{font-size:15px;line-height:1.5;color:var(--muted)}
+.criador b{display:block;color:var(--ink);font-family:Fredoka,system-ui,sans-serif;font-size:18px}
+
+.recado h2{font-size:clamp(30px,5vw,42px);color:var(--sun);line-height:1.15}
 .recado>p{margin-top:var(--s2);font-size:18px;line-height:1.65;max-width:600px}
 .oferta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin-top:var(--s5);
   padding:var(--s3) var(--s4);border-radius:16px;background:rgba(6,38,61,.4);border:1px solid var(--linha);width:fit-content;max-width:100%}
@@ -58,8 +65,9 @@ summary.quem:hover .abre{background:rgba(255,209,102,.26)}
 .acao{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--linha)}
 
 /* botões */
-.cta{display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:18px;color:#06263d;background:var(--sun);padding:12px 22px;border-radius:999px;white-space:nowrap;animation:pulso 2s infinite;transition:transform .2s}
+.cta{flex:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:18px;color:#06263d;background:var(--sun);padding:12px 22px;border-radius:999px;white-space:nowrap;animation:pulso 2s infinite;transition:transform .2s}
 .cta:hover{transform:translateY(-2px) scale(1.04)}
+.cta:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 .cta .e{display:inline-block;animation:balanca 2s ease-in-out infinite}
 @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(255,209,102,.6)}70%{box-shadow:0 0 0 16px rgba(255,209,102,0)}100%{box-shadow:0 0 0 0 rgba(255,209,102,0)}}
 @keyframes balanca{0%,100%{transform:rotate(0)}20%{transform:rotate(-14deg)}40%{transform:rotate(12deg)}60%{transform:rotate(0)}}
@@ -103,18 +111,18 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 @media (max-width:560px){
   body{padding-top:var(--s6)}
   p.m{font-size:16px}
-  .contato{padding:18px}
-  .quem img{width:58px;height:58px}
+  .contato{flex-wrap:wrap;padding:18px}
+  .contato>img{width:58px;height:58px}
   .quem b{font-size:19px}
-  .quem small{font-size:14px}
-  .abre{width:36px;height:36px}
+  .contato .cta{width:100%;justify-content:center}
+  dialog.encomenda{padding:var(--s4) 18px}
   .recado>p{font-size:16px}
   .oferta{width:100%;padding:var(--s3)}
   .card-video a{padding:20px 20px 22px}
   .cta{font-size:16px;padding:11px 18px}
   .comprar{font-size:18px;padding:13px 22px}
 }
-@media (prefers-reduced-motion:reduce){.cta,.cta .e{animation:none}.contato::details-content,.abre,.card-video,.card-video .jogar{transition:none}}
+@media (prefers-reduced-motion:reduce){.cta,.cta .e{animation:none}dialog.encomenda,dialog.encomenda::backdrop,.card-video,.card-video .jogar{transition:none}}
 </style>
 </head>
 <body>
@@ -123,15 +131,34 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
     <h1>Jogos</h1>
   </header>
   <p class="m">Jogos personalizados que rodam no navegador e no celular.</p>
-  <details class="contato" id="contato">
-    <summary class="quem">
-      <img src="img/helder.jpg" alt="Foto do Helder" width="72" height="72">
-      <div><span class="tag">👋 Recado do criador</span><b>Olá, eu sou o Helder!</b><small>Liderança e Desenvolvimento de Sistemas há mais de 20 anos</small></div>
-      <span class="abre" aria-hidden="true">▾</span>
-    </summary>
-    <div class="recado">
-    <a class="cta encomenda" href="https://wa.me/5515991641573?text=Oi%20Helder!%20Tenho%20interesse%20no%20meu%20jogo%20personalizado" target="_blank" rel="noopener"><span class="e">🎮</span>Encomende o seu</a>
-    <h2>Uma foto vira um jogo.</h2>
+  <section class="contato" aria-label="Recado do criador">
+    <img src="img/helder.jpg" alt="Foto do Helder" width="76" height="76">
+    <div class="quem"><span class="tag">👋 Recado do criador</span><b>Olá, eu sou o Helder!</b></div>
+    <button class="cta" type="button" id="abre-encomenda" aria-haspopup="dialog" data-umami-event="Abriu encomenda"><span class="e">🎮</span>Encomende seu jogo</button>
+  </section>
+  <h3 class="sec">Jogos já feitos</h3>
+  <div class="grid">
+    <div class="card-video" data-video="piscina-do-douglinhas/video/saida/">
+      <div class="previa">
+        <video src="piscina-do-douglinhas/video/saida/previa.mp4" poster="piscina-do-douglinhas/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
+        <button class="play" type="button" aria-label="Ver o vídeo da Piscina do Douglinhas" data-umami-event="Vídeo: Piscina do Douglinhas"><span aria-hidden="true">▶</span> Ver vídeo</button>
+      </div>
+      <a href="piscina-do-douglinhas/" data-umami-event="Jogar: Piscina do Douglinhas"><b>Piscina do Douglinhas</b><span>Leve o tech lead pela sprint até a piscina. As 5 fases no ar, com chefão!</span><span class="jogar">Jogar agora →</span></a>
+    </div>
+    <div class="card-video" data-video="julia-naruta/video/saida/">
+      <div class="previa">
+        <video src="julia-naruta/video/saida/previa.mp4" poster="julia-naruta/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
+        <button class="play" type="button" aria-label="Ver o vídeo da Julia-Naruta" data-umami-event="Vídeo: Julia-Naruta"><span aria-hidden="true">▶</span> Ver vídeo</button>
+      </div>
+      <a href="julia-naruta/" data-umami-event="Jogar: Julia-Naruta"><b>Julia-Naruta</b><span>O Hebizō transformou os amigos da Julia em ninjas malvados! Ela vira ninja e atravessa 5 fases (floresta, mar, terra, o tronco e as ruínas da cobra) para salvar todos. Jogo completo!</span><span class="jogar">Jogar agora →</span></a>
+    </div>
+  </div>
+</main>
+<footer class="rodape">© 2026 Helder Oliveira. Todos os direitos reservados.<br>Contamos visitas com o Umami, sem cookies e sem dados pessoais.</footer>
+<dialog class="encomenda" id="encomenda" aria-labelledby="encomenda-titulo">
+  <button class="fechar" type="button" aria-label="Fechar">✕</button>
+  <div class="recado">
+    <h2 id="encomenda-titulo">Uma foto vira um jogo.</h2>
     <p>Transformo você, ou quem você ama, em personagem de um jogo de verdade. Um presente para guardar e jogar junto.</p>
     <div class="oferta">
       <div class="preco"><small>R$</small>79,90</div>
@@ -142,36 +169,21 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
       <li>Eu crio o personagem e o jogo</li>
       <li>Você recebe o link para jogar e compartilhar</li>
     </ol>
-    <div class="ocasioes" aria-label="Ideias de presente"><span>🎂 Aniversário</span><span>💘 Namoro</span><span>👨‍👩‍👧 Família</span><span>💼 Time do trabalho</span></div>
+    <div class="ocasioes" role="group" aria-label="Ideias de tema"><span>🎂 Aniversário</span><span>💘 Namoro</span><span>👨‍👩‍👧 Família</span><span>💼 Time do trabalho</span><span>🏫 Escola</span><span>🏢 Empresa</span><span>🤝 Clientes</span></div>
+    <div class="criador">
+      <img src="img/helder.jpg" alt="" width="56" height="56">
+      <p><b>Helder Oliveira</b>Liderança e Desenvolvimento de Sistemas há mais de 20 anos</p>
+    </div>
     <div class="acao">
-      <a class="comprar" href="https://wa.me/5515991641573?text=Oi%20Helder!%20Tenho%20interesse%20no%20meu%20jogo%20personalizado" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>Quero o meu</a>
+      <a class="comprar" href="https://wa.me/5515991641573?text=Oi%20Helder!%20Tenho%20interesse%20no%20meu%20jogo%20personalizado" target="_blank" rel="noopener" data-umami-event="WhatsApp: Quero o meu"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>Quero o meu</a>
       <div class="links">
-      <a href="https://www.instagram.com/heldramos/" aria-label="Instagram" title="Instagram" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a>
-      <a href="https://www.linkedin.com/in/helder-ramos" aria-label="LinkedIn" title="LinkedIn" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.2c0-1.2 0-2.9-1.8-2.9s-2 1.4-2 2.8V21h-4z"/></svg></a>
-      <a href="mailto:helder.ramos.oliveira@gmail.com" aria-label="E-mail" title="E-mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></a>
+      <a href="https://www.instagram.com/heldramos/" data-umami-event="Instagram" aria-label="Instagram" title="Instagram" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a>
+      <a href="https://www.linkedin.com/in/helder-ramos" data-umami-event="LinkedIn" aria-label="LinkedIn" title="LinkedIn" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.1c.5-1 1.8-2 3.8-2 4 0 4.8 2.6 4.8 6V21h-4v-5.2c0-1.2 0-2.9-1.8-2.9s-2 1.4-2 2.8V21h-4z"/></svg></a>
+      <a href="mailto:helder.ramos.oliveira@gmail.com" data-umami-event="E-mail" aria-label="E-mail" title="E-mail"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></a>
       </div>
-    </div>
-    </div>
-  </details>
-  <h3 class="sec">Jogos já feitos</h3>
-  <div class="grid">
-    <div class="card-video" data-video="piscina-do-douglinhas/video/saida/">
-      <div class="previa">
-        <video src="piscina-do-douglinhas/video/saida/previa.mp4" poster="piscina-do-douglinhas/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
-        <button class="play" type="button" aria-label="Ver o vídeo da Piscina do Douglinhas"><span aria-hidden="true">▶</span> Ver vídeo</button>
-      </div>
-      <a href="piscina-do-douglinhas/"><b>Piscina do Douglinhas</b><span>Leve o tech lead pela sprint até a piscina. As 5 fases no ar, com chefão!</span><span class="jogar">Jogar agora →</span></a>
-    </div>
-    <div class="card-video" data-video="julia-naruta/video/saida/">
-      <div class="previa">
-        <video src="julia-naruta/video/saida/previa.mp4" poster="julia-naruta/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
-        <button class="play" type="button" aria-label="Ver o vídeo da Julia-Naruta"><span aria-hidden="true">▶</span> Ver vídeo</button>
-      </div>
-      <a href="julia-naruta/"><b>Julia-Naruta</b><span>O Hebizō transformou os amigos da Julia em ninjas malvados! Ela vira ninja e atravessa 5 fases (floresta, mar, terra, o tronco e as ruínas da cobra) para salvar todos. Jogo completo!</span><span class="jogar">Jogar agora →</span></a>
     </div>
   </div>
-</main>
-<footer class="rodape">© 2026 Helder Oliveira. Todos os direitos reservados.</footer>
+</dialog>
 <dialog class="video" id="video" aria-label="Vídeo do jogo">
   <button class="fechar" type="button" aria-label="Fechar">✕</button>
   <video controls playsinline preload="none"></video>
@@ -181,6 +193,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
   const cards = [...document.querySelectorAll('.card-video[data-video]')];
   const dlg = document.getElementById('video'), video = dlg.querySelector('video');
+  const enc = document.getElementById('encomenda');
   const tocar = v => { if (!calmo) v.play().catch(() => {}); };   // iOS pode recusar: fica a capa
   const visivel = new Set();
   // cada prévia só roda quando está na tela
@@ -189,7 +202,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
     if (calmo) { v.removeAttribute('autoplay'); v.pause(); }
     if ('IntersectionObserver' in window) new IntersectionObserver(entries => {
       const e = entries[entries.length - 1];          // vale o mais recente
-      if (e.isIntersecting) { visivel.add(v); if (!dlg.open) tocar(v); }   // com o vídeo aberto, só volta no close
+      if (e.isIntersecting) { visivel.add(v); if (!dlg.open && !enc.open) tocar(v); }   // com uma janela aberta, só volta no close
       else { visivel.delete(v); v.pause(); }
     }).observe(v);
   }
@@ -212,6 +225,29 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   dlg.addEventListener('pointerdown', e => { comecouFora = e.target === dlg; });
   dlg.addEventListener('click', e => { if (comecouFora && e.target === dlg) dlg.close(); });
   dlg.addEventListener('close', () => { video.pause(); for (const x of visivel) tocar(x); });
+  // janela da encomenda aberta: prévias param (bateria); voltam quando ela fecha
+  document.getElementById('abre-encomenda').addEventListener('click', () => { for (const x of visivel) x.pause(); });
+  enc.addEventListener('close', () => { if (!dlg.open) for (const x of visivel) tocar(x); });
+})();
+</script>
+<script>
+(() => {
+  // janela da encomenda: abre no botão do card; fecha no ✕, no Esc ou no clique fora (só se o toque começou fora)
+  const dlg = document.getElementById('encomenda');
+  const abre = document.getElementById('abre-encomenda');
+  if (typeof dlg.showModal !== 'function') {          // navegador sem <dialog>: o botão vai direto ao WhatsApp
+    abre.addEventListener('click', () => window.open(dlg.querySelector('.comprar').href, '_blank', 'noopener'));
+    return;
+  }
+  abre.addEventListener('click', () => { if (!dlg.open) dlg.showModal(); });
+  dlg.querySelector('.fechar').addEventListener('click', () => dlg.close());
+  let comecouFora = false;
+  dlg.addEventListener('pointerdown', e => { comecouFora = e.target === dlg; });
+  dlg.addEventListener('click', e => {
+    if (!comecouFora || e.target !== dlg) return;
+    const r = dlg.getBoundingClientRect();          // a borda/padding também é o dialog: fecha só fora do retângulo
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+  });
 })();
 </script>
 </body>

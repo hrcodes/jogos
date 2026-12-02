@@ -1,0 +1,84 @@
+// Vitrine (index.html da raiz): Umami em todas as páginas, eventos nos cliques que importam,
+// e o recado do criador como card curto + janela da encomenda.  Rodar: node --test tests/
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const raiz = path.join(__dirname, '..');
+const ler = f => fs.readFileSync(path.join(raiz, f), 'utf8');
+const UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website-id="561af630-d906-4919-968e-3b5ab3d055a1" data-domains="hrcodes.github.io" data-exclude-search="true" data-exclude-hash="true"></script>';
+const html = ler('index.html');
+
+test('Umami no head da vitrine e de cada jogo', () => {
+  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html']) {
+    const t = ler(f);
+    const i = t.indexOf(UMAMI);
+    assert.ok(i > 0 && i < t.indexOf('</head>'), `${f} sem o script do Umami no head`);
+  }
+});
+
+test('eventos do Umami nos cliques da vitrine', () => {
+  for (const ev of ['Abriu encomenda', 'WhatsApp: Quero o meu', 'Instagram', 'LinkedIn', 'E-mail',
+    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta'])
+    assert.ok(html.includes(`data-umami-event="${ev}"`), `falta o evento "${ev}"`);
+  // cada card de jogo: todo link de jogo tem evento
+  for (const m of html.matchAll(/<a href="([\w-]+\/)"([^>]*)>/g))
+    assert.match(m[2], /data-umami-event="Jogar: /, `link ${m[1]} sem evento`);
+});
+
+test('card do recado: só foto, "Recado do criador", nome e o botão — sem a apresentação', () => {
+  const card = html.slice(html.indexOf('<section class="contato"'), html.indexOf('</section>'));
+  assert.ok(card.includes('Recado do criador'));
+  assert.ok(card.includes('Olá, eu sou o Helder!'));
+  assert.ok(card.includes('id="abre-encomenda"') && card.includes('Encomende seu jogo'));
+  assert.ok(!card.includes('Liderança'), 'a apresentação vai só na janela');
+  assert.ok(!html.includes('<details class="contato"'), 'o recado não é mais um details/collapse');
+});
+
+test('janela da encomenda: preço, passos, temas, quem criou e contatos', () => {
+  const dlg = html.slice(html.indexOf('<dialog class="encomenda"'), html.indexOf('</dialog>', html.indexOf('<dialog class="encomenda"')));
+  assert.ok(dlg.length > 0, 'sem <dialog class="encomenda">');
+  for (const t of ['79,90', 'Você manda a foto pelo WhatsApp', 'Liderança e Desenvolvimento de Sistemas há mais de 20 anos',
+    'Aniversário', 'Namoro', 'Família', 'Time do trabalho', 'Escola', 'Empresa', 'Clientes',
+    'wa.me/5515991641573', 'instagram.com/heldramos', 'linkedin.com/in/helder-ramos', 'class="fechar"'])
+    assert.ok(dlg.includes(t), `janela sem "${t}"`);
+  assert.ok(/getElementById\('abre-encomenda'\)[\s\S]*showModal/.test(html), 'o botão precisa abrir a janela');
+});
+
+// comportamento de verdade: roda o script da janela num DOM falso mínimo
+function montar({ comDialog = true } = {}) {
+  const ouvintes = new Map(), on = (el, ev, fn) => ouvintes.set(el + ':' + ev, fn);
+  const abertos = [];
+  const comprar = { href: 'https://wa.me/x' };
+  const dlg = { open: false, addEventListener: (ev, fn) => on('dlg', ev, fn),
+    querySelector: q => (q === '.fechar' ? { addEventListener: (ev, fn) => on('fechar', ev, fn) } : comprar),
+    close() { this.open = false; }, getBoundingClientRect: () => ({ left: 100, right: 500, top: 100, bottom: 500 }) };
+  if (comDialog) dlg.showModal = function () { this.open = true; };
+  const abre = { addEventListener: (ev, fn) => on('abre', ev, fn) };
+  const js = html.match(/<script>\s*\(\(\) => \{\s*\/\/ janela da encomenda[\s\S]*?<\/script>/)[0].replace(/<\/?script>/g, '');
+  new Function('document', 'window', js)({ getElementById: id => ({ encomenda: dlg, 'abre-encomenda': abre })[id] },
+    { open: (...a) => abertos.push(a) });
+  const disparar = (el, ev, e = {}) => ouvintes.get(el + ':' + ev)?.(e);
+  return { dlg, disparar, abertos };
+}
+
+test('janela: abre no botão, fecha no ✕ e no clique fora; clique dentro ou arrasto de dentro não fecha', () => {
+  const { dlg, disparar } = montar();
+  disparar('abre', 'click'); assert.ok(dlg.open);
+  disparar('fechar', 'click'); assert.ok(!dlg.open, '✕ fecha');
+  disparar('abre', 'click');
+  disparar('dlg', 'pointerdown', { target: dlg }); disparar('dlg', 'click', { target: dlg, clientX: 300, clientY: 300 });
+  assert.ok(dlg.open, 'clique no padding (dentro do retângulo) não fecha');
+  disparar('dlg', 'pointerdown', { target: {} }); disparar('dlg', 'click', { target: dlg, clientX: 10, clientY: 10 });
+  assert.ok(dlg.open, 'toque que começou dentro e soltou fora não fecha');
+  disparar('dlg', 'pointerdown', { target: dlg }); disparar('dlg', 'click', { target: dlg, clientX: 10, clientY: 10 });
+  assert.ok(!dlg.open, 'clique fora fecha');
+});
+
+test('navegador sem <dialog>: o botão leva direto ao WhatsApp', () => {
+  const { dlg, disparar, abertos } = montar({ comDialog: false });
+  disparar('abre', 'click');
+  assert.ok(!dlg.open);
+  assert.deepStrictEqual(abertos, [['https://wa.me/x', '_blank', 'noopener']]);
+});
