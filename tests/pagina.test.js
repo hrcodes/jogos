@@ -30,8 +30,8 @@ test('eventos do Umami nos cliques da vitrine', () => {
 test('card do recado: só foto, "Recado do criador", nome e o botão — sem a apresentação', () => {
   const card = html.slice(html.indexOf('<section class="contato"'), html.indexOf('</section>'));
   assert.ok(card.includes('Recado do criador'));
-  assert.ok(card.includes('Olá, eu sou o Helder!'));
-  assert.ok(card.includes('id="abre-encomenda"') && card.includes('Encomende seu jogo'));
+  assert.ok(card.includes('Oi, eu sou o Helder!') && card.includes('com a sua cara ou com a cara de quem você ama?'));
+  assert.ok(card.includes('id="abre-encomenda"') && card.includes('Quero o meu'));
   assert.ok(!card.includes('Liderança'), 'a apresentação vai só na janela');
   assert.ok(!html.includes('<details class="contato"'), 'o recado não é mais um details/collapse');
 });
