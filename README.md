@@ -34,6 +34,9 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
   (nada de `?nome=` ou `#...` vai para o Umami — regra: nunca dado pessoal em URL). O script é carregado
   do CDN do Umami, sem SRI (o Umami atualiza o arquivo); risco aceito por ser site sem login. Rodapé avisa
   que a contagem é sem cookies e sem dados pessoais (LGPD).
+- Fases (2026-12-02): cada jogo manda `<Jogo> F<n>: começou`, `perdeu` e `venceu` (com fase e modo) — mostra
+  até onde as pessoas chegam e onde travam. Tentar de novo depois de perder não conta como novo começo. Em
+  jogo novo: uma função `conta(acao)` igual à dos outros dois.
 - Testes da vitrine: `node --test tests/` na raiz.
 - Card com vídeo (2026-11-29, Piscina do Douglinhas): prévia muda em loop (mp4 pequeno, não GIF) e
   botão "▶ Ver vídeo" que abre o vídeo completo com som numa janela — só baixa no clique; em pé no

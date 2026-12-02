@@ -82,3 +82,13 @@ test('navegador sem <dialog>: o botão leva direto ao WhatsApp', () => {
   assert.ok(!dlg.open);
   assert.deepStrictEqual(abertos, [['https://wa.me/x', '_blank', 'noopener']]);
 });
+
+// fases dos jogos: começou / perdeu / venceu vão para o Umami, sem quebrar o jogo se o Umami não carregar
+test('jogos contam começou, perdeu e venceu por fase', () => {
+  for (const [f, nome] of [['julia-naruta/src/main.js', 'Julia-Naruta'], ['piscina-do-douglinhas/src/main.js', 'Douglinhas']]) {
+    const js = ler(f);
+    assert.ok(js.includes(`window.umami.track(\`${nome} F\${`), `${f}: nome do evento`);
+    for (const a of ['começou', 'perdeu', 'venceu']) assert.ok(js.includes(`conta('${a}'`), `${f}: falta conta('${a}')`);
+    assert.match(js, /try \{ if \(window\.umami\)/, `${f}: o track precisa ser protegido`);
+  }
+});
