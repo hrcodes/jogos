@@ -1,11 +1,11 @@
 [
   { "id": "menu", "quadros": 90 },
-  { "id": "batida", "fase": 0, "quadros": 90 },
   { "id": "poder", "fase": 0, "quadros": 90 },
-  { "id": "toras", "fase": 1, "perigo": "tora", "quadros": 90 },
   { "id": "tubaroes", "fase": 2, "perigo": "tubarao", "quadros": 90 },
   { "id": "gelo", "fase": 3, "perigo": "gelo", "quadros": 90 },
   { "id": "piratas", "fase": 4, "perigo": "bala", "quadros": 90 },
-  { "id": "kraken", "fase": 5, "perigo": "tentaculo", "quadros": 90 },
+  { "id": "vulcao", "fase": 6, "perigo": "geiser", "quadros": 90 },
+  { "id": "kraken", "fase": 6, "quadros": 90 },
+  { "id": "canhao", "fase": 6, "quadros": 90 },
   { "id": "festa", "fase": 0, "quadros": 180 }
 ]

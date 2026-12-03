@@ -19,13 +19,28 @@ function pilota(J) {
   return melhor.alvo;
 }
 
+/* No chefão: foge dos golpes que já vêm vindo e, se der, fica na frente do Kraken para atirar. */
+function pilotaChefe(J) {
+  const K = J.K, dt = 0.04; let melhor = null;
+  for (let alvo = -9; alvo <= 9; alvo += 0.6) {
+    const p = { x: J.x, vx: J.vx }; let livre = 1.6;
+    for (let s = 0; s < 1.6; s += dt) {
+      const e = alvo - p.x; L.anda(p, Math.abs(e) < 0.3 ? 0 : Math.sign(e), dt, J.modo);
+      if (K.golpes.some(g => L.acerta(g, K.t + s, p.x) || L.acerta(g, K.t + s, p.x + 0.4) || L.acerta(g, K.t + s, p.x - 0.4))) { livre = s; break; }
+    }
+    const nota = livre * 100 - Math.abs(alvo - K.x) * 0.6 - Math.abs(alvo - J.x) * 0.2;
+    if (!melhor || nota > melhor.nota) melhor = { nota, alvo };
+  }
+  return melhor.alvo;
+}
+
 /* Joga até o fim da fase (ou afundar). piloto: função que devolve o x desejado. */
 function joga(J, piloto = pilota, passos = 60 * 240) {
   let alvo = 0; const eventos = [];
   for (let i = 0; i < passos && J.estado === 'jogo'; i++) {
-    if (i % 6 === 0) alvo = piloto(J);
-    const e = alvo - J.x; eventos.push(...L.passo(J, 1 / 60, Math.abs(e) < 0.2 ? 0 : Math.sign(e)));
+    if (i % 6 === 0) alvo = J.K && piloto === pilota ? pilotaChefe(J) : piloto(J);
+    const e = alvo - J.x; eventos.push(...L.passo(J, 1 / 60, Math.abs(e) < 0.2 ? 0 : Math.sign(e), !!J.K && J.K.aberto));
   }
   return eventos;
 }
-module.exports = { pilota, joga };
+module.exports = { pilota, pilotaChefe, joga };

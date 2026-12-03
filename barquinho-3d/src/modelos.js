@@ -126,8 +126,8 @@ const gTubarao = (() => {
 })();
 const gTentaculo = (() => {
   const dobra = (g, ox) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 5.5, k = max(0, y); p.setXYZ(i, p.getX(i) + sin(k * 4.6) * .55 + k * k * k * 1.3, p.getY(i) - k * k * k * .9, p.getZ(i) + (ox || 0)); } g.computeVertexNormals(); return g; };
-  const ps = [peca(dobra(new T.CylinderGeometry(.13, .95, 7.4, 18, 34).translate(0, 1.9, 0)), (x, y) => floor(y * 1.6 + 20) % 3 ? '#8e3fa8' : '#a552bd')];
-  for (let i = 0; i < 9; i++) { const y = .3 + i * .56, r = .95 - (y + 1.8) / 7.4 * .82, k = y / 5.5; ps.push(peca(bola, '#ffb3d1', [sin(k * 4.6) * .55 + k ** 3 * 1.3, y - k ** 3 * .9, r * .9], [0, 0, 0], [r * .36, r * .36, .13])); }
+  const ps = [peca(dobra(new T.CylinderGeometry(.02, .95, 7.4, 18, 34).translate(0, 1.9, 0)), (x, y) => floor(y * 1.6 + 20) % 3 ? '#8e3fa8' : '#c06ad8')];
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const y = .3 + i * .56, r = .95 - (y + 1.8) / 7.4 * .93, k = y / 5.5; ps.push(peca(bola, '#ffb3d1', [sin(k * 4.6) * .55 + k ** 3 * 1.3, y - k ** 3 * .9, r * .9 * s], [0, 0, 0], [r * .36, r * .36, .13])); }
   return funde(ps);
 })();
 const gNavio = (() => {
@@ -140,6 +140,9 @@ const gNavio = (() => {
   ps.push(peca(caixa(.9, .55, .03, .01), '#15151c', [.48, 4.1, .5]), peca(bola, '#ffffff', [.48, 4.15, .5], [0, 0, 0], [.14, .14, .05]), peca(caixa(.5, .05, .07, .01), '#ffffff', [.48, 3.95, .5], [0, 0, .5]), peca(caixa(.5, .05, .07, .01), '#ffffff', [.48, 3.95, .5], [0, 0, -.5]));
   return funde(ps);
 })();
+
+const gJato = funde([peca(new T.CylinderGeometry(.5, .95, 6, 12, 6).translate(0, 3, 0), (x, y, z) => (floor(y * 1.3 + atan2(z, x) * 1.3 + 20) % 2 ? '#ff6a1a' : '#ffb52e')), peca(bola, '#ffe27a', [0, 6, 0], [0, 0, 0], [1.1, .5, 1.1]), ...[0, 1, 2, 3, 4].map(i => peca(bola, '#ff8a2a', [cos(i * 1.257) * .95, 5.6, sin(i * 1.257) * .95], [0, 0, 0], [.42, .42, .42]))]);
+const gVulcao = funde([peca(new T.CylinderGeometry(.32, 1.5, 2.2, 11, 5), (x, y) => (y > .75 ? '#ff7a2e' : floor(atan2(x, y + 3) * 9 + y * 2 + 30) % 3 ? '#4a2c38' : '#5f3a42'), [0, 1, 0]), peca(bola, '#ffd04a', [0, 2.08, 0], [0, 0, 0], [.28, .08, .28])]);
 
 /* ---------- moeda e poderes ---------- */
 function estrela(R, r, esp) { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = i * PI / 5, k = i % 2 ? r : R; s[i ? 'lineTo' : 'moveTo'](sin(a) * k, cos(a) * k); } return new T.ExtrudeGeometry(s, { depth: esp, bevelSize: .05, bevelThickness: .05, bevelSegments: 2 }).center(); }

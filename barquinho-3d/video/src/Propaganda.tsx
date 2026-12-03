@@ -12,8 +12,8 @@ type Formato = "em-pe" | "deitado";
 
 // roteiro: cada cena tem 2 compassos (90 quadros); um letreiro por cena, ou dois (um por compasso)
 const FALAS: Record<string, string[]> = {
-  menu: ["Um pato capitão.", "Um barquinho."], batida: ["E um mar…", "cheio de encrenca!"], poder: ["Pegue moedas", "e poderes!"],
-  toras: ["Desvie das toras!"], tubaroes: ["Fuja dos tubarões!"], gelo: ["Escape do gelo!"], piratas: ["Drible os piratas!"], kraken: ["Encare o Kraken!"],
+  menu: ["Um pato capitão.", "Um barquinho."], poder: ["Pegue moedas", "e poderes!"],
+  tubaroes: ["Fuja dos tubarões!"], gelo: ["Escape do gelo!"], piratas: ["Drible os piratas!"], vulcao: ["Cruze o mar de fogo!"], kraken: ["Encare o Kraken!"], canhao: ["E acabe com ele!"],
 };
 
 /* Letreiro do jogo: as palavras entram com mola; o tamanho se ajusta para caber na largura. */
@@ -37,7 +37,7 @@ const Cena: React.FC<{ id: string; n: number; formato: Formato }> = ({ id, n, fo
     <AbsoluteFill>
       <Img src={staticFile(`gameplay/${formato}/${id}/${String(Math.min(f, n - 1)).padStart(3, "0")}.jpg`)} style={{ width: "100%", height: "100%", transform: `scale(${zoom})` }} />
       {falas.map((t, i) => (
-        <Sequence key={t} from={i * 45} durationInFrames={falas.length > 1 ? 45 : 90} layout="none"><Letreiro t={t} y={emPe ? "13%" : "8%"} tam={tam} /></Sequence>
+        <Sequence key={t} from={i * 45} durationInFrames={falas.length > 1 ? 45 : 90} layout="none"><Letreiro t={t} y={id === "kraken" || id === "canhao" ? "81%" : emPe ? "13%" : "8%"} tam={tam} /></Sequence>
       ))}
       {id === "festa" && !fim && <Letreiro t="Chegou!" y={emPe ? "11%" : "7%"} tam={emPe ? 210 : 200} />}
       {fim && <Fim emPe={emPe} />}
@@ -52,7 +52,7 @@ const Fim: React.FC<{ emPe: boolean }> = ({ emPe }) => {
       <AbsoluteFill style={{ background: `linear-gradient(${C.marinho}d0, ${C.marinho}00 42%, ${C.marinho}00 60%, ${C.marinho}e0)`, opacity: Math.min(1, f / 8) }} />
       <Letreiro t="Barquinho 3D" y={emPe ? "9%" : "6%"} tam={emPe ? 142 : 190} atraso={90} />
       <div style={{ position: "absolute", left: 0, right: 0, bottom: emPe ? "11%" : "7%", opacity: s, transform: `translateY(${(1 - s) * 70}px)` }}>
-        {emPe && <div style={{ fontSize: 50, marginBottom: 26 }}>6 mares, 3 dificuldades, grátis</div>}
+        {emPe && <div style={{ fontSize: 50, marginBottom: 26 }}>7 mares, 3 dificuldades, grátis</div>}
         <div style={{ display: "inline-block", padding: "16px 60px", borderRadius: 34, background: C.vermelho, fontSize: emPe ? 84 : 70, lineHeight: 1.25, boxShadow: "0 12px 0 #8f1a1b", transform: `scale(${pulso})` }}>Jogue agora!</div>
         <div style={{ fontSize: emPe ? 52 : 46, marginTop: 38, color: C.sol }}>hrcodes.github.io/jogos</div>
       </div>
