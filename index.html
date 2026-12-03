@@ -65,6 +65,7 @@ dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2)
 .oferta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin-top:var(--s5);
   padding:var(--s3) var(--s4);border-radius:16px;background:rgba(6,38,61,.4);border:1px solid var(--linha);width:fit-content;max-width:100%}
 .preco{font-weight:700;font-size:clamp(38px,6vw,48px);color:var(--sun);line-height:1}
+.preco .desde{display:block;font-size:15px;font-weight:500;line-height:1.2;color:var(--muted);margin-bottom:4px}
 .preco small{font-size:.42em;font-weight:500;color:var(--muted);margin-right:6px}
 .oferta .por{font-size:16px;line-height:1.5;max-width:280px}
 .passos{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:var(--s2);margin-top:var(--s5);counter-reset:p}
@@ -266,8 +267,8 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
     <h2 id="encomenda-titulo">Uma foto vira um jogo.</h2>
     <p>Transformo você, ou quem você ama, em personagem de um jogo de verdade. Um presente para guardar e jogar junto.</p>
     <div class="oferta">
-      <div class="preco"><small>R$</small>79,90</div>
-      <div class="por">seu jogo personalizado,<br>feito a partir da sua foto</div>
+      <div class="preco"><span class="desde">a partir de</span><small>R$</small>79,90</div>
+      <div class="por">3 fases e um chefão garantidos.<br>Jogo maior? Consulte os preços.</div>
     </div>
     <ol class="passos">
       <li>Você manda a foto pelo WhatsApp</li>
