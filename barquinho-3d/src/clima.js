@@ -14,4 +14,6 @@ const CLIMAS = [
     luz: ['#b9ccff', 2.5], ar: ['#8fa8ff', '#1d3d78', 1.9], apoio: 1.5, nuvem: '#6f82c4', pedra: ['#5f9a5a', '#3a3558', '#665f8a', '#9a92b8'], margem: 'navio', estrelas: 1.5, lanterna: 30 },
   { ceu: ['#c9b28a', '#5f7078', '#272c42'], brilho: [.5, .5, .25], agua: [[.004, .04, .06], [.01, .13, .15], [.12, .42, .34]], espuma: [.86, .92, .86],
     luz: ['#ffe0a8', 2.3], ar: ['#c4d4dc', '#2d5a5a', 1.7], apoio: 1.5, nuvem: '#6c7280', pedra: ['#6d7a4c', '#2c2736', '#544a5c', '#8a7a78'], margem: 'pico', cai: 'chuva', raios: true, lanterna: 14 },
+  { ceu: ['#ff9a52', '#b8404a', '#3a1636'], brilho: [1, .4, .12], agua: [[.035, .008, .05], [.1, .022, .085], [.8, .2, .03]], espuma: [1, .74, .5],
+    luz: ['#ffab6a', 2.9], ar: ['#ffc2a4', '#6a1f2e', 1.9], apoio: 1.6, nuvem: '#7a3a48', pedra: ['#ff7a2e', '#2a1a2a', '#523440', '#7d5450'], margem: 'vulcao', cai: 'neve', corCai: '#ffb45e', lanterna: 14 },
 ];

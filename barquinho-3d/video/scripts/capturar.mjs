@@ -19,17 +19,19 @@ for (const [formato, width, height] of [['em-pe', 1080, 1920], ['deitado', 1920,
   const p = await b.newPage(); await p.setViewport({ width, height }); p.on('pageerror', e => console.log('[erro]', e.message));
   await p.evaluateOnNewDocument(() => { window.teste = true; try { localStorage.clear(); } catch (_) { /* ok */ } let s = 7; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
   await p.goto(pathToFileURL(path.join(JOGO, 'index.html')).href);
-  await p.addStyleTag({ content: '#hud,#aviso,#poderes,#tela,#dor,#direcional{display:none!important}' });
+  await p.addStyleTag({ content: '#hud,#fogo,#aviso,#poderes,#tela,#dor,#direcional{display:none!important}' });
   // anda até o momento certo da cena
   const onde = await p.evaluate(`(() => {
     const L = window.Logica, c = ${JSON.stringify(c)}; ${robo}
     const seg = s => { for (let i = 0; i < s * 60; i++) atualiza(1 / 60); };
     if (c.id === 'menu') { seg(3); return 'menu'; }
-    let n = 0, a = 0; const bot = J => { if (n++ % 6 === 0) a = pilota(J); const e = a - J.x; return Math.abs(e) < .2 ? 0 : Math.sign(e); };
-    window.piloto = c.id === 'batida' ? () => 0 : bot; dados.modo = 'medio'; comeca(c.fase);
+    let n = 0, a = 0; const bot = J => { if (n++ % 6 === 0) a = J.K ? pilotaChefe(J) : pilota(J); atira = !!J.K && J.K.aberto; const e = a - J.x; return Math.abs(e) < .2 ? 0 : Math.sign(e); };
+    window.piloto = bot; dados.modo = 'medio'; comeca(c.fase);
     const N = J.nivel, ate = f => { for (let i = 0; i < 20000 && modo === 'jogo' && !f(); i++) atualiza(1 / 60); };
-    if (c.id === 'batida') { const o = N.obst.find(q => Math.abs(q.x) < q.r + .8); ate(() => J.d > o.d - J.vel * 1.5); }
-    else if (c.id === 'poder') { const o = N.poderes.find(q => q.tipo === 'estrela'); ate(() => J.d > o.d - J.vel * .8); }
+    if (c.id === 'kraken' || c.id === 'canhao') { J.d = N.fim - 1; ate(() => J.K); }
+    if (c.id === 'kraken') ate(() => J.K.t > 3 && J.K.golpes.some(g => g.tipo === 'patada'));
+    else if (c.id === 'canhao') { ate(() => J.K.aberto); J.K.vida = 4; }
+    else if (c.id === 'poder') { J.escudo = true; const o = N.poderes.find(q => q.tipo === 'estrela'); ate(() => J.d > o.d - J.vel * 1.2); Object.assign(J, { escudo: true, abalado: false, livre: 1.5 }); window.piloto = J => (o.pega ? bot(J) : Math.abs(o.x - J.x) < .3 ? 0 : Math.sign(o.x - J.x)); }
     else if (c.id === 'festa') { ate(() => false); seg(.3); }
     else { // trecho de 3 s com mais perigos do tipo
       const m = N.obst.filter(o => o.tipo === c.perigo && o.d > 150 && o.d < N.fim - 120), vale = o => N.obst.filter(q => q.tipo === c.perigo && q.d >= o.d && q.d < o.d + 45).length;

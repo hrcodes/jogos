@@ -28,12 +28,12 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #escolhas{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 22px}
 .grupo{display:flex;gap:6px}
 .grupo button{min-width:46px;height:46px;padding:0 14px;border-radius:14px;background:#12344dd9}
+#fases button{min-width:42px;padding:0}
 .grupo button[aria-pressed=true]{background:var(--cream);color:var(--red)}
 #ir{min-height:58px;padding:8px 38px;border-radius:18px;background:var(--red);font-size:24px;box-shadow:0 6px 0 #8f1a1b,0 14px 28px #0b3a5066}
 #ir:active{transform:translateY(4px);box-shadow:0 2px 0 #8f1a1b}
 #menu{min-height:44px;padding:0 20px;border-radius:14px;background:#12344dd9}
 #hud{position:fixed;inset:var(--t) 14px auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;pointer-events:none}
-#vidas{display:flex;gap:4px}#vidas svg{width:30px;height:30px;transition:.3s;filter:drop-shadow(0 1px 2px #0b3a50aa)}#vidas .foi{opacity:.3;transform:scale(.75)}
 #moedas{display:flex;align-items:center;gap:6px;font-size:22px;line-height:1;text-shadow:0 2px 4px #0b3a50}
 #moedas i{width:24px;height:24px;border-radius:50%;background:#ffd84a;border:4px solid #ffad14}
 #botoes{display:flex;gap:8px;margin-left:auto}
@@ -42,11 +42,14 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 #rota{position:absolute;left:0;right:0;top:54px;max-width:420px;height:8px;margin:0 auto;border-radius:8px;background:#0b3a5080}
 #rota i{position:absolute;inset:0;border-radius:8px;background:var(--cream);transform-origin:left;transform:scaleX(0)}
 #rota b{position:absolute;left:50%;top:-4px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#0b3a50;border:3px solid var(--cream)}#rota b.ok{background:#37d67a}
-#poderes{position:fixed;left:14px;top:calc(var(--t) + 72px);display:flex;gap:8px;pointer-events:none}
+#chefe{position:absolute;left:0;right:0;top:52px;max-width:420px;margin:0 auto;display:flex;align-items:center;gap:10px;text-shadow:0 2px 4px #0b3a50}#chefe div{flex:1;height:14px;border-radius:8px;background:#0b3a5099;overflow:hidden}#chefe i{display:block;height:100%;background:#d24bff;transform-origin:left;transition:transform .2s}
+#fogo{position:fixed;right:calc(22px + env(safe-area-inset-right));bottom:calc(var(--b) + 34px);width:92px;height:92px;border-radius:50%;background:var(--red);box-shadow:0 6px 0 #8f1a1b,0 10px 24px #0b3a5088;touch-action:none}#fogo:active{transform:translateY(4px);box-shadow:0 2px 0 #8f1a1b}#fogo svg{width:54px}
+#poderes{position:fixed;left:14px;top:calc(var(--t) + 84px);display:flex;gap:8px;pointer-events:none}
 #poderes span{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#12344d 60%,transparent 62%),conic-gradient(var(--sun) calc(var(--p,1)*360deg),#0b3a5080 0)}#poderes svg{width:24px}
 #aviso{position:fixed;left:0;right:0;top:24%;text-align:center;font:400 clamp(26px,6.5vw,46px)/1.1 Shrikhand,Georgia,serif;padding:0 16px;text-shadow:0 3px 0 var(--navy),0 0 14px #12344d;opacity:0;pointer-events:none}
+#hud:has(#chefe:not([hidden]))~#aviso{top:36%}
 #dor{position:fixed;inset:0;background:radial-gradient(transparent 45%,#d92f2bb0);opacity:0;pointer-events:none}
-@media(min-width:760px){#rota{top:18px}#placar{position:absolute;right:4vw;top:30%}}
+@media(min-width:760px){#rota{top:18px}#chefe{top:8px}#placar{position:absolute;right:4vw;top:30%}}
 @media(max-height:460px){#tela{padding-block:10px}.pe{flex-direction:row;flex-wrap:wrap;justify-content:center}h1{font-size:40px}#texto{margin-top:8px}#placar{columns:2;font-size:14px;margin-top:6px;padding:6px 14px}#placar div:last-child{font-size:17px;margin:0;padding:0;border:0}}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="561af630-d906-4919-968e-3b5ab3d055a1" data-domains="hrcodes.github.io" data-exclude-search="true" data-exclude-hash="true"></script>
@@ -55,12 +58,12 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 <div id="dor"></div>
 <div id="direcional" aria-label="Direcional"></div>
 <div id="hud" hidden>
-  <div id="vidas" role="img"></div>
   <div id="moedas"><i></i><span>0</span></div>
   <div id="botoes">
     <button id="pausa" aria-label="Pausar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
     <button id="som" aria-label="Som" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 18V6L7.500 9.500z" fill="currentColor"/><path class="onda" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg></button>
   </div>
+  <div id="chefe" hidden><span>Kraken</span><div><i></i></div></div>
   <div id="rota"><i></i><b></b></div>
 </div>
 <div id="poderes">
@@ -68,6 +71,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
   <span data-p="estrela" hidden><svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 .600-5.400 4.700L18.300 22 12 18l-6.300 4 1.700-7.700L2 9.600 9 9z" fill="#ffd23f"/></svg></span>
   <span data-p="ima" hidden><svg viewBox="0 0 24 24" fill="none" stroke="#e8322d" stroke-width="5"><path d="M6 19v-7a6 6 0 0 1 12 0v7"/><path d="M6 21v-4M18 21v-4" stroke="#fff"/></svg></span>
 </div>
+<button id="fogo" aria-label="Atirar" hidden><svg viewBox="0 0 24 24"><circle cx="11" cy="14" r="7.500" fill="#fff4dc"/><path d="M15.500 8.500l2.500-2.500m1-3v2m3 1h-2m1-3l-1.500 1.500" stroke="#ffc52e" stroke-width="2" stroke-linecap="round"/></svg></button>
 <div id="aviso" role="status"></div>
 <div id="tela">
   <div><h1 id="titulo">Barquinho</h1><p id="texto">Carregando o mar…</p><div id="placar" hidden></div></div>
@@ -82,10 +86,11 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 </div>
 <script src="lib/three-0.170.0.min.js"></script>
 <script src="../comum/joystick.js?v=2026120211"></script>
-<script src="src/logica.js?v=1"></script>
-<script src="src/clima.js?v=1"></script>
-<script src="src/modelos.js?v=1"></script>
-<script src="src/mar.js?v=1"></script>
-<script src="src/main.js?v=1"></script>
+<script src="src/logica.js?v=2"></script>
+<script src="src/clima.js?v=2"></script>
+<script src="src/modelos.js?v=2"></script>
+<script src="src/mar.js?v=2"></script>
+<script src="src/kraken.js?v=2"></script>
+<script src="src/main.js?v=2"></script>
 </body>
 </html>

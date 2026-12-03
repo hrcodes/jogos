@@ -1,5 +1,6 @@
 /* Céu, mar e partículas do Barquinho. As cores vêm do clima de cada fase (clima.js). */
 'use strict';
+const L = window.Logica, { LADO, FASES, MODOS } = L;
 const SOL = new V3(.62, .62, -.62).normalize(), cena = new T.Scene();
 const ceuGLSL = `uniform vec3 uH,uM,uZ,uS,uG;
 vec3 ceu(vec3 d){float y=max(d.y,0.);vec3 c=mix(uH,uM,smoothstep(0.,.2,y));c=mix(c,uZ,smoothstep(.12,.7,y));
