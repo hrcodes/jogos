@@ -1,0 +1,34 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Cartão de compartilhar de cada jogo</title>
+<!-- Abra com #pasta-do-jogo: vira img/compartilhar-<pasta>.jpg (1200x630), a foto do link do jogo no WhatsApp (ver README). -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Press+Start+2P&family=Shrikhand&display=block">
+<style>
+*{margin:0;box-sizing:border-box}
+body{position:relative;width:1200px;height:630px;overflow:hidden}
+section{position:absolute;inset:0;display:none}
+section:target{display:block}
+h1{position:absolute;z-index:2;font-weight:400;line-height:1.2}
+p{position:absolute;z-index:3;padding:6px 30px 9px;border-radius:40px;background:#fff;color:#06263d;font:600 42px/1.15 Fredoka,sans-serif}
+i{position:absolute;image-rendering:pixelated;background-repeat:no-repeat;filter:drop-shadow(0 8px 0 #0003)}
+#barquinho-3d{background:linear-gradient(#06263dc0,#06263d00 45%),url(barquinho-mar.jpg)}
+#barquinho-3d h1{inset:14px 0 auto;text-align:center;font:400 140px/1.2 Shrikhand;color:#fff4dc;text-shadow:0 5px 0 #d92f2b,0 10px 0 #d92f2b,0 15px 0 #12344d}
+#barquinho-3d p{right:44px;bottom:40px}
+#julia-naruta{background:radial-gradient(circle at 600px 400px,#fff3b0 0 210px,#fff3b000 212px),repeating-conic-gradient(from 4deg at 600px 400px,#ffb52e 0 12deg,#ff8f1f 12deg 24deg)}
+#julia-naruta h1{inset:30px 0 auto;text-align:center;font:400 88px/1.2 "Press Start 2P";color:#ffd23f;text-shadow:0 8px 0 #8a3300,6px 0 0 #8a3300,-6px 0 0 #8a3300,0 -6px 0 #8a3300}
+#julia-naruta i{bottom:-8px;width:192px;height:312px;background-size:auto 312px}
+#julia-naruta .j{left:472px;z-index:1;width:256px;height:416px;background:url(../julia-naruta/arte/julia-ninja.png) 0 0/256px}
+#julia-naruta p{left:50%;top:146px;transform:translateX(-50%)}
+#piscina-do-douglinhas{background:linear-gradient(#ffffff14 2px,#0000 2px) 0 0/60px 60px,linear-gradient(90deg,#ffffff14 2px,#0000 2px) 0 0/60px 60px,radial-gradient(circle at 900px 250px,#6fe0ff,#1787cf 55%,#0b5fa5)}
+#piscina-do-douglinhas h1{left:56px;top:96px;font:400 72px/1.45 "Press Start 2P";color:#ffd166;text-shadow:0 8px 0 #06263d,6px 0 0 #06263d,-6px 0 0 #06263d,0 -6px 0 #06263d}
+#piscina-do-douglinhas i{right:70px;top:122px;width:320px;height:500px;background:url(../piscina-do-douglinhas/arte/douglinhas-frente.png) right 0 top 0/auto 500px}
+#piscina-do-douglinhas svg{position:absolute;bottom:0;left:0;z-index:1}
+#piscina-do-douglinhas p{left:56px;top:336px}
+</style>
+<section id="barquinho-3d"><h1>Barquinho 3D</h1><p>Jogos do Helder</p></section>
+<section id="julia-naruta"><h1>JULIA-NARUTA</h1>
+  <i style="left:40px;background-image:url(../julia-naruta/arte/yorukage.png)"></i><i style="left:250px;background-image:url(../julia-naruta/arte/momohana.png)"></i>
+  <i class="j"></i>
+  <i style="left:758px;background-image:url(../julia-naruta/arte/ginkaze.png)"></i><i style="left:968px;background-image:url(../julia-naruta/arte/hebizo.png)"></i>
+  <p>Jogos do Helder</p></section>
+<section id="piscina-do-douglinhas"><h1>PISCINA DO<br>DOUGLINHAS</h1><i></i>
+  <svg width="1200" height="150" viewBox="0 10 1200 125" preserveAspectRatio="none"><path d="M0 50q100-60 200 0t200 0 200 0 200 0 200 0 200 0v100H0z" fill="#8be6ff"/><path d="M0 68q100-60 200 0t200 0 200 0 200 0 200 0 200 0v100H0z" fill="#22a7e0"/></svg>
+  <p>Jogos do Helder</p></section>
