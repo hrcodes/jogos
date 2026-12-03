@@ -90,7 +90,7 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   o chão da floresta na névoa. Cair no vão (ou da ponte) tira 1 vida e volta para o
   pergaminho, ou para o início se ainda não pegou o pergaminho (decisão do Helder).
 - Controles: setas/WASD (◀ ▶ lados, ▲ acelera, ▼ freia), espaço pula, Ctrl/C/X abaixa
-  (na luta: atira), P pausa, M som, Esc na queda/pausa volta ao menu. No celular: cruz de setas à esquerda, PULA e ABAIXA à direita.
+  (na luta: atira), P pausa, M som, Esc na queda/pausa volta ao menu. No celular: direcional (bolinha) à esquerda — encosta, arrasta e mantém — e PULA e ABAIXA à direita. Na fase 4 (sequência) fica a cruz de setas.
 - Obstáculos:
   - **Tronco:** caído no caminho; pule (ou passe pelo vão).
   - **Kunai:** cai de cima em linha reta (um "!" vermelho avisa); desvie para o lado.

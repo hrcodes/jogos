@@ -70,6 +70,8 @@
   #controls { display: none; }
   body.jogando.touch #controls { display: block; }
   .pad { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; }
+  .joy-zone { position: fixed; left: 0; right: 110px; top: 30%; bottom: 0; z-index: 2; }   /* área do direcional */
+  body:not(.sequencia) .pad.esq { display: none; }   /* cruz de setas: só na fase 4 */
   .pad.esq { left: max(10px, env(safe-area-inset-left)); display: grid;
     grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 46px); gap: 4px; }
   .pad.dir { right: max(10px, env(safe-area-inset-right)); display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
@@ -125,6 +127,7 @@
 <button id="pausa" aria-label="Pausar">❚❚</button>
 <button id="som" aria-label="Som">🔊</button>
 <div id="controls">
+  <div id="direcional" aria-label="Direcional"></div>
   <div class="pad esq">
     <button data-k="up" aria-label="Acelerar">▲</button>
     <button data-k="left" aria-label="Esquerda">◀</button>
@@ -176,9 +179,10 @@
   foto.addEventListener('click', () => { foto.classList.remove('on'); julia.focus(); });
   addEventListener('keydown', e => { if (e.key === 'Escape') foto.classList.remove('on'); });
 </script>
-<script src="src/logic.js?v=2026120210"></script>
-<script src="src/tronco.js?v=2026120210"></script>
-<script src="src/levels.js?v=2026120210"></script>
-<script src="src/main.js?v=2026120210"></script>
+<script src="../comum/joystick.js?v=2026120211"></script>
+<script src="src/logic.js?v=2026120211"></script>
+<script src="src/tronco.js?v=2026120211"></script>
+<script src="src/levels.js?v=2026120211"></script>
+<script src="src/main.js?v=2026120211"></script>
 </body>
 </html>
