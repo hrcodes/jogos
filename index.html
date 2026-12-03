@@ -395,12 +395,12 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     o.connect(g).connect(saida); o.start(t); o.stop(t + dur);
   };
-  const sopro = (t, de, ate, dur, vol) => {      // ruído abafado: fumaça
+  const sopro = (t, de, ate, dur, vol, sobe = .04) => {      // ruído abafado: fumaça
     const b = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
     s.buffer = b; f.type = 'lowpass'; f.frequency.setValueAtTime(de, t); f.frequency.exponentialRampToValueAtTime(ate, t + dur);
-    g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(vol, t + .04); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    g.gain.setValueAtTime(.001, t); g.gain.exponentialRampToValueAtTime(vol, t + sobe); g.gain.exponentialRampToValueAtTime(.001, t + dur);
     s.connect(f).connect(g).connect(saida); s.start(t);
   };
   const passo = (vol, f) => t => { tom(t, f, f * .45, .09, vol, 'triangle'); };
@@ -409,7 +409,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
     [1650, t => { tom(t, 280, 560, .08, .2, 'triangle'); tom(t + .09, 420, 840, .1, .2, 'triangle'); }],  // pegou o controle
     [2600, t => { tom(t, 1319, 1318, .25, .2); tom(t + .08, 1976, 1975, .7, .26); }],                     // apertou: plim!
     [2720, t => sopro(t, 1400, 300, .35, .16)],                                                         // o furo aparece
-    [3300, t => { sopro(t, 3200, 180, 1.1, .6); tom(t, 170, 45, .35, .5); }],                             // puf! o site abre
+    [3300, t => sopro(t, 1800, 350, 1.5, .42, .18)],                                                     // fumaça: o site abre, sem susto
   ];
   function tocaSons() {
     if (!ac || ac.state !== 'running') return;
