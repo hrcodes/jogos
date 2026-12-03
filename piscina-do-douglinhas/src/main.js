@@ -146,6 +146,7 @@
   function releaseAll() {
     for (const k in keys) keys[k] = false;
     jumpBuffer = 0;
+    if (stick) stick.release();
     document.querySelectorAll('[data-k].on').forEach(b => b.classList.remove('on'));
   }
   addEventListener('keydown', e => {
@@ -173,6 +174,17 @@
 
   const isTouch = ('ontouchstart' in window) || matchMedia('(pointer: coarse)').matches;
   if (isTouch) document.body.classList.add('touch');
+  // direcional (bolinha) do celular: anda para os lados e, puxando para baixo, abaixa. Pular fica só no botão ▲.
+  // (a captura do vídeo abre só a pasta do jogo: sem o comum/, o jogo segue pelo teclado)
+  const stick = window.Joystick && isTouch ? window.Joystick.create({
+    zone: document.getElementById('direcional'),
+    vertical: () => 55,
+    onDown: k => { audio(); if (k !== 'up') press(k); },
+    onUp: k => {
+      if (k === 'down' && document.querySelector('[data-k="down"].on')) return;   // o botão ▼ ainda está apertado
+      if (k !== 'up') keys[k] = false;
+    },
+  }) : null;
   document.querySelectorAll('[data-k]').forEach(btn => {
     const k = btn.dataset.k;
     const up = () => { keys[k] = false; btn.classList.remove('on'); };
@@ -1438,6 +1450,7 @@
     const dt = Math.min(0.05, (ts - last) / 1000 || 0);
     last = ts; acc += dt;
     while (acc >= STEP) { update(STEP); acc -= STEP; }
+    if (stick) stick.setActive(S.mode === 'play');   // fora da partida o toque é dos botões da tela
     draw();
     musicTick();
     requestAnimationFrame(frame);

@@ -38,7 +38,9 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
 - Fases (2026-12-02): cada jogo manda `<Jogo> F<n>: começou`, `perdeu` e `venceu` (com fase e modo) — mostra
   até onde as pessoas chegam e onde travam. Tentar de novo depois de perder não conta como novo começo. Em
   jogo novo: uma função `conta(acao)` igual à dos outros dois.
-- Testes da vitrine: `node --test tests/` na raiz.
+- Direcional de celular (2026-12-02): `comum/joystick.js`, o mesmo para todos os jogos — bolinha que nasce onde o
+  dedo encosta, em vez de botões de seta. Jogo novo com movimento usa ele.
+- Testes da vitrine e do direcional: `node --test tests/` na raiz.
 - Card com vídeo (2026-11-29, Piscina do Douglinhas): prévia muda em loop (mp4 pequeno, não GIF) e
   botão "▶ Ver vídeo" que abre o vídeo completo com som numa janela — só baixa no clique; em pé no
   celular, deitado no PC. Os arquivos ficam na pasta do jogo (`<jogo>/video/saida/`). Um só player

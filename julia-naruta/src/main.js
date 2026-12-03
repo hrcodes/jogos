@@ -307,6 +307,7 @@
   });
   function releaseAll() {
     for (const k in keys) keys[k] = false;
+    if (stick) stick.release();
     document.querySelectorAll('#controls button.on').forEach(b => b.classList.remove('on'));
     if (state === 'play') togglePause();
   }
@@ -314,6 +315,28 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
   if (matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window) document.body.classList.add('touch');
+  // direcional (bolinha) do celular: vale como as setas. Na corrida, cima/baixo pede um arrasto mais reto,
+  // para não pular ou frear sem querer. Na fase 4 (repetir a sequência) fica a cruz de setas.
+  // (a captura do vídeo abre só a pasta do jogo: sem o comum/, o jogo segue pelo teclado)
+  const stick = window.Joystick && document.body.classList.contains('touch') ? window.Joystick.create({
+    zone: document.getElementById('direcional'),
+    vertical: () => (W && W.boss ? 22.5 : 45),
+    onDown: k => {
+      audio(); keys[k] = true;
+      if (chaseRun() && k === 'up') jumpBuffer = 0.12;
+      if (chaseRun() && k === 'down') duckHold = 0.5;
+    },
+    onUp: k => { keys[k] = false; },
+  }) : null;
+  let sequencia = false;
+  function showStick() {
+    const seq = !!(W && W.tronco);
+    if (seq !== sequencia) {
+      sequencia = seq; document.body.classList.toggle('sequencia', seq);
+      keys.left = keys.right = keys.up = keys.down = false;   // a cruz some com o dedo em cima: nada fica preso
+    }
+    if (stick) stick.setActive(state === 'play' && !seq);     // fora da partida o toque é dos botões da tela
+  }
   document.querySelectorAll('#controls button').forEach(b => {
     const k = b.dataset.k;
     const down = e => {
@@ -321,8 +344,6 @@
       if (k === 'jump') { jumpBuffer = 0.12; tapAny = true; } else keys[k] = true;
       if (k !== 'jump' && W && W.tronco && Tronco.acceptsInput(state, W.sub)) presses.push(TKEY[k]);
       if (k === 'duck') { shootBuffer = 0.15; duckHold = 0.5; if (state === 'play') pumps++; }   // toque rápido: atira (luta) ou fica abaixada 0,5 s; na luta do Hebizō, carrega
-      if (chaseRun() && k === 'up') jumpBuffer = 0.12;            // fase 5: ▲ pula e ▼ abaixa (ela corre sozinha)
-      if (chaseRun() && k === 'down') duckHold = 0.5;
     };
     const up = e => { e.preventDefault(); b.classList.remove('on'); if (k !== 'jump') keys[k] = false; };
     b.addEventListener('pointerdown', down);
@@ -353,12 +374,12 @@
       return [[tt ? 'CRUZ' : 'SETAS', 'A SETA PEDIDA'], [tt ? 'ACAO' : 'CTRL', 'A BOLA LARANJA'], ['NA ORDEM', 'ANTES DO TEMPO']];
     }
     const touch = document.body.classList.contains('touch'), b = W.boss && !W.boss.dead ? W.boss : null;
-    if (b && b.kind === 'hebi') return [[touch ? 'CARREGA' : 'CTRL', 'APERTE SEM PARAR'], [touch ? 'CRUZ' : 'SETAS', 'ANDA P/ TODO LADO'], ['ENCOSTE', 'NELE COM A ESFERA']];
+    if (b && b.kind === 'hebi') return [[touch ? 'CARREGA' : 'CTRL', 'APERTE SEM PARAR'], [touch ? 'DIRECIONAL' : 'SETAS', 'ANDA P/ TODO LADO'], ['ENCOSTE', 'NELE COM A ESFERA']];
     if (W.level.chase && !b) return [['<  >', 'DESVIA / VIRA'], [touch ? 'PULA ou ^' : 'ESPACO ou ^', 'PULA'],
       [touch ? 'ABAIXA ou v' : 'CTRL ou v', 'ABAIXA'], ['CUIDADO', 'A COBRA ATRAS!']];
     const kind = b ? (b.kind || 'yoru') : W.level.guard ? 'guard' : 'run';
     const J = touch ? (kind === 'iwa' ? 'SOCO' : 'PULA') : 'ESPACO', D = touch ? ({ yoru: 'ATIRA', guard: 'DEFENDE', iwa: 'DEFENDE' }[kind] || 'ABAIXA') : 'CTRL';
-    const S = touch ? 'CRUZ' : 'SETAS';
+    const S = touch ? 'DIRECIONAL' : 'SETAS';
     if (kind === 'yoru') return [['<  >', 'ANDA'], [D, 'ATIRA']];   // a fonte pixel não tem ◀▶▲▼
     if (kind === 'momo') return [[S, 'ANDA P/ TODO LADO'], [J, 'PULA A ONDA']];
     if (kind === 'iwa') return [[S, 'ANDA P/ TODO LADO'], [D, 'DEFENDE (SEGURE)'], [J, 'SOCO NO TONTO']];
@@ -2342,6 +2363,7 @@
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    showStick();
     if (state === 'title') { requestAnimationFrame(frame); return; }
     uiButtons = [];
     ctx.save();

@@ -16,7 +16,7 @@
   #controls { display: none; }
   body.touch #controls { display: block; }
   .pad { position: fixed; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 12px; }
-  .pad.left { left: max(14px, env(safe-area-inset-left)); }
+  .joy-zone { position: fixed; left: 0; width: 50%; top: 20%; bottom: 0; }   /* área do direcional */
   .pad.right { right: max(14px, env(safe-area-inset-right)); }
   .pad button { width: 64px; height: 64px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55);
     background: rgba(255,255,255,.18); color: #fff; font: 22px/1 system-ui, sans-serif;
@@ -33,18 +33,16 @@
 <canvas id="game" width="640" height="360"></canvas>
 <div id="girar">Gire o celular para jogar maior ↻</div>
 <div id="controls">
-  <div class="pad left">
-    <button data-k="left" aria-label="Voltar">◀</button>
-    <button data-k="right" aria-label="Avançar">▶</button>
-  </div>
+  <div id="direcional" aria-label="Direcional"></div>
   <div class="pad right">
     <button data-k="down" aria-label="Abaixar">▼</button>
     <button data-k="jump" class="big" aria-label="Pular">▲</button>
   </div>
 </div>
-<script src="src/logic.js"></script>
-<script src="src/levels.js"></script>
-<script src="src/musica.js"></script>
-<script src="src/main.js"></script>
+<script src="../comum/joystick.js?v=2026120211"></script>
+<script src="src/logic.js?v=2026120211"></script>
+<script src="src/levels.js?v=2026120211"></script>
+<script src="src/musica.js?v=2026120211"></script>
+<script src="src/main.js?v=2026120211"></script>
 </body>
 </html>

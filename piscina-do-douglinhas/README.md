@@ -39,7 +39,7 @@ banho e, com o traje completo, ele pula na piscina. Água sempre limpa.
 - `index.html` + `src/logic.js` (física, colisão, itens, progresso — sem DOM, testado),
   `src/levels.js` (dados das fases), `src/main.js` (desenho, controles, sons, telas).
 - Sem build e sem biblioteca: abre direto no navegador. Progresso salvo no `localStorage`.
-- Tela lógica 640×360 que escala para a tela; no celular aparecem botões ◀ ▶ ▼ ▲.
+- Tela lógica 640×360 que escala para a tela; no celular, direcional (bolinha) à esquerda — lados andam, para baixo abaixa — e botões ▼ ▲ à direita.
 - Controles: setas/WASD, espaço pula (segurar = pulo mais alto), P pausa, M som.
 - 3 vidas, checkpoint "Commit salvo" no meio da fase; sem vidas, volta do último commit.
 
