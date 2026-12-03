@@ -21,6 +21,9 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
 
 - Cada `index.html` vira um link: `https://hrcodes.github.io/jogos/<caminho da pasta>/`.
 - A página inicial (`index.html` na raiz) lista os jogos; acrescente um card ao publicar um novo.
+- Abertura animada (2026-12-02): um bonequinho acha o controle no chão, aperta o botão e o site abre em círculo
+  atrás dele; ele se assusta e cai. Até 5 s; clique, tecla ou rolagem pula. Não toca na volta de um jogo nem para
+  quem pede menos movimento no aparelho. Tudo em SVG/CSS no `index.html` (`ab-*`), sem biblioteca.
 - Recado do criador (2026-12-02): card de uma linha só com foto, "Recado do criador", "Oi, eu sou o
   Helder!", o convite "Quer um desses com a sua cara ou com a cara de quem você ama?" e o botão
   "🎮 Quero o meu" (texto mais humano, 2026-12-02) — sem a apresentação e sem a setinha; quem quer ver o jogo
