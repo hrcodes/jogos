@@ -68,25 +68,24 @@ dialog.encomenda::backdrop{background:rgba(3,18,30,.82);opacity:0;transition:opa
 dialog.encomenda[open]::backdrop{opacity:1}
 @starting-style{dialog.encomenda[open]::backdrop{opacity:0}}
 dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2) * -1) calc(var(--s2) * -1) 0 var(--s2);z-index:1;width:40px;height:40px;border-radius:50%;border:0;cursor:pointer;font-size:20px;background:var(--sun);color:#06263d;box-shadow:0 4px 14px rgba(0,0,0,.4)}
-.criador{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s5)}
-.criador img{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid var(--sun)}
-.criador p{font-size:15px;line-height:1.5;color:var(--muted)}
-.criador b{display:block;color:var(--ink);font-family:Fredoka,system-ui,sans-serif;font-size:18px}
+.criador{display:flex;align-items:center;gap:var(--s3)}
+.criador img{flex:none;width:76px;height:76px;border-radius:50%;object-fit:cover;border:3px solid var(--sun)}
+.criador p{font-size:16px;line-height:1.4;color:var(--muted);margin-top:4px}
 
-.recado h2{font-size:clamp(30px,5vw,42px);color:var(--sun);line-height:1.15}
-.recado>p{margin-top:var(--s2);font-size:18px;line-height:1.65;max-width:600px}
-.oferta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin-top:var(--s5);
+.recado h2{font-size:clamp(22px,5vw,34px);color:var(--sun);line-height:1.15}
+.recado>p{margin-top:var(--s3);font-size:18px;line-height:1.65;max-width:600px}
+.oferta{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s2) var(--s4);margin-top:20px;
   padding:var(--s3) var(--s4);border-radius:16px;background:rgba(6,38,61,.4);border:1px solid var(--linha);width:fit-content;max-width:100%}
 .preco{font-weight:700;font-size:clamp(38px,6vw,48px);color:var(--sun);line-height:1}
 .preco .desde{display:block;font-size:15px;font-weight:500;line-height:1.2;color:var(--muted);margin-bottom:4px}
 .preco small{font-size:.42em;font-weight:500;color:var(--muted);margin-right:6px}
 .oferta .por{font-size:16px;line-height:1.5;max-width:280px}
-.passos{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:var(--s2);margin-top:var(--s5);counter-reset:p}
+.passos{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:var(--s2);margin-top:20px;counter-reset:p}
 .passos li{counter-increment:p;display:flex;align-items:center;gap:var(--s2);background:rgba(6,38,61,.45);border:1px solid var(--linha);border-radius:14px;padding:var(--s3);font-size:15px;line-height:1.5}
 .passos li::before{content:counter(p);flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accent);color:#06263d;font-family:Fredoka,system-ui,sans-serif;font-weight:700}
-.ocasioes{display:flex;flex-wrap:wrap;gap:var(--s1) 10px;margin-top:var(--s4)}
+.ocasioes{display:flex;flex-wrap:wrap;gap:var(--s1) 10px;margin-top:20px}
 .ocasioes span{font-size:14px;line-height:1.4;padding:7px 14px;border-radius:999px;background:rgba(79,209,255,.1);border:1px solid rgba(79,209,255,.28)}
-.acao{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--linha)}
+.acao{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3);margin-top:20px;padding-top:20px;border-top:1px solid var(--linha)}
 
 /* botões */
 .cta{flex:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:18px;color:#06263d;background:var(--sun);padding:12px 22px;border-radius:999px;white-space:nowrap;animation:pulso 2s infinite;transition:transform .2s}
@@ -222,16 +221,23 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   .card-video:not(:first-child) a>span:not(.jogar){display:none}
   .card-video:not(:first-child) b{font-size:16px}
   .card-video:not(:first-child) .play{left:8px;bottom:8px;font-size:13px;padding:6px 11px;gap:5px}
-  dialog.encomenda{padding:var(--s4) 18px}
-  .recado>p{font-size:16px}
-  .oferta{width:100%;padding:var(--s3)}
+  /* janela da encomenda mais justa, para o botão do WhatsApp aparecer sem rolar */
+  dialog.encomenda{padding:18px 16px 16px}
+  .criador{gap:12px}.criador img{width:60px;height:60px}.criador p{font-size:14px;line-height:1.35;margin-top:2px}
+  .recado>p{font-size:15px;line-height:1.45;margin-top:12px}
+  .oferta{width:100%;flex-wrap:nowrap;gap:14px;padding:10px 14px;margin-top:12px}
+  .preco{font-size:32px;white-space:nowrap}.preco .desde{font-size:13px;margin-bottom:0}
+  .oferta .por{font-size:13.5px;line-height:1.35}
+  .passos{gap:6px;margin-top:12px}.passos li{padding:7px 12px;font-size:14px;line-height:1.3}.passos li::before{width:26px;height:26px}
+  .ocasioes{gap:6px;margin-top:12px}.ocasioes span{font-size:13px;padding:4px 10px}
+  .acao{gap:10px;margin-top:12px;padding-top:12px}
   .card-video a{padding:10px 12px 12px;gap:2px}
   .card-video b{font-size:20px}
   .card-video span{font-size:14px;line-height:1.4}
   .card-video .jogar{padding-top:4px}
   .cta{font-size:16px;padding:8px 18px}
   .contato .cta{min-height:44px;padding:8px 16px}
-  .comprar{font-size:18px;padding:13px 22px}
+  .comprar{font-size:17px;padding:11px 18px;gap:8px}.links{gap:8px}.links a{width:44px;height:44px}
 }
 @media (prefers-reduced-motion:reduce){.cta,.cta .e{animation:none}dialog.encomenda,dialog.encomenda::backdrop,.card-video,.card-video .jogar{transition:none}}
 </style>
@@ -311,7 +317,10 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 <dialog class="encomenda" id="encomenda" aria-labelledby="encomenda-titulo">
   <button class="fechar" type="button" aria-label="Fechar">✕</button>
   <div class="recado">
-    <h2 id="encomenda-titulo">Uma foto vira um jogo.</h2>
+    <div class="criador">
+      <img src="img/helder.jpg" alt="Foto do Helder" width="76" height="76">
+      <div><h2 id="encomenda-titulo">Olá, meu nome é Helder!</h2><p>Trabalho com liderança e desenvolvimento de sistemas há mais de 20 anos.</p></div>
+    </div>
     <p>Transformo você, ou quem você ama, em personagem de um jogo de verdade. Um presente para guardar e jogar junto.</p>
     <div class="oferta">
       <div class="preco"><span class="desde">a partir de</span><small>R$</small>79,90</div>
@@ -323,10 +332,6 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
       <li>Você recebe o link para jogar e compartilhar</li>
     </ol>
     <div class="ocasioes" role="group" aria-label="Ideias de tema"><span>🎂 Aniversário</span><span>💘 Namoro</span><span>👨‍👩‍👧 Família</span><span>💼 Time do trabalho</span><span>🏫 Escola</span><span>🏢 Empresa</span><span>🤝 Clientes</span></div>
-    <div class="criador">
-      <img src="img/helder.jpg" alt="" width="56" height="56">
-      <p><b>Helder Oliveira</b>Liderança e Desenvolvimento de Sistemas há mais de 20 anos</p>
-    </div>
     <div class="acao">
       <a class="comprar" href="https://wa.me/5515991641573?text=Oi%20Helder!%20Tenho%20interesse%20no%20meu%20jogo%20personalizado" target="_blank" rel="noopener" data-umami-event="WhatsApp: Quero o meu"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>Quero o meu</a>
       <div class="links">
