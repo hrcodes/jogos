@@ -193,3 +193,9 @@ test('o jogo mais novo vem primeiro, e só ele tem a etiqueta NEW', () => {
   assert.deepEqual(cards.map(c => c.includes('class="new"')), cards.map((_, i) => i === 0));
   assert.ok(cards[0].includes('href="barquinho-3d/"'), 'lançou jogo novo? ponha o card dele em primeiro e mude aqui');
 });
+
+test('jogos com avatar de gente avisam na tela inicial que dá para ver a foto', () => {
+  for (const f of ['julia-naruta/index.html', 'piscina-do-douglinhas/src/main.js']) {
+    const t = ler(f); assert.ok(/Clique no avatar/.test(t) && /para ver a foto!/.test(t), f);
+  }
+});

@@ -35,7 +35,8 @@ Jogar: https://hrcodes.github.io/jogos/julia-naruta/
   parecer fumaça.
 - Plano da fase 1 aprovado: lamen dá +1 vida até 5; ponte que desaba (acelerar) e
   chuva de kunais em ritmo (frear); modos Fácil, Normal e Impossível desde já.
-- Tocar na Julia na tela inicial abre o easter egg com a foto dela.
+- Tocar na Julia na tela inicial mostra a foto dela. Um balão avisa: "Clique no avatar para ver a foto!" (2026-12-03:
+  deixou de ser segredo, porque a foto que vira personagem é o que a gente vende; vale para os jogos com avatar de gente).
 - Fase 2 (2026-11-29): a Julia corre sobre a água deixando rastro; desvia de peixes e
   tubarões que cruzam a tela, troncos boiando e pássaros (abaixar). Tudo continua na
   vertical (celular em pé), câmera de cima. Fases destravam como na Piscina do Douglinhas.

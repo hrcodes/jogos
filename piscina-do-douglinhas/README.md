@@ -25,7 +25,7 @@ banho e, com o traje completo, ele pula na piscina. Água sempre limpa.
   demorado; derrotado, o Douglinhas fica gigante e esmaga ele. No final ele nada na piscina
   e aparece "Parabéns por ter ajudado o Douglinhas!" com troféu (bronze/prata/ouro por modo).
 - Tela inicial: Douglinhas fazendo joinha discreto com o braço direito (lado esquerdo da
-  tela), com pulseira fininha, como na foto; "EASTER EGG" pequeno na camiseta.
+  tela), com pulseira fininha, como na foto; balão "Clique no avatar para ver a foto!" (2026-12-03, no lugar do "EASTER EGG").
 - Personagem em pixel art feito a partir de foto. A foto original não entra no repo; só a
   versão pixelizada (`arte/douglas-pixel.png`, gerada por `arte/foto_pixel.py`), que abre
   ao clicar no Douglinhas na tela inicial (decisão do Helder, 2026-11-28).
