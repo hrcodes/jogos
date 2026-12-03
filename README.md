@@ -31,9 +31,10 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
 - Recado do criador (2026-12-02): card de uma linha só com foto, "Recado do criador", "Oi, eu sou o
   Helder!", o convite "Quer um jogo desses com a sua cara ou com a cara de quem você ama?" e o botão
   "🎮 Quero o meu" (texto mais humano, 2026-12-02) — sem a apresentação e sem a setinha; quem quer ver o jogo
-  primeiro não precisa ler quem eu sou. O botão abre uma janela (`<dialog id="encomenda">`) com preço,
-  passos, temas (Aniversário, Namoro, Família, Time do trabalho, Escola, Empresa, Clientes), "Liderança e
-  Desenvolvimento de Sistemas há mais de 20 anos" (não "dev") e os contatos.
+  primeiro não precisa ler quem eu sou. O botão abre uma janela (`<dialog id="encomenda">`) que começa pela
+  apresentação (foto, "Olá, meu nome é Helder!", "Sou especialista e líder em desenvolvimento de sistemas há mais de 20 anos", não "dev";
+  2026-12-03) e segue com preço, passos, temas (Aniversário, Namoro, Família, Time do trabalho, Escola, Empresa,
+  Clientes) e os contatos.
 - Analytics (2026-12-02): **Umami Cloud** (plano Hobby, grátis; sem cookie, então sem banner de
   consentimento). O script fica no `<head>` da vitrine e de cada jogo — ao publicar um jogo novo, copie a
   mesma linha. Cliques medidos com `data-umami-event` (abriu encomenda, WhatsApp, Instagram/LinkedIn/E-mail,
