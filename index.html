@@ -105,12 +105,12 @@ dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2)
 /* ===== jogos ===== */
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--s4);margin-top:var(--s5);align-items:stretch}
 /* card com vídeo: prévia muda em loop; "Ver vídeo" abre o completo com som (só baixa no clique) */
-.card-video{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--linha);border-radius:var(--r);overflow:hidden;
+.card-video{position:relative;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--linha);border-radius:var(--r);overflow:hidden;
   box-shadow:0 12px 30px rgba(0,0,0,.2);transition:transform .25s,border-color .25s,box-shadow .25s}
 .card-video:hover{transform:translateY(-4px);border-color:rgba(79,209,255,.6);box-shadow:0 16px 40px rgba(0,0,0,.3),0 0 30px rgba(79,209,255,.15)}
 .previa{position:relative;aspect-ratio:16/9;background:#000}
 .previa video,.previa img{display:block;width:100%;height:100%;object-fit:cover}
-.play{position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font-weight:700;font-size:16px;color:#06263d;background:var(--sun);padding:9px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:transform .2s}
+.play{z-index:2;position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;border:2px solid rgba(255,255,255,.85);cursor:pointer;font-weight:700;font-size:16px;color:#fff;background:rgba(6,38,61,.82);padding:9px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:transform .2s}
 .play:hover,.play:focus-visible{transform:scale(1.06)}
 .card-video .play span{font-size:12px;color:inherit}
 .card-video .new{position:absolute;z-index:1;bottom:14px;right:14px;padding:3px 13px;border-radius:999px;background:#ff5a46;color:#fff;font:700 16px/1.4 Fredoka,system-ui,sans-serif;letter-spacing:.05em;transform:rotate(5deg);box-shadow:0 4px 14px rgba(0,0,0,.4)}
@@ -118,8 +118,11 @@ dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2)
 .card-video a{flex:1;display:flex;flex-direction:column;gap:var(--s1);text-decoration:none;color:inherit;padding:var(--s4) var(--s4) 26px}
 .card-video b{font-size:26px;line-height:1.2}
 .card-video span{color:var(--muted);font-size:15.5px;line-height:1.65}
-.card-video .jogar{margin-top:auto;padding-top:var(--s2);color:var(--accent);font-weight:600;transition:letter-spacing .2s}
-.card-video:hover .jogar{letter-spacing:.02em}
+.card-video a::after{content:"";position:absolute;inset:0;border-radius:var(--r)} /* tocar em qualquer parte do card joga */
+.card-video a:focus-visible{outline:0}.card-video a:focus-visible::after{outline:3px solid var(--accent);outline-offset:-3px}
+.card-video .jogar{margin-top:auto;display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 18px;border-radius:999px;background:var(--sun);color:#06263d;font:700 19px/1.2 Fredoka,system-ui,sans-serif;box-shadow:0 4px 0 #c9962f;transition:transform .15s,box-shadow .15s}
+.card-video:hover .jogar{transform:translateY(-2px);box-shadow:0 6px 0 #c9962f}
+.card-video:active .jogar{transform:translateY(3px);box-shadow:0 1px 0 #c9962f}
 
 /* player do vídeo completo */
 dialog.video{margin:auto;border:0;padding:0;background:transparent;max-width:min(96vw,1280px);max-height:92vh;overflow:visible}
@@ -198,9 +201,16 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   .card-video:first-child .previa video{position:absolute;inset:0}
   .card-video:first-child a{flex:none}
   .card-video a{padding:14px 18px 16px;gap:4px}
-  .card-video .jogar{padding-top:2px}
+  .card-video .jogar{margin-top:6px;min-height:44px}
+  .card-video:first-child .jogar{align-self:start;padding:6px 44px;min-height:50px}
   .card-video:not(:first-child) a>span:not(.jogar){display:none}
   .card-video:not(:first-child) b{font-size:20px}
+}
+
+@media (min-width:1000px) and (max-height:800px){ /* notebook: os botões cabem sem rolar */
+  body{padding-top:20px}.grid{gap:14px;margin-top:16px}
+  .card-video:not(:first-child) .previa{aspect-ratio:2.2/1}.previa video{position:absolute;inset:0}
+  .card-video a{padding:10px 16px 14px}
 }
 
 /* ===== tablet: o novo ocupa a largura toda ===== */
@@ -234,7 +244,8 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   .card-video a{padding:10px 12px 12px;gap:2px}
   .card-video b{font-size:20px}
   .card-video span{font-size:14px;line-height:1.4}
-  .card-video .jogar{padding-top:4px}
+  .card-video .jogar{margin-top:8px;font-size:19px;min-height:48px}
+  .card-video:not(:first-child) .jogar{margin-top:6px;font-size:16px;min-height:44px;padding:6px 8px}
   .cta{font-size:16px;padding:8px 18px}
   .contato .cta{min-height:44px;padding:8px 16px}
   .comprar{font-size:17px;padding:11px 18px;gap:8px}.links{gap:8px}.links a{width:44px;height:44px}
@@ -295,21 +306,21 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
         <video src="barquinho-3d/video/saida/previa.mp4" poster="barquinho-3d/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
         <button class="play" type="button" aria-label="Ver o vídeo do Barquinho 3D" data-umami-event="Vídeo: Barquinho 3D"><span aria-hidden="true">▶</span> Ver vídeo</button>
       </div>
-      <a href="barquinho-3d/" data-umami-event="Jogar: Barquinho 3D"><b>Barquinho 3D</b><span>Ajude o capitão pato a atravessar 7 mares e derrotar o Kraken!</span><span class="jogar">Jogar agora →</span></a>
+      <a href="barquinho-3d/" data-umami-event="Jogar: Barquinho 3D"><b>Barquinho 3D</b><span>Ajude o capitão pato a atravessar 7 mares e derrotar o Kraken!</span><span class="jogar">Jogar agora</span></a>
     </div>
     <div class="card-video" data-video="julia-naruta/video/saida/">
       <div class="previa">
         <video src="julia-naruta/video/saida/previa.mp4" poster="julia-naruta/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
         <button class="play" type="button" aria-label="Ver o vídeo da Julia-Naruta" data-umami-event="Vídeo: Julia-Naruta"><span aria-hidden="true">▶</span> Ver vídeo</button>
       </div>
-      <a href="julia-naruta/" data-umami-event="Jogar: Julia-Naruta"><b>Julia-Naruta</b><span>O Hebizō transformou os amigos da Julia em ninjas malvados. Ajude a resgatá-los!</span><span class="jogar">Jogar agora →</span></a>
+      <a href="julia-naruta/" data-umami-event="Jogar: Julia-Naruta"><b>Julia-Naruta</b><span>O Hebizō transformou os amigos da Julia em ninjas malvados. Ajude a resgatá-los!</span><span class="jogar">Jogar agora</span></a>
     </div>
     <div class="card-video" data-video="piscina-do-douglinhas/video/saida/">
       <div class="previa">
         <video src="piscina-do-douglinhas/video/saida/previa.mp4" poster="piscina-do-douglinhas/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
         <button class="play" type="button" aria-label="Ver o vídeo da Piscina do Douglinhas" data-umami-event="Vídeo: Piscina do Douglinhas"><span aria-hidden="true">▶</span> Ver vídeo</button>
       </div>
-      <a href="piscina-do-douglinhas/" data-umami-event="Jogar: Piscina do Douglinhas"><b>Piscina do Douglinhas</b><span>Derrote o bug em produção e ajude nosso tech lead a, enfim, descansar na piscina.</span><span class="jogar">Jogar agora →</span></a>
+      <a href="piscina-do-douglinhas/" data-umami-event="Jogar: Piscina do Douglinhas"><b>Piscina do Douglinhas</b><span>Derrote o bug em produção e ajude nosso tech lead a, enfim, descansar na piscina.</span><span class="jogar">Jogar agora</span></a>
     </div>
   </div>
 </main>
