@@ -199,3 +199,17 @@ test('jogos com avatar de gente avisam na tela inicial que dá para ver a foto',
     const t = ler(f); assert.ok(/Clique no avatar/.test(t) && /para ver a foto!/.test(t), f);
   }
 });
+
+test('cartão do link: cada jogo da vitrine tem título, descrição com o autor e foto própria', () => {
+  const jogos = [...html.matchAll(/<a href="([\w-]+)\/"/g)].map(m => m[1]);
+  assert.ok(jogos.length >= 3);
+  for (const j of jogos) {
+    const t = ler(`${j}/index.html`), og = p => (t.match(new RegExp(`<meta property="og:${p}" content="([^"]*)"`)) || [])[1] || '';
+    assert.match(og('title'), /Jogos do Helder$/, j);
+    assert.match(og('description'), /Por Helder Oliveira$/, j);
+    assert.equal(og('url'), `https://hrcodes.github.io/jogos/${j}/`);
+    assert.ok(og('image').startsWith(`https://hrcodes.github.io/jogos/img/compartilhar-${j}.jpg`), j);
+    const foto = fs.statSync(path.join(raiz, `img/compartilhar-${j}.jpg`));
+    assert.ok(foto.size < 300_000, `${j}: foto pesada demais para o WhatsApp`);
+  }
+});
