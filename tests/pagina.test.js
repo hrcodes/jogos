@@ -179,3 +179,10 @@ test('abertura: sem botão de som; com o áudio bloqueado a animação segue mud
   assert.strictEqual(preso.anims[0].currentTime, 900, 'a animação não recomeça');
   assert.ok(!/ab-som|🔊/.test(html), 'sem botão de som na página');
 });
+
+test('cartão do link (WhatsApp): título, descrição e foto que existe e é leve', () => {
+  const og = n => (html.match(new RegExp(`<meta property="og:${n}" content="([^"]+)"`)) || [])[1];
+  assert.ok(og('title').includes('Helder') && og('description'));
+  const img = og('image'), base = 'https://hrcodes.github.io/jogos/'; assert.ok(img.startsWith(base), 'a foto precisa do endereço completo');
+  assert.ok(fs.statSync(path.join(raiz, img.slice(base.length).split('?')[0])).size < 300 * 1024, 'foto pesada: o WhatsApp pode não mostrar');
+});
