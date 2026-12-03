@@ -104,9 +104,9 @@ function nota(f, q, dur, tipo = 'triangle', v = .25, ate = f) { if (!ac) return;
 const toca = (fs, passo, dur, v) => fs.forEach((f, i) => nota(f, i * passo, dur, 'triangle', v));
 
 /* ---------- o que fica guardado neste aparelho: recorde de moedas por modo e fase ---------- */
-const dados = { modo: 'medio', fase: 0, som: true, melhor: {} };
-try { const g = JSON.parse(localStorage.getItem('barquinho') || '{}'); if (MODOS[g.modo]) dados.modo = g.modo; if (FASES[g.fase]) dados.fase = g.fase; dados.som = g.som !== false; for (const m in MODOS) dados.melhor[m] = FASES.map((_, i) => Number(g.melhor && g.melhor[m] && g.melhor[m][i]) || 0); }
-catch (_) { for (const m in MODOS) dados.melhor[m] = FASES.map(() => 0); }
+const dados = { modo: 'medio', fase: 0, som: true, melhor: {}, ultima: {} }; // melhor = recorde; ultima = moedas da última vez que chegou
+try { const g = JSON.parse(localStorage.getItem('barquinho') || '{}'); if (MODOS[g.modo]) dados.modo = g.modo; if (FASES[g.fase]) dados.fase = g.fase; dados.som = g.som !== false; for (const k of ['melhor', 'ultima']) for (const m in MODOS) dados[k][m] = FASES.map((_, i) => Number(g[k] && g[k][m] && g[k][m][i]) || 0); }
+catch (_) { for (const k of ['melhor', 'ultima']) for (const m in MODOS) dados[k][m] = FASES.map(() => 0); }
 const guarda = () => { try { localStorage.setItem('barquinho', JSON.stringify(dados)); } catch (_) { /* ok */ } };
 function conta(acao) {
   const fase = J.f + 1;
@@ -141,16 +141,16 @@ function menu() {
   tela('Barquinho', [toque ? 'Arraste o dedo para desviar' : 'Use as setas para desviar'], 'Zarpar', () => comeca(dados.fase), { menu: false, escolhas: true });
 }
 function marca() { for (const [g, v] of [['modos', dados.modo], ['fases', String(dados.fase)]]) for (const b of $(g).children) b.setAttribute('aria-pressed', b.dataset.v === v); }
-for (const m in MODOS) { const b = document.createElement('button'); b.dataset.v = m; b.textContent = MODOS[m].nome; b.onclick = () => { dados.modo = m; guarda(); menu(); }; $('modos').append(b); }
-FASES.forEach((F, i) => { const b = document.createElement('button'); b.dataset.v = i; b.textContent = i + 1; b.setAttribute('aria-label', `Fase ${i + 1}: ${F.nome}`); b.onclick = () => { dados.fase = i; guarda(); menu(); }; $('fases').append(b); });
+for (const m in MODOS) { const b = document.createElement('button'); b.dataset.v = m; b.textContent = MODOS[m].nome; b.onclick = e => { if (e.detail) b.blur(); dados.modo = m; guarda(); menu(); }; $('modos').append(b); }
+FASES.forEach((F, i) => { const b = document.createElement('button'); b.dataset.v = i; b.textContent = i + 1; b.setAttribute('aria-label', `Fase ${i + 1}: ${F.nome}`); b.onclick = e => { if (e.detail) b.blur(); dados.fase = i; guarda(); menu(); }; $('fases').append(b); });
 function pausa() { if (modo !== 'jogo') return; modo = 'pausa'; if (ac) ac.suspend(); tela('Pausa', [], 'Continuar', () => { ligaSom(); joga(); }); }
 function totalDe(m) { return FASES.map((_, i) => L.gera(i, m).moedas.length); }
 function venceu() {
-  const ult = J.f === FASES.length - 1, n = J.moedas, de = J.nivel.moedas.length, rec = dados.melhor[J.modo], novo = n > rec[J.f] && rec[J.f] > 0; rec[J.f] = max(rec[J.f], n); if (!ult) dados.fase = J.f + 1; guarda();
+  const ult = J.f === FASES.length - 1, n = J.moedas, de = J.nivel.moedas.length, rec = dados.melhor[J.modo], novo = n > rec[J.f] && rec[J.f] > 0; rec[J.f] = max(rec[J.f], n); dados.ultima[J.modo][J.f] = n; if (!ult) dados.fase = J.f + 1; guarda();
   const fim = [forte(n), ` de ${de} moedas${novo ? ' · recorde!' : ''}`];
   if (!ult) return tela('Chegou!', fim, `Fase ${J.f + 2}`, () => comeca(J.f + 1));
-  const todas = totalDe(J.modo), soma = a => a.reduce((x, y) => x + y, 0);
-  tela('Venceu!', [], 'Jogar de novo', () => comeca(0), { placar: [...FASES.map((F, i) => [F.nome, rec[i]]), ['Total', `${soma(rec)} de ${soma(todas)}`]] });
+  const todas = totalDe(J.modo), viagem = dados.ultima[J.modo], soma = a => a.reduce((x, y) => x + y, 0);
+  tela('Venceu!', [], 'Jogar de novo', () => comeca(0), { placar: [...FASES.map((F, i) => [F.nome, viagem[i]]), ['Total', `${soma(viagem)} de ${soma(todas)}`]] });
 }
 
 /* ---------- reação a cada acontecimento ---------- */
@@ -200,7 +200,9 @@ function atualiza(dt) {
   tempo += dt; cena_t += dt; treme = max(0, treme - dt * 2.4); comboT -= dt;
   if (modo === 'jogo') {
     const dir = (teclas.has('ArrowRight') || teclas.has('d') || dedo.right ? 1 : 0) - (teclas.has('ArrowLeft') || teclas.has('a') || dedo.left ? 1 : 0);
-    const ev = L.passo(J, dt, window.piloto ? window.piloto(J) : dir); for (const e of ev) reage[e.tipo](e); if (ev.length) mostraHud();
+    const ev = []; // passos curtos: em aparelho lento o barco não atravessa uma pedra entre dois quadros
+    for (let r = dt; r > 1e-4; r -= 1 / 30) ev.push(...L.passo(J, min(r, 1 / 30), window.piloto ? window.piloto(J) : dir));
+    for (const e of ev) reage[e.tipo](e); if (ev.length) mostraHud();
   } else { J.vx *= 1 - min(1, dt * 2); J.vel -= J.vel * min(1, dt * (modo === 'festa' ? 1.35 : 2.5)); J.x = clamp(J.x + J.vx * dt, -LADO, LADO); J.d += J.vel * dt; J.t += dt; }
   const z = -J.d, i0 = floor(J.d), festa = modo === 'festa'; trilha[i0] = trilha[i0 + 1] = J.x;
   desenhaCoisas(dt);
@@ -289,7 +291,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => teclas.delete(tecla(e)));
 const larga = () => { teclas.clear(); if (stick) stick.release(); };
 addEventListener('blur', larga);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { larga(); pausa(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { larga(); pausa(); if (ac) ac.suspend(); } else if (ac && modo !== 'pausa') ac.resume(); });
 addEventListener('contextmenu', e => e.preventDefault());
 $('ir').onclick = () => acao(); $('menu').onclick = menu; $('pausa').onclick = pausa;
 const pintaSom = () => $('som').setAttribute('aria-pressed', dados.som); pintaSom();
@@ -298,12 +300,18 @@ let nitidez = min(devicePixelRatio || 1, 2);
 function mede() { R.setPixelRatio(nitidez); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 64 : 50; cam.updateProjectionMatrix(); }
 addEventListener('resize', mede); mede(); menu();
 
-let antes = performance.now(), quadros = 0, soma = 0;
+const CHEIA = nitidez; let antes = performance.now(), quadros = 0, soma = 0, ruins = 0, fpsAntes = 0, desiste = false;
 R.setAnimationLoop(agora => {
   const dt = (agora - antes) / 1000; antes = agora; if (window.teste) return;
-  // passos curtos: em aparelho lento o barco não atravessa uma pedra entre dois quadros
-  let resta = clamp(dt, 0, .1); do { atualiza(min(resta, 1 / 30)); resta -= 1 / 30; } while (resta > .001);
+  atualiza(clamp(dt, 0, .1));
   R.render(cena, cam);
+  if (modo !== 'jogo' || desiste) { quadros = soma = ruins = 0; return; }
   if (dt < .5) { quadros++; soma += dt; }
-  if (soma > 1) { if (quadros / soma < 48 && nitidez > .7) { nitidez = max(.7, nitidez * .82); mede(); } quadros = soma = 0; }
+  if (soma < 1) return;
+  const fps = quadros / soma; quadros = soma = 0; ruins = fps < 48 ? ruins + 1 : 0;
+  if (ruins < 2 || nitidez <= .7) return;
+  ruins = 0;
+  // baixar não ajudou (celular economizando bateria trava em 30): volta a nitidez e não mexe mais
+  if (fpsAntes && fps < fpsAntes * 1.08) { nitidez = CHEIA; desiste = true; } else { fpsAntes = fps; nitidez = max(.7, nitidez * .75); }
+  mede();
 });
