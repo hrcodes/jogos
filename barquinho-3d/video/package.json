@@ -1,0 +1,30 @@
+{
+  "name": "barquinho-3d-video",
+  "private": true,
+  "description": "Vídeo de propaganda (30 s, em pé e deitado) do Barquinho 3D",
+  "license": "UNLICENSED",
+  "scripts": {
+    "musica": "node scripts/musica-wav.mjs",
+    "capturar": "node scripts/capturar.mjs",
+    "studio": "remotion studio",
+    "render": "remotion render Propaganda saida/propaganda.mp4 && remotion render PropagandaDeitada saida/propaganda-16x9.mp4",
+    "previa": "sh scripts/previa.sh",
+    "tudo": "npm run musica && npm run capturar && npm run render && npm run previa"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.547",
+    "@remotion/google-fonts": "4.0.547",
+    "@remotion/media": "4.0.547",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.547"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "puppeteer-core": "24.10.0",
+    "typescript": "5.9.3"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}
