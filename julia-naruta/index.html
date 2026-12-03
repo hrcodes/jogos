@@ -24,18 +24,18 @@
   h1 span { color: var(--amarelo); }
   #julia { position: relative; background: none; border: 0; cursor: pointer; padding: 0;
     -webkit-tap-highlight-color: transparent; animation: pula 1.6s ease-in-out infinite; }
-  #julia img { display: block; width: calc(64px * var(--z)); image-rendering: pixelated; }
-  #julia .egg { position: absolute; left: 50%; top: calc(60px * var(--z)); transform: translateX(-50%);
-    font-size: calc(2.6px * var(--z)); color: #ffd6e4; white-space: nowrap; animation: pisca 2s steps(2) infinite; }
+  #julia img { display: block; margin: 0 auto; width: calc(64px * var(--z)); image-rendering: pixelated; }
+  #julia .ver-foto { display: block; width: max-content; margin: 22px auto 0; padding: 9px 12px; border-radius: 10px; background: #fff8e7;
+    color: var(--marrom); font: 9px/1.6 'Press Start 2P', monospace; position: relative; box-shadow: 0 3px 0 rgba(138,51,0,.35); }
+  #julia .ver-foto::before { content: ""; position: absolute; left: 50%; top: -7px; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff8e7; }
   #julia:focus-visible { outline: 3px dashed var(--marrom); outline-offset: 8px; }
   .sombra { width: calc(40px * var(--z)); height: 10px; border-radius: 50%; background: rgba(138,51,0,.3);
-    margin-top: -14px; animation: sombra 1.6s ease-in-out infinite; }
+    margin: -83px 0 51px; animation: sombra 1.6s ease-in-out infinite; }
   :root { --z: 3; }
-  @media (max-height: 560px) { :root { --z: 2; } }
+  @media (max-height: 720px) { :root { --z: 2; } #inicio { gap: 14px; } }
   @media (min-height: 820px) and (min-width: 600px) { :root { --z: 4; } }
   @keyframes pula { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
   @keyframes sombra { 0%,100% { transform: scaleX(1); } 50% { transform: scaleX(.85); opacity: .7; } }
-  @keyframes pisca { 50% { opacity: .35; } }
 
   #foto { position: fixed; inset: 0; background: rgba(60,20,0,.86); display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 16px; opacity: 0; pointer-events: none;
@@ -92,7 +92,7 @@
     background: rgba(60,20,0,.35); color: #fff; font: 16px system-ui, sans-serif; }
   body.jogando #som { display: block; }
   @media (prefers-reduced-motion: reduce) {
-    #julia, .sombra, #julia .egg { animation: none; } .petala { display: none; }
+    #julia, .sombra { animation: none; } .petala { display: none; }
   }
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="561af630-d906-4919-968e-3b5ab3d055a1" data-domains="hrcodes.github.io" data-exclude-search="true" data-exclude-hash="true"></script>
@@ -102,9 +102,9 @@
 <div class="sol"></div>
 <section id="inicio">
   <h1>JULIA<span>-</span>NARUTA</h1>
-  <button id="julia" aria-label="Julia — toque para o easter egg">
+  <button id="julia" aria-label="Clique no avatar para ver a foto da Julia">
     <img src="arte/julia-frente.png" alt="Julia em pixel art">
-    <span class="egg">EASTER EGG</span>
+    <span class="ver-foto">Clique no avatar<br>para ver a foto!</span>
   </button>
   <div class="sombra"></div>
   <button id="jogar">JOGAR</button>
@@ -142,7 +142,7 @@
 
 <div id="foto" role="dialog" aria-label="Foto da Julia">
   <div class="moldura"><img src="arte/julia-foto.jpg" alt="Foto da Julia"></div>
-  <p>Achou a Julia de verdade!<br>toque para voltar</p>
+  <p>Esta é a Julia de verdade!<br>toque para voltar</p>
 </div>
 
 <script>
@@ -173,7 +173,7 @@
     document.body.appendChild(p);
   }, 700);
 
-  // easter egg: tocar na Julia mostra a foto
+  // tocar na Julia mostra a foto
   const foto = document.getElementById('foto'), julia = document.getElementById('julia');
   julia.addEventListener('click', () => foto.classList.add('on'));
   foto.addEventListener('click', () => { foto.classList.remove('on'); julia.focus(); });

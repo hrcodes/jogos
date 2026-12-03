@@ -1275,11 +1275,13 @@
     // Douglinhas de frente, joinha de dono do time
     const bob = Math.round(Math.sin(S.t * 2.5) * 3);
     ctx.drawImage(front, 0, 0, FRONT_W, FRONT_H, 70, 70 + bob, FRONT_W * 2, FRONT_H * 2);
-    S.ui.push({ x: 76, y: 70, w: 116, h: 196, action: () => { S.photo = true; } });   // clicar nele mostra a foto
-    if (!S.photo) {                       // "easter egg" na camiseta, piscando de leve
-      ctx.globalAlpha = 0.65 + 0.35 * Math.sin(S.t * 4);
-      text('EASTER EGG', 142, 198 + bob, 4, '#ad1457', 'center');
-      ctx.globalAlpha = 1;
+    S.ui.push({ x: 58, y: 20, w: 152, h: 246, action: () => { S.photo = true; } });   // clicar nele mostra a foto
+    if (!S.photo) {                       // balão convidando a ver a foto
+      const by = 22 + bob;
+      ctx.fillStyle = '#fff8e7'; rr(ctx, 58, by, 152, 34, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(126, by + 33); ctx.lineTo(142, by + 33); ctx.lineTo(134, by + 42); ctx.fill();
+      text('Clique no avatar', 134, by + 7, 8, '#1d3557', 'center');
+      text('para ver a foto!', 134, by + 20, 8, '#1d3557', 'center');
     }
     text('Atravesse a sprint e', 380, 122, 8, '#ffffff', 'center');
     text('chegue na piscina!', 380, 136, 8, '#ffffff', 'center');
