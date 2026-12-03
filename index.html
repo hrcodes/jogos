@@ -169,11 +169,6 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 .ab-luz{animation-name:ab-luz}
 @keyframes ab-luz{0%,50%{fill:#ffd166}52%,100%{fill:#5dff9b}}
 
-/* ligar o som: só aparece quando o navegador bloqueou o áudio (antes do primeiro toque na página) */
-.ab-som{display:none;position:absolute;left:50%;bottom:max(28px,env(safe-area-inset-bottom));width:60px;height:60px;margin-left:-30px;border-radius:50%;
-  border:0;cursor:pointer;font-size:26px;line-height:1;background:#06263d;box-shadow:0 6px 18px rgba(6,38,61,.35)}
-.abertura.mudo:not(.aberto) .ab-som{display:block}
-
 /* ===== celular ===== */
 @media (max-width:560px){
   body{padding-top:var(--s6)}
@@ -228,7 +223,6 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
     <text class="ab-sinal ab-duvida" x="280" y="136" fill="#06263d">?</text>
     <text class="ab-sinal ab-susto" x="92" y="96" fill="#fff" stroke="#06263d" stroke-width="10" paint-order="stroke">!</text>
   </svg>
-  <button class="ab-som" id="ab-som" type="button" tabindex="-1">🔊</button>
 </div>
 <main>
   <header>
@@ -415,9 +409,8 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
     if (!ac || ac.state !== 'running') return;
     const furo = document.getAnimations().find(a => a.animationName === 'ab-furo');
     if (!furo) return;
-    if (saida) saida.disconnect();              // pulou ou recomeçou: cala o que estava marcado
+    if (saida) saida.disconnect();              // pulou: cala o que estava marcado
     saida = ac.createGain(); saida.gain.value = .7; saida.connect(ac.destination);
-    ab.classList.remove('mudo');
     for (const [ms, som] of SONS)               // folga de 250 ms: o áudio demora um instante para ligar
       if (ms >= furo.currentTime - 250) som(ac.currentTime + Math.max(0, ms - furo.currentTime) / 1000 + .01);
   }
@@ -425,16 +418,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   if (typeof AudioContext !== 'undefined') {
     ac = new AudioContext(); ac.onstatechange = tocaSons;
     if (ac.state === 'running') tocaSons();
-    // navegador só libera som depois de um toque: mostra o botão, que recomeça a abertura com som
-    setTimeout(() => { if (ac && ac.state !== 'running') ab.classList.add('mudo'); }, 250);
-    const botao = document.getElementById('ab-som');
-    botao.addEventListener('touchmove', e => e.stopPropagation(), { passive: true });
-    botao.addEventListener('click', e => {
-      e.stopPropagation();                      // não conta como pular
-      clearTimeout(relogio); relogio = setTimeout(abrir, ABRE);
-      for (const a of document.getAnimations()) if (/^ab-/.test(a.animationName)) a.currentTime = 0;
-      ab.classList.remove('mudo'); ligaSom();
-    });
+    // áudio bloqueado pelo navegador: a abertura segue muda, sem botão e sem recomeçar
   }
 })();
 </script>
