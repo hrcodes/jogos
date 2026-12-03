@@ -369,6 +369,7 @@
     saveProgress(); conta('venceu');
     if (!S.cut.final) sfx('win');
     S.mode = 'done';
+    if (S.cut.final && window.Convite) window.Convite.mostra(() => S.mode === 'done' && !!S.cut && S.cut.final);
   }
 
   function update(dt) {

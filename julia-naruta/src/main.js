@@ -2136,7 +2136,10 @@
     fin.part = order[order.indexOf(fin.part) + 1]; fin.t = 0; tapAny = false; puffs.length = 0; popups.length = 0; flash = 0.35;
     if (fin.part === 'lamen') musicTrack('fim');
     if (fin.part === 'cura' || fin.part === 'volta') musicStop();
-    if (fin.part === 'fim') { sfx('win'); musicTrack('fim'); }
+    if (fin.part === 'fim') {
+      sfx('win'); musicTrack('fim');
+      if (window.Convite) window.Convite.mostra(() => state === 'final' && !!fin && fin.part === 'fim');
+    }
   }
   const EX = [                                       // os ex-chefes: sprite, quadro e lugar em volta da jaula
     { img: () => SPR.yoru, f: 0, dx: -112, dy: 34, at: 0.8 }, { img: () => SPR.momo, f: 0, dx: 112, dy: 34, at: 1.3 },
