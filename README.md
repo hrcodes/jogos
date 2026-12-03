@@ -21,7 +21,8 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
 
 - Cada `index.html` vira um link: `https://hrcodes.github.io/jogos/<caminho da pasta>/`.
 - A página inicial (`index.html` na raiz) lista os jogos; ao publicar um novo, o card dele entra em
-  primeiro, com a etiqueta NEW (só nele). No celular, o novo fica grande e os outros lado a lado. O recado do criador vira uma linha.
+  primeiro, com a etiqueta NEW (só nele). No celular, o novo fica grande e os outros lado a lado; no computador, os outros
+  empilhados à direita. No celular, o recado do criador vira uma linha.
 - Abertura animada (2026-12-02): um bonequinho acha o controle no chão, aperta o botão e o site abre em círculo
   atrás dele; ele se assusta e cai. Até 5 s; clique, tecla ou rolagem pula. Não toca na volta de um jogo nem para
   quem pede menos movimento no aparelho. Tudo em SVG/CSS no `index.html` (`ab-*`), sem biblioteca.
