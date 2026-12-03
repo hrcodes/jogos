@@ -8,6 +8,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="561af630-d906-4919-968e-3b5ab3d055a1" data-domains="hrcodes.github.io" data-exclude-search="true" data-exclude-hash="true"></script>
+<script>
+// abertura animada: toca ao entrar ou recarregar; não toca para quem volta de um jogo nem para quem pede menos movimento
+(() => {
+  const nav = performance.getEntriesByType('navigation')[0], tipo = nav && nav.type;
+  const voltou = tipo === 'back_forward' || (tipo !== 'reload' && document.referrer.startsWith(new URL('.', location.href).href));
+  if (!voltou && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('abrindo');
+})();
+</script>
 <style>
 /* ===== base: cores da marca, uma escala de espaço e entrelinha folgada ===== */
 :root{--bg:#06263d;--panel:#0d3a5a;--panel-2:#0a3150;--ink:#eef8ff;--muted:#b3cfe2;--accent:#4fd1ff;--sun:#ffd166;--wpp:#25d366;
@@ -108,6 +116,58 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 
 .rodape{text-align:center;color:var(--muted);font-size:13px;line-height:1.5;margin-top:var(--s6);padding:0 16px}
 
+/* ===== abertura: o bonequinho aperta o controle e o site abre em círculo =====
+   Uma linha do tempo só: 5 s (1% = 50 ms). 67% (3,35 s) = o site abre e já dá para usar. */
+@property --furo{syntax:"<length>";inherits:false;initial-value:-90px}
+.abertura{display:none}
+.abrindo .abertura{display:block;position:fixed;inset:0;z-index:50;overflow:hidden;cursor:pointer}
+.abrindo .abertura.aberto{pointer-events:none}
+.abertura *{animation-duration:5s;animation-fill-mode:both;animation-timing-function:ease-in-out}
+/* o pano amarelo tem um furo que cresce; a borda do furo faz sombra no site */
+.ab-pano{position:absolute;inset:0;animation-name:ab-furo;
+  background:radial-gradient(circle at 50% 50%,transparent calc(var(--furo) - 80px),rgba(1,10,18,.75) var(--furo),#fff3cf var(--furo),#fff3cf calc(var(--furo) + 7px),var(--sun) calc(var(--furo) + 8px))}
+@keyframes ab-furo{0%,52%{--furo:-90px;animation-timing-function:cubic-bezier(.2,1.5,.4,1)}59%,66%{--furo:min(40vmin,270px);animation-timing-function:cubic-bezier(.6,0,.3,1)}84%,100%{--furo:100vmax}}
+.abrindo main{transform-origin:50% 40vh;animation:ab-site 5s both}
+@keyframes ab-site{0%,64%{transform:scale(.9);animation-timing-function:cubic-bezier(.2,.9,.3,1)}86%,100%{transform:none}}
+/* o controle na mão (258 de 400) fica no centro da tela, que é o centro do furo */
+.abertura svg{position:absolute;left:50%;top:50%;width:min(88vmin,600px);aspect-ratio:1;overflow:visible;transform:translate(-50%,-64.5%);stroke-linecap:round;stroke-linejoin:round}
+.ab-chao{animation-name:ab-chao;transform-origin:200px 338px}
+@keyframes ab-chao{0%{opacity:0;transform:scale(.2)}8%,52%{opacity:.16;transform:none}57%,100%{opacity:0}}
+.ab-boneco{animation-name:ab-boneco;transform-origin:200px 250px}
+@keyframes ab-boneco{0%,5%{transform:translateX(-620px);animation-timing-function:cubic-bezier(.3,.3,.5,1)}26%,66%{transform:none;animation-timing-function:cubic-bezier(.2,.8,.4,1)}
+  73%{transform:translateY(-62px) rotate(-6deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}90%,100%{transform:translate(-90px,900px) rotate(-170deg)}}
+.ab-tronco{animation-name:ab-agacha}
+@keyframes ab-agacha{0%,26%{transform:none}31%,33%{transform:translateY(34px)}38%,50%{transform:none}52%{transform:translateY(4px)}54%,100%{transform:none}}
+.ab-pernas{animation-name:ab-dobra;transform-origin:200px 338px}
+@keyframes ab-dobra{0%,26%{transform:none}31%,33%{transform:scaleY(.36)}38%,100%{transform:none}}
+.ab-pe{transform-origin:200px 282px}
+.abertura .ab-passo{animation:ab-passo .26s .25s 4 alternate ease-in-out}
+.abertura .ab-passo.b{animation-direction:alternate-reverse}
+@keyframes ab-passo{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
+.ab-controle{animation-name:ab-controle;transform-origin:200px 258px}
+@keyframes ab-controle{0%{transform:translateY(-260px) rotate(-20deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}6%{transform:translateY(64px)}8%{transform:translateY(50px) rotate(5deg)}10%,33%{transform:translateY(64px)}38%,50%{transform:none}
+  52%{transform:translateY(5px) scale(1.06,.86)}55%,66%{transform:none;animation-timing-function:cubic-bezier(.2,.8,.4,1)}73%{transform:translate(130px,-90px) rotate(120deg);animation-timing-function:cubic-bezier(.5,0,.9,.6)}90%,100%{transform:translate(230px,900px) rotate(420deg)}}
+.ab-cabeca{animation-name:ab-cabeca;transform-origin:200px 214px}
+@keyframes ab-cabeca{0%,38%{transform:none}42%,48%{transform:rotate(9deg)}51%,55%{transform:none}57%{transform:scaleX(.72)}59%,64%{transform:none}66%{transform:scaleX(.72)}68%,100%{transform:none}}
+/* poses: troca seca, sem esmaecer */
+.ab-pose{visibility:hidden;animation-timing-function:step-end}
+.ab-p1{animation-name:ab-p1}.ab-p2{animation-name:ab-p2}.ab-p3{animation-name:ab-p3}
+.ab-r1{animation-name:ab-r1}.ab-r2{animation-name:ab-r2}.ab-r3{animation-name:ab-r3}.ab-r4{animation-name:ab-p3}
+@keyframes ab-p1{0%{visibility:visible}34%,100%{visibility:hidden}}
+@keyframes ab-p2{0%{visibility:hidden}34%{visibility:visible}66%,100%{visibility:hidden}}
+@keyframes ab-p3{0%{visibility:hidden}66%,100%{visibility:visible}}
+@keyframes ab-r1{0%{visibility:visible}38%,100%{visibility:hidden}}
+@keyframes ab-r2{0%{visibility:hidden}38%{visibility:visible}57%,100%{visibility:hidden}}
+@keyframes ab-r3{0%{visibility:hidden}57%{visibility:visible}66%,100%{visibility:hidden}}
+.ab-sinal{font:700 64px Fredoka,system-ui,sans-serif;text-anchor:middle;transform-origin:268px 130px}
+.ab-duvida{animation-name:ab-duvida}.ab-susto{animation-name:ab-susto;transform-origin:92px 76px}
+@keyframes ab-duvida{0%,39%{opacity:0;transform:scale(0)}43%{opacity:1;transform:scale(1.2)}45%,48%{opacity:1;transform:none}51%,100%{opacity:0;transform:scale(.4)}}
+@keyframes ab-susto{0%,66%{opacity:0;transform:scale(0)}69%{opacity:1;transform:scale(1.3)}71%,77%{opacity:1;transform:none}81%,100%{opacity:0;transform:none}}
+.ab-clique{animation-name:ab-clique;transform-origin:200px 258px}
+@keyframes ab-clique{0%,51%{opacity:0;transform:scale(.5)}52%{opacity:1}56%,100%{opacity:0;transform:scale(1.4)}}
+.ab-luz{animation-name:ab-luz}
+@keyframes ab-luz{0%,50%{fill:#ffd166}52%,100%{fill:#5dff9b}}
+
 /* ===== celular ===== */
 @media (max-width:560px){
   body{padding-top:var(--s6)}
@@ -128,6 +188,41 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 </style>
 </head>
 <body>
+<div class="abertura" id="abertura" aria-hidden="true">
+  <div class="ab-pano"></div>
+  <svg viewBox="0 0 400 400" fill="none">
+    <ellipse class="ab-chao" cx="200" cy="340" rx="84" ry="11" fill="#06263d"/>
+    <g class="ab-boneco">
+      <g class="ab-pernas" stroke="#06263d" stroke-width="4">
+        <g class="ab-pe ab-passo"><path d="M177 276h21v48h-21z" fill="#3f86dc"/><path d="M168 336v-6q0-10 12-10h18v16z" fill="#fff"/></g>
+        <g class="ab-pe ab-passo b"><path d="M202 276h21v48h-21z" fill="#3f86dc"/><path d="M232 336v-6q0-10-12-10h-18v16z" fill="#fff"/></g>
+      </g>
+      <g class="ab-tronco">
+        <rect x="168" y="212" width="64" height="76" rx="22" fill="#ff6b57" stroke="#06263d" stroke-width="4"/>
+        <g class="ab-cabeca">
+          <g fill="#f0b890" stroke="#06263d" stroke-width="4"><circle cx="147" cy="172" r="10"/><circle cx="253" cy="172" r="10"/><rect x="148" y="112" width="104" height="108" rx="48"/></g>
+          <path d="M150 172q2 46 50 46t50-46q-5 18-20 20-30-9-60 0-15-2-20-20z" fill="#3a241d"/>
+          <path d="M147 164q-10-58 34-64 48-12 66 14 14 18 6 50-7-8-9-26-40 6-74-8-14 12-23 34z" fill="#2a1a16" stroke="#06263d" stroke-width="4"/>
+          <g class="ab-pose ab-r1"><g fill="#06263d"><circle cx="184" cy="166" r="6"/><circle cx="224" cy="166" r="6"/></g><path d="M188 198q14 10 28 0" stroke="#fff" stroke-width="6"/></g>
+          <g class="ab-pose ab-r2"><g fill="#fff"><circle cx="180" cy="167" r="11"/><circle cx="220" cy="167" r="11"/></g><g fill="#06263d"><circle cx="181" cy="172" r="6"/><circle cx="219" cy="172" r="6"/></g><path d="M169 153l20 2M210 148q10-8 21-1" stroke="#2a1a16" stroke-width="5"/><path d="M190 203q8-7 20-2" stroke="#fff" stroke-width="5"/></g>
+          <path class="ab-pose ab-r3" d="M147 168q-8-66 53-70 61 4 53 70-2 36-22 42-31 8-62 0-20-6-22-42z" fill="#2a1a16" stroke="#06263d" stroke-width="4"/>
+          <g class="ab-pose ab-r4"><g fill="#fff" stroke="#06263d" stroke-width="3"><circle cx="179" cy="165" r="16"/><circle cx="221" cy="165" r="16"/></g><g fill="#06263d"><circle cx="179" cy="165" r="5"/><circle cx="221" cy="165" r="5"/></g><ellipse cx="200" cy="202" rx="10" ry="12" fill="#7a1f2b" stroke="#fff" stroke-width="3"/></g>
+        </g>
+        <g class="ab-pose ab-p1"><path d="M172 232Q160 254 162 276" stroke="#06263d" stroke-width="22"/><path d="M172 232Q160 254 162 276" stroke="#ff6b57" stroke-width="14"/><circle cx="162" cy="280" r="9" fill="#f0b890" stroke="#06263d" stroke-width="4"/><path d="M228 232Q240 254 238 276" stroke="#06263d" stroke-width="22"/><path d="M228 232Q240 254 238 276" stroke="#ff6b57" stroke-width="14"/><circle cx="238" cy="280" r="9" fill="#f0b890" stroke="#06263d" stroke-width="4"/></g>
+        <g class="ab-pose ab-p2"><path d="M172 232Q146 250 160 264" stroke="#06263d" stroke-width="22"/><path d="M172 232Q146 250 160 264" stroke="#ff6b57" stroke-width="14"/><circle cx="160" cy="266" r="9" fill="#f0b890" stroke="#06263d" stroke-width="4"/><path d="M228 232Q254 250 240 264" stroke="#06263d" stroke-width="22"/><path d="M228 232Q254 250 240 264" stroke="#ff6b57" stroke-width="14"/><circle cx="240" cy="266" r="9" fill="#f0b890" stroke="#06263d" stroke-width="4"/></g>
+        <g class="ab-pose ab-p3"><path d="M172 232Q140 226 134 190" stroke="#06263d" stroke-width="22"/><path d="M172 232Q140 226 134 190" stroke="#ff6b57" stroke-width="14"/><circle cx="133" cy="184" r="9" fill="#f0b890" stroke="#06263d" stroke-width="4"/><path d="M228 232Q260 226 266 190" stroke="#06263d" stroke-width="22"/><path d="M228 232Q260 226 266 190" stroke="#ff6b57" stroke-width="14"/><circle cx="267" cy="184" r="9" fill="#f0b890" stroke="#06263d" stroke-width="4"/></g>
+      </g>
+    </g>
+    <g class="ab-controle">
+      <path d="M176 238h48q20 0 25 22 5 20-7 22-8 1-18-13h-48q-10 14-18 13-12-2-7-22 5-22 25-22z" fill="#fff" stroke="#06263d" stroke-width="4"/>
+      <path d="M176 246v14M169 253h14" stroke="#06263d" stroke-width="5"/><circle class="ab-luz" cx="200" cy="252" r="6" stroke="#06263d" stroke-width="2"/>
+      <circle cx="219" cy="257" r="4.5" fill="#4fd1ff"/><circle cx="229" cy="249" r="4.5" fill="#ff6b57"/>
+    </g>
+    <path class="ab-clique" d="M250 236l16-13M150 236l-16-13M258 258h20M142 258h-20" stroke="#fff" stroke-width="7"/>
+    <text class="ab-sinal ab-duvida" x="280" y="136" fill="#06263d">?</text>
+    <text class="ab-sinal ab-susto" x="92" y="96" fill="#fff" stroke="#06263d" stroke-width="10" paint-order="stroke">!</text>
+  </svg>
+</div>
 <main>
   <header>
     <h1>Jogos</h1>
@@ -250,6 +345,27 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
     const r = dlg.getBoundingClientRect();          // a borda/padding também é o dialog: fecha só fora do retângulo
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
   });
+})();
+</script>
+<script>
+(() => {
+  // abertura: clique, tecla ou rolagem pula direto para o site abrindo; no fim ela sai da página
+  const ab = document.getElementById('abertura'), html = document.documentElement;
+  if (!html.classList.contains('abrindo')) { ab.remove(); return; }
+  const ABRE = 3350, sinais = ['click', 'keydown', 'wheel', 'touchmove'];
+  const pular = () => {
+    for (const a of document.getAnimations())
+      if (/^ab-/.test(a.animationName) && a.currentTime < ABRE) a.currentTime = ABRE;
+    abrir();
+  };
+  const abrir = () => {                     // daqui em diante o site já recebe os cliques
+    clearTimeout(relogio);
+    ab.classList.add('aberto');
+    for (const s of sinais) removeEventListener(s, pular);
+    setTimeout(() => { html.classList.remove('abrindo'); ab.remove(); }, 5000 - ABRE);
+  };
+  const relogio = setTimeout(abrir, ABRE);
+  for (const s of sinais) addEventListener(s, pular, { passive: true });
 })();
 </script>
 </body>

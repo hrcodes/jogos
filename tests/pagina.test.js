@@ -92,3 +92,28 @@ test('jogos contam começou, perdeu e venceu por fase', () => {
     assert.match(js, /try \{ if \(window\.umami\)/, `${f}: o track precisa ser protegido`);
   }
 });
+
+// abertura animada: quem vê e quem não vê
+function abertura({ tipo = 'navigate', referrer = '', calmo = false } = {}) {
+  const js = html.match(/<script>\s*\/\/ abertura animada[\s\S]*?<\/script>/)[0].replace(/<\/?script>/g, '');
+  const classes = new Set();
+  new Function('document', 'performance', 'location', 'matchMedia', js)(
+    { referrer, documentElement: { classList: classes } }, { getEntriesByType: () => [{ type: tipo }] },
+    { href: 'https://hrcodes.github.io/jogos/' }, () => ({ matches: calmo }));
+  return classes.has('abrindo');
+}
+
+test('abertura toca ao entrar e ao recarregar; não toca na volta de um jogo nem com menos movimento', () => {
+  const jogo = 'https://hrcodes.github.io/jogos/julia-naruta/';
+  assert.ok(abertura());
+  assert.ok(abertura({ referrer: 'https://hrcodes.github.io/apresentacoes/' }));
+  assert.ok(abertura({ tipo: 'reload', referrer: jogo }));
+  assert.ok(!abertura({ referrer: jogo }));
+  assert.ok(!abertura({ tipo: 'back_forward' }));
+  assert.ok(!abertura({ calmo: true }));
+});
+
+test('abertura dura no máximo 5 s e só aparece se o script ligar', () => {
+  assert.match(html, /\.abertura \*\{animation-duration:5s/);
+  assert.match(html, /\.abertura\{display:none\}/);
+});
