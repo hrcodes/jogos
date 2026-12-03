@@ -251,8 +251,8 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
       <a href="julia-naruta/" data-umami-event="Jogar: Julia-Naruta"><b>Julia-Naruta</b><span>O Hebizō transformou os amigos da Julia em ninjas malvados. Ajude a resgatá-los!</span><span class="jogar">Jogar agora →</span></a>
     </div>
     <div class="card-video">
-      <div class="previa"><img src="barquinho-3d/capa.jpg" alt="" loading="lazy"></div>
-      <a href="barquinho-3d/" data-umami-event="Jogar: Barquinho 3D"><b>Barquinho 3D</b><span>Leve o capitão pato até a chegada sem bater nas pedras.</span><span class="jogar">Jogar agora →</span></a>
+      <div class="previa"><video src="barquinho-3d/video/previa.mp4" poster="barquinho-3d/video/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video></div>
+      <a href="barquinho-3d/" data-umami-event="Jogar: Barquinho 3D"><b>Barquinho 3D</b><span>Ajude o capitão pato a atravessar 6 mares e escapar do Kraken!</span><span class="jogar">Jogar agora →</span></a>
     </div>
   </div>
 </main>
@@ -293,7 +293,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 <script>
 (() => {
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection && navigator.connection.saveData);
-  const cards = [...document.querySelectorAll('.card-video[data-video]')];
+  const cards = [...document.querySelectorAll('.card-video')];
   const dlg = document.getElementById('video'), video = dlg.querySelector('video');
   const enc = document.getElementById('encomenda');
   const tocar = v => { if (!calmo) v.play().catch(() => {}); };   // iOS pode recusar: fica a capa
@@ -312,7 +312,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   // versão escolhida na hora do clique: em pé (celular em pé) ou deitada
   const qual = () => matchMedia('(orientation: portrait)').matches
     ? { src: 'propaganda.mp4', capa: 'capa-9x16.jpg' } : { src: 'propaganda-16x9.mp4', capa: 'capa-16x9.jpg' };
-  for (const c of cards) c.querySelector('.play').addEventListener('click', () => {
+  for (const c of cards.filter(c => c.dataset.video)) c.querySelector('.play').addEventListener('click', () => {
     const dir = c.dataset.video, v = qual();
     if (typeof dlg.showModal !== 'function') { location.href = dir + v.src; return; }   // navegador sem <dialog>
     dlg.setAttribute('aria-label', c.querySelector('.play').getAttribute('aria-label'));
