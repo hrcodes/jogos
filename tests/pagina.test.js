@@ -30,7 +30,7 @@ test('eventos do Umami nos cliques da vitrine', () => {
 test('card do recado: só foto, "Recado do criador", nome e o botão — sem a apresentação', () => {
   const card = html.slice(html.indexOf('<section class="contato"'), html.indexOf('</section>'));
   assert.ok(card.includes('Recado do criador'));
-  assert.ok(card.includes('Oi, eu sou o Helder!') && card.includes('Quer um jogo desses com a sua cara ou com a cara de quem você ama?'));
+  assert.ok(card.includes('Oi, eu sou o Helder!') && card.replace(/<\/?i>/g, '').includes('Quer um jogo desses com a sua cara ou com a cara de quem você ama?'));
   assert.ok(card.includes('id="abre-encomenda"') && card.includes('Quero o meu'));
   assert.ok(!card.includes('Liderança'), 'a apresentação vai só na janela');
   assert.ok(!html.includes('<details class="contato"'), 'o recado não é mais um details/collapse');
@@ -185,4 +185,10 @@ test('cartão do link (WhatsApp): título, descrição e foto que existe e é le
   assert.ok(og('title').includes('Helder') && og('description'));
   const img = og('image'), base = 'https://hrcodes.github.io/jogos/'; assert.ok(img.startsWith(base), 'a foto precisa do endereço completo');
   assert.ok(fs.statSync(path.join(raiz, img.slice(base.length).split('?')[0])).size < 300 * 1024, 'foto pesada: o WhatsApp pode não mostrar');
+});
+
+test('o jogo mais novo vem primeiro, e só ele tem a etiqueta NEW', () => {
+  const cards = html.split('<div class="card-video"').slice(1);
+  assert.deepEqual(cards.map(c => c.includes('class="new"')), cards.map((_, i) => i === 0));
+  assert.ok(cards[0].includes('href="barquinho-3d/"'), 'lançou jogo novo? ponha o card dele em primeiro e mude aqui');
 });

@@ -53,6 +53,7 @@ p.m{color:var(--muted);margin-top:var(--s2);font-size:18px;line-height:1.55;max-
 .quem{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .quem .tag{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);line-height:1.3}
 .quem b{font-size:22px;font-weight:700;line-height:1.25}
+.convite i{font-style:normal}
 .convite{color:var(--ink);opacity:.88;font-size:16px;line-height:1.45;margin-top:2px}
 
 /* janela da encomenda; com qualquer janela aberta o fundo não rola */
@@ -103,8 +104,7 @@ dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2)
 .links svg{width:20px;height:20px}
 
 /* ===== jogos ===== */
-h3.sec{font-size:26px;line-height:1.2;margin-top:var(--s6)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--s4);margin-top:var(--s3);align-items:stretch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--s4);margin-top:var(--s5);align-items:stretch}
 /* card com vídeo: prévia muda em loop; "Ver vídeo" abre o completo com som (só baixa no clique) */
 .card-video{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--linha);border-radius:var(--r);overflow:hidden;
   box-shadow:0 12px 30px rgba(0,0,0,.2);transition:transform .25s,border-color .25s,box-shadow .25s}
@@ -113,7 +113,8 @@ h3.sec{font-size:26px;line-height:1.2;margin-top:var(--s6)}
 .previa video,.previa img{display:block;width:100%;height:100%;object-fit:cover}
 .play{position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font-weight:700;font-size:16px;color:#06263d;background:var(--sun);padding:9px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:transform .2s}
 .play:hover,.play:focus-visible{transform:scale(1.06)}
-.play span{font-size:12px}
+.card-video .play span{font-size:12px;color:inherit}
+.card-video .new{position:absolute;z-index:1;bottom:14px;right:14px;padding:3px 13px;border-radius:999px;background:#ff5a46;color:#fff;font:700 16px/1.4 Fredoka,system-ui,sans-serif;letter-spacing:.05em;transform:rotate(5deg);box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .play:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .card-video a{flex:1;display:flex;flex-direction:column;gap:var(--s1);text-decoration:none;color:inherit;padding:var(--s4) var(--s4) 26px}
 .card-video b{font-size:26px;line-height:1.2}
@@ -182,20 +183,54 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 .ab-luz{animation-name:ab-luz}
 @keyframes ab-luz{0%,50%{fill:#ffd166}52%,100%{fill:#5dff9b}}
 
+/* ===== computador: o jogo novo grande e os outros empilhados ao lado; o recado fica ao lado do título ===== */
+@media (min-width:1000px){
+  body{padding-top:var(--s5)}
+  main{max-width:clamp(900px,266vh - 860px,1200px);display:grid;grid-template-columns:auto 1fr;column-gap:var(--s4)} /* a largura segue a altura da tela, para caber tudo */
+  header{align-self:end}header h1{font-size:44px}
+  p.m{grid-column:1;margin-top:6px}
+  .contato{grid-area:1/2/3/3;margin:0;padding:14px 20px}
+  .contato>img{width:56px;height:56px}
+  .contato .cta{font-size:16px;padding:10px 18px}.contato .cta .e{display:none}
+  .quem .tag{display:none}.quem b{font-size:19px}.convite{font-size:14px;line-height:1.35;margin:0}
+  .grid{grid-column:1/-1;grid-template-columns:2fr 1fr;gap:20px;margin-top:var(--s4)}
+  .card-video:first-child{grid-row:span 2}
+  .card-video:first-child .previa{flex:1;aspect-ratio:auto;min-height:0}
+  .card-video:first-child .previa video{position:absolute;inset:0}
+  .card-video:first-child a{flex:none}
+  .card-video a{padding:14px 18px 16px;gap:4px}
+  .card-video .jogar{padding-top:2px}
+  .card-video:not(:first-child) a>span:not(.jogar){display:none}
+  .card-video:not(:first-child) b{font-size:20px}
+}
+
+/* ===== tablet: o novo ocupa a largura toda ===== */
+@media (min-width:561px) and (max-width:999px){.card-video:first-child{grid-column:1/-1}.card-video:first-child .previa{aspect-ratio:2/1}}
+
 /* ===== celular ===== */
 @media (max-width:560px){
-  body{padding-top:var(--s6)}
-  p.m{font-size:16px}
-  .contato{flex-wrap:wrap;padding:18px}
-  .contato>img{width:58px;height:58px}
-  .quem b{font-size:19px}
-  .convite{font-size:15px}
-  .contato .cta{width:100%;justify-content:center}
+  /* tudo mais justo, para os jogos aparecerem já na primeira tela: o novo grande e os outros lado a lado */
+  body{padding:20px 16px var(--s5)}
+  header h1{font-size:clamp(34px,10.5vw,46px)}
+  p.m{font-size:15px;margin-top:4px}
+  .contato{gap:12px;margin-top:12px;padding:9px 12px;border-radius:18px}
+  .contato>img{width:42px;height:42px;border-width:2px;box-shadow:none}
+  .quem .tag,.quem b,.convite i,.contato .cta .e{display:none}
+  .convite{font-size:15px;font-weight:600;line-height:1.3;margin:0;opacity:1}
+  .grid{grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .card-video:first-child{grid-column:1/-1}
+  .card-video:not(:first-child) a>span:not(.jogar){display:none}
+  .card-video:not(:first-child) b{font-size:16px}
+  .card-video:not(:first-child) .play{left:8px;bottom:8px;font-size:13px;padding:6px 11px;gap:5px}
   dialog.encomenda{padding:var(--s4) 18px}
   .recado>p{font-size:16px}
   .oferta{width:100%;padding:var(--s3)}
-  .card-video a{padding:20px 20px 22px}
-  .cta{font-size:16px;padding:11px 18px}
+  .card-video a{padding:10px 12px 12px;gap:2px}
+  .card-video b{font-size:20px}
+  .card-video span{font-size:14px;line-height:1.4}
+  .card-video .jogar{padding-top:4px}
+  .cta{font-size:16px;padding:8px 18px}
+  .contato .cta{min-height:44px;padding:8px 16px}
   .comprar{font-size:18px;padding:13px 22px}
 }
 @media (prefers-reduced-motion:reduce){.cta,.cta .e{animation:none}dialog.encomenda,dialog.encomenda::backdrop,.card-video,.card-video .jogar{transition:none}}
@@ -239,22 +274,22 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 </div>
 <main>
   <header>
-    <h1>Jogos</h1>
+    <h1>Jogos do Helder</h1>
   </header>
-  <p class="m">Jogos personalizados que rodam no navegador e no celular.</p>
+  <p class="m">Abriu, jogou. Sem baixar nada!</p>
   <section class="contato" aria-label="Recado do criador">
     <img src="img/helder.jpg" alt="Foto do Helder" width="76" height="76">
-    <div class="quem"><span class="tag">👋 Recado do criador</span><b>Oi, eu sou o Helder!</b><p class="convite">Quer um jogo desses com a sua cara ou com a cara de quem você ama?</p></div>
+    <div class="quem"><span class="tag">👋 Recado do criador</span><b>Oi, eu sou o Helder!</b><p class="convite">Quer um jogo <i>desses </i>com a sua cara<i> ou com a cara de quem você ama</i>?</p></div>
     <button class="cta" type="button" id="abre-encomenda" aria-haspopup="dialog" data-umami-event="Abriu encomenda"><span class="e">🎮</span>Quero o meu</button>
   </section>
-  <h3 class="sec">Jogos já feitos</h3>
   <div class="grid">
-    <div class="card-video" data-video="piscina-do-douglinhas/video/saida/">
+    <div class="card-video" data-video="barquinho-3d/video/saida/">
       <div class="previa">
-        <video src="piscina-do-douglinhas/video/saida/previa.mp4" poster="piscina-do-douglinhas/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
-        <button class="play" type="button" aria-label="Ver o vídeo da Piscina do Douglinhas" data-umami-event="Vídeo: Piscina do Douglinhas"><span aria-hidden="true">▶</span> Ver vídeo</button>
+        <span class="new">NEW</span>
+        <video src="barquinho-3d/video/saida/previa.mp4" poster="barquinho-3d/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
+        <button class="play" type="button" aria-label="Ver o vídeo do Barquinho 3D" data-umami-event="Vídeo: Barquinho 3D"><span aria-hidden="true">▶</span> Ver vídeo</button>
       </div>
-      <a href="piscina-do-douglinhas/" data-umami-event="Jogar: Piscina do Douglinhas"><b>Piscina do Douglinhas</b><span>Derrote o bug em produção e ajude nosso tech lead a, enfim, descansar na piscina.</span><span class="jogar">Jogar agora →</span></a>
+      <a href="barquinho-3d/" data-umami-event="Jogar: Barquinho 3D"><b>Barquinho 3D</b><span>Ajude o capitão pato a atravessar 7 mares e derrotar o Kraken!</span><span class="jogar">Jogar agora →</span></a>
     </div>
     <div class="card-video" data-video="julia-naruta/video/saida/">
       <div class="previa">
@@ -263,12 +298,12 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
       </div>
       <a href="julia-naruta/" data-umami-event="Jogar: Julia-Naruta"><b>Julia-Naruta</b><span>O Hebizō transformou os amigos da Julia em ninjas malvados. Ajude a resgatá-los!</span><span class="jogar">Jogar agora →</span></a>
     </div>
-    <div class="card-video" data-video="barquinho-3d/video/saida/">
+    <div class="card-video" data-video="piscina-do-douglinhas/video/saida/">
       <div class="previa">
-        <video src="barquinho-3d/video/saida/previa.mp4" poster="barquinho-3d/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
-        <button class="play" type="button" aria-label="Ver o vídeo do Barquinho 3D" data-umami-event="Vídeo: Barquinho 3D"><span aria-hidden="true">▶</span> Ver vídeo</button>
+        <video src="piscina-do-douglinhas/video/saida/previa.mp4" poster="piscina-do-douglinhas/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
+        <button class="play" type="button" aria-label="Ver o vídeo da Piscina do Douglinhas" data-umami-event="Vídeo: Piscina do Douglinhas"><span aria-hidden="true">▶</span> Ver vídeo</button>
       </div>
-      <a href="barquinho-3d/" data-umami-event="Jogar: Barquinho 3D"><b>Barquinho 3D</b><span>Ajude o capitão pato a atravessar 7 mares e derrotar o Kraken!</span><span class="jogar">Jogar agora →</span></a>
+      <a href="piscina-do-douglinhas/" data-umami-event="Jogar: Piscina do Douglinhas"><b>Piscina do Douglinhas</b><span>Derrote o bug em produção e ajude nosso tech lead a, enfim, descansar na piscina.</span><span class="jogar">Jogar agora →</span></a>
     </div>
   </div>
 </main>
