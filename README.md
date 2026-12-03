@@ -57,7 +57,7 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
 |---|---|---|
 | Piscina do Douglinhas | `piscina-do-douglinhas/` | completo (5 fases) |
 | Julia-Naruta | `julia-naruta/` | completo (2026-11-30): história dos amigos, 5 fases com 5 chefes e o final; vídeo de propaganda |
-| Barquinho 3D | `barquinho-3d/` | publicado (2026-12-02): um percurso; 3D com Three.js do CDN jsDelivr |
+| Barquinho 3D | `barquinho-3d/` | completo (2026-12-02): 6 fases, 3 dificuldades, save, poderes e moedas; Three.js guardado na pasta |
 
 **Julia-Naruta** — prévia do vídeo de propaganda ([em pé](julia-naruta/video/saida/propaganda.mp4) · [deitado](julia-naruta/video/saida/propaganda-16x9.mp4)):
 
