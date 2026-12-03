@@ -153,31 +153,29 @@ test('abertura: libera aos 3,35 s e sempre sai da página', () => {
   assert.ok(tocar({ ligada: false }).ab.fora, 'sai na hora quando não vai tocar');
 });
 
-test('abertura: botão de som recomeça a animação em vez de pular, e só aparece se o áudio foi bloqueado', () => {
+test('abertura: sem botão de som; com o áudio bloqueado a animação segue muda, sem recomeçar', () => {
   const js = html.match(/<script>\s*\(\(\) => \{\s*\/\/ abertura:[\s\S]*?<\/script>/)[0].replace(/<\/?script>/g, '');
   const rodar = estado => {
-    const classes = new Set(['mudo0']), botao = {}, timers = [], anims = [{ animationName: 'ab-furo', currentTime: 900 }];
+    const classes = new Set(), timers = [], anims = [{ animationName: 'ab-furo', currentTime: 900 }];
     classes.remove = classes.delete;
     const ab = { classList: classes, remove() {}, querySelector: () => ({ addEventListener() {} }) };
     const no = () => new Proxy(() => {}, { get: (_, k) => (k === 'connect' ? () => no() : k === 'getChannelData' ? () => [] : no()), set: () => true, apply: () => no() });
-    let tons = 0, retomou = 0;
+    let tons = 0;
     class AC { constructor() { this.state = estado; this.currentTime = 0; this.sampleRate = 10; this.destination = {}; }
       createGain() { return no(); } createOscillator() { tons++; return no(); } createBuffer() { return { getChannelData: () => [] }; }
       createBufferSource() { return no(); } createBiquadFilter() { return no(); }
-      resume() { retomou++; this.state = 'running'; this.onstatechange(); return Promise.resolve(); } close() {} }
+      resume() { this.state = 'running'; this.onstatechange(); return Promise.resolve(); } close() {} }
     new Function('document', 'addEventListener', 'removeEventListener', 'setTimeout', 'clearTimeout', 'AudioContext', js)(
-      { getElementById: id => (id === 'ab-som' ? { addEventListener: (ev, fn) => { botao[ev] = fn; } } : ab),
+      { getElementById: id => (id === 'abertura' ? ab : null),
         documentElement: { classList: { contains: () => true, remove() {} } }, getAnimations: () => anims },
       () => {}, () => {}, (fn, ms) => { timers.push({ fn, ms }); return timers.length; }, () => {}, AC);
-    timers.find(t => t.ms === 250).fn();
-    return { classes, botao, anims, tons: () => tons, retomou: () => retomou };
+    return { classes, timers, anims, tons: () => tons };
   };
   const livre = rodar('running');
-  assert.ok(!livre.classes.has('mudo') && livre.tons() > 0, 'áudio liberado toca direto, sem botão');
+  assert.ok(livre.tons() > 0, 'áudio liberado toca direto');
   const preso = rodar('suspended');
-  assert.ok(preso.classes.has('mudo') && preso.tons() === 0, 'bloqueado: botão e silêncio');
-  let parou = false; preso.botao.click({ stopPropagation() { parou = true; } });
-  assert.ok(parou && preso.retomou() === 1 && preso.tons() > 0);
-  assert.strictEqual(preso.anims[0].currentTime, 0);
-  assert.ok(!preso.classes.has('aberto') && !preso.classes.has('mudo'));
+  assert.strictEqual(preso.tons(), 0, 'bloqueado: silêncio');
+  assert.deepStrictEqual(preso.timers.map(x => x.ms), [3350], 'nada além do relógio da abertura');
+  assert.strictEqual(preso.anims[0].currentTime, 900, 'a animação não recomeça');
+  assert.ok(!/ab-som|🔊/.test(html), 'sem botão de som na página');
 });
