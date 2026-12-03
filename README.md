@@ -45,6 +45,9 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
   jogo novo: uma função `conta(acao)` igual à dos outros dois.
 - Direcional de celular (2026-12-02): `comum/joystick.js`, o mesmo para todos os jogos — bolinha que nasce onde o
   dedo encosta, em vez de botões de seta. Jogo novo com movimento usa ele.
+- Cartão do link (2026-12-03): foto, título e descrição que aparecem ao mandar o site no WhatsApp são as tags `og:` do
+  `<head>`. A foto `img/compartilhar.jpg` é uma captura de 1200x630 de `img/compartilhar.html`; refaça ao lançar jogo novo e
+  aumente o `?v=` da imagem.
 - Testes da vitrine e do direcional: `node --test tests/` na raiz.
 - Card com vídeo (2026-11-29, Piscina do Douglinhas): prévia muda em loop (mp4 pequeno, não GIF) e
   botão "▶ Ver vídeo" que abre o vídeo completo com som numa janela — só baixa no clique; em pé no
