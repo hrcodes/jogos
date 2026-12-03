@@ -174,6 +174,7 @@ function venceu() {
   if (!ult) return tela('Chegou!', fim, `Fase ${J.f + 2}`, () => comeca(J.f + 1));
   const todas = totalDe(J.modo), viagem = dados.ultima[J.modo], soma = a => a.reduce((x, y) => x + y, 0);
   tela('Venceu!', [], 'Jogar de novo', () => comeca(0), { placar: [...FASES.map((F, i) => [F.nome, viagem[i]]), ['Total', `${soma(viagem)} de ${soma(todas)}`]] });
+  if (window.Convite) window.Convite.mostra(() => modo === 'festa');
 }
 
 /* ---------- reação a cada acontecimento ---------- */
