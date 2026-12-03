@@ -13,7 +13,8 @@
 (() => {
   const nav = performance.getEntriesByType('navigation')[0], tipo = nav && nav.type;
   const voltou = tipo === 'back_forward' || (tipo !== 'reload' && document.referrer.startsWith(new URL('.', location.href).href));
-  if (!voltou && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('abrindo');
+  // sem @property (navegador antigo) o círculo não cresce: vai direto para o site
+  if (!voltou && 'CSSPropertyRule' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('abrindo');
 })();
 </script>
 <style>
@@ -353,19 +354,27 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   const ab = document.getElementById('abertura'), html = document.documentElement;
   if (!html.classList.contains('abrindo')) { ab.remove(); return; }
   const ABRE = 3350, sinais = ['click', 'keydown', 'wheel', 'touchmove'];
-  const pular = () => {
-    for (const a of document.getAnimations())
-      if (/^ab-/.test(a.animationName) && a.currentTime < ABRE) a.currentTime = ABRE;
-    abrir();
+  let relogio;
+  const fim = () => {
+    clearTimeout(relogio);
+    for (const s of sinais) removeEventListener(s, pular);
+    html.classList.remove('abrindo'); ab.remove();
   };
   const abrir = () => {                     // daqui em diante o site já recebe os cliques
     clearTimeout(relogio);
     ab.classList.add('aberto');
     for (const s of sinais) removeEventListener(s, pular);
-    setTimeout(() => { html.classList.remove('abrindo'); ab.remove(); }, 5000 - ABRE);
+    relogio = setTimeout(fim, 3000);        // rede de segurança: quem encerra é o fim da animação
   };
-  const relogio = setTimeout(abrir, ABRE);
+  const pular = () => {
+    abrir();
+    for (const a of document.getAnimations())
+      if (/^ab-/.test(a.animationName) && a.currentTime < ABRE) a.currentTime = ABRE;
+  };
+  relogio = setTimeout(abrir, ABRE);
   for (const s of sinais) addEventListener(s, pular, { passive: true });
+  ab.querySelector('.ab-pano').addEventListener('animationend', fim);
+  addEventListener('pageshow', e => { if (e.persisted) fim(); });   // voltou pelo histórico no meio da abertura
 })();
 </script>
 </body>

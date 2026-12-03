@@ -94,12 +94,12 @@ test('jogos contam começou, perdeu e venceu por fase', () => {
 });
 
 // abertura animada: quem vê e quem não vê
-function abertura({ tipo = 'navigate', referrer = '', calmo = false } = {}) {
+function abertura({ tipo = 'navigate', referrer = '', calmo = false, antigo = false } = {}) {
   const js = html.match(/<script>\s*\/\/ abertura animada[\s\S]*?<\/script>/)[0].replace(/<\/?script>/g, '');
   const classes = new Set();
-  new Function('document', 'performance', 'location', 'matchMedia', js)(
+  new Function('document', 'performance', 'location', 'matchMedia', 'window', js)(
     { referrer, documentElement: { classList: classes } }, { getEntriesByType: () => [{ type: tipo }] },
-    { href: 'https://hrcodes.github.io/jogos/' }, () => ({ matches: calmo }));
+    { href: 'https://hrcodes.github.io/jogos/' }, () => ({ matches: calmo }), antigo ? {} : { CSSPropertyRule: 1 });
   return classes.has('abrindo');
 }
 
@@ -111,9 +111,44 @@ test('abertura toca ao entrar e ao recarregar; não toca na volta de um jogo nem
   assert.ok(!abertura({ referrer: jogo }));
   assert.ok(!abertura({ tipo: 'back_forward' }));
   assert.ok(!abertura({ calmo: true }));
+  assert.ok(!abertura({ antigo: true }), 'navegador sem @property vai direto para o site');
 });
 
 test('abertura dura no máximo 5 s e só aparece se o script ligar', () => {
   assert.match(html, /\.abertura \*\{animation-duration:5s/);
   assert.match(html, /\.abertura\{display:none\}/);
+});
+
+// roda o script da abertura com relógio, animações e eventos falsos
+function tocar({ ligada = true } = {}) {
+  const js = html.match(/<script>\s*\(\(\) => \{\s*\/\/ abertura:[\s\S]*?<\/script>/)[0].replace(/<\/?script>/g, '');
+  const classes = new Set(ligada ? ['abrindo'] : []); classes.remove = classes.delete;
+  const ouvintes = new Map(), timers = new Map(), pano = {}; let n = 0;
+  const ab = { fora: false, classList: new Set(), remove() { this.fora = true; },
+    querySelector: () => ({ addEventListener: (ev, fn) => { pano[ev] = fn; } }) };
+  const anims = [{ animationName: 'ab-furo', currentTime: 500 }, { animationName: 'pulso', currentTime: 500 }];
+  new Function('document', 'addEventListener', 'removeEventListener', 'setTimeout', 'clearTimeout', js)(
+    { getElementById: () => ab, documentElement: { classList: { contains: c => classes.has(c), remove: c => classes.delete(c) } }, getAnimations: () => anims },
+    (ev, fn) => ouvintes.set(ev, fn), ev => ouvintes.delete(ev),
+    (fn, ms) => { timers.set(++n, { fn, ms }); return n; }, id => timers.delete(id));
+  const vencer = () => { const [id, t] = [...timers][0]; timers.delete(id); t.fn(); return t.ms; };
+  return { ab, classes, ouvintes, pano, anims, vencer };
+}
+
+test('abertura: clique, tecla ou rolagem pula e libera o site', () => {
+  for (const ev of ['click', 'keydown', 'wheel', 'touchmove']) {
+    const t = tocar(); t.ouvintes.get(ev)();
+    assert.ok(t.ab.classList.has('aberto'), ev);
+    assert.deepStrictEqual(t.anims.map(a => a.currentTime), [3350, 500], 'só mexe nas animações da abertura');
+    assert.ok(!t.ouvintes.has(ev), 'não pula duas vezes');
+  }
+});
+
+test('abertura: libera aos 3,35 s e sempre sai da página', () => {
+  const a = tocar(); assert.strictEqual(a.vencer(), 3350);
+  assert.ok(a.ab.classList.has('aberto') && !a.ab.fora);
+  a.pano.animationend(); assert.ok(a.ab.fora && !a.classes.has('abrindo'), 'sai no fim da animação');
+  const b = tocar(); b.vencer(); b.vencer(); assert.ok(b.ab.fora, 'sai mesmo sem o fim da animação');
+  const c = tocar(); c.ouvintes.get('pageshow')({ persisted: true }); assert.ok(c.ab.fora, 'sai na volta pelo histórico');
+  assert.ok(tocar({ ligada: false }).ab.fora, 'sai na hora quando não vai tocar');
 });
