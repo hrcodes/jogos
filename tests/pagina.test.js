@@ -186,3 +186,9 @@ test('cartão do link (WhatsApp): título, descrição e foto que existe e é le
   const img = og('image'), base = 'https://hrcodes.github.io/jogos/'; assert.ok(img.startsWith(base), 'a foto precisa do endereço completo');
   assert.ok(fs.statSync(path.join(raiz, img.slice(base.length).split('?')[0])).size < 300 * 1024, 'foto pesada: o WhatsApp pode não mostrar');
 });
+
+test('o jogo mais novo vem primeiro, e só ele tem a etiqueta NEW', () => {
+  const cards = html.split('<div class="card-video"').slice(1);
+  assert.deepEqual(cards.map(c => c.includes('class="new"')), cards.map((_, i) => i === 0));
+  assert.ok(cards[0].includes('href="barquinho-3d/"'), 'lançou jogo novo? ponha o card dele em primeiro e mude aqui');
+});
