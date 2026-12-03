@@ -39,7 +39,7 @@ test('card do recado: só foto, "Recado do criador", nome e o botão — sem a a
 test('janela da encomenda: preço, passos, temas, quem criou e contatos', () => {
   const dlg = html.slice(html.indexOf('<dialog class="encomenda"'), html.indexOf('</dialog>', html.indexOf('<dialog class="encomenda"')));
   assert.ok(dlg.length > 0, 'sem <dialog class="encomenda">');
-  for (const t of ['a partir de</span>', '79,90', '3 fases e um chefão garantidos', 'Consulte os preços', 'Você manda a foto pelo WhatsApp', 'Olá, meu nome é Helder!', 'liderança e desenvolvimento de sistemas há mais de 20 anos',
+  for (const t of ['a partir de</span>', '79,90', '3 fases e um chefão garantidos', 'Consulte os preços', 'Você manda a foto pelo WhatsApp', 'Olá, meu nome é Helder!', 'Sou especialista e líder em desenvolvimento de sistemas há mais de 20 anos',
     'Aniversário', 'Namoro', 'Família', 'Time do trabalho', 'Escola', 'Empresa', 'Clientes',
     'wa.me/5515991641573', 'instagram.com/heldramos', 'linkedin.com/in/helder-ramos', 'class="fechar"'])
     assert.ok(dlg.includes(t), `janela sem "${t}"`);
