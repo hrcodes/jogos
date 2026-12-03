@@ -11,7 +11,7 @@ const UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website
 const html = ler('index.html');
 
 test('Umami no head da vitrine e de cada jogo', () => {
-  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html']) {
+  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html', 'barquinho-3d/index.html']) {
     const t = ler(f);
     const i = t.indexOf(UMAMI);
     assert.ok(i > 0 && i < t.indexOf('</head>'), `${f} sem o script do Umami no head`);
@@ -20,7 +20,7 @@ test('Umami no head da vitrine e de cada jogo', () => {
 
 test('eventos do Umami nos cliques da vitrine', () => {
   for (const ev of ['Abriu encomenda', 'WhatsApp: Quero o meu', 'Instagram', 'LinkedIn', 'E-mail',
-    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta'])
+    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Jogar: Barquinho 3D', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta'])
     assert.ok(html.includes(`data-umami-event="${ev}"`), `falta o evento "${ev}"`);
   // cada card de jogo: todo link de jogo tem evento
   for (const m of html.matchAll(/<a href="([\w-]+\/)"([^>]*)>/g))

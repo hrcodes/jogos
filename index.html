@@ -97,7 +97,7 @@ h3.sec{font-size:26px;line-height:1.2;margin-top:var(--s6)}
   box-shadow:0 12px 30px rgba(0,0,0,.2);transition:transform .25s,border-color .25s,box-shadow .25s}
 .card-video:hover{transform:translateY(-4px);border-color:rgba(79,209,255,.6);box-shadow:0 16px 40px rgba(0,0,0,.3),0 0 30px rgba(79,209,255,.15)}
 .previa{position:relative;aspect-ratio:16/9;background:#000}
-.previa video{display:block;width:100%;height:100%;object-fit:cover}
+.previa video,.previa img{display:block;width:100%;height:100%;object-fit:cover}
 .play{position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font-weight:700;font-size:16px;color:#06263d;background:var(--sun);padding:9px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:transform .2s}
 .play:hover,.play:focus-visible{transform:scale(1.06)}
 .play span{font-size:12px}
@@ -249,6 +249,10 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
         <button class="play" type="button" aria-label="Ver o vídeo da Julia-Naruta" data-umami-event="Vídeo: Julia-Naruta"><span aria-hidden="true">▶</span> Ver vídeo</button>
       </div>
       <a href="julia-naruta/" data-umami-event="Jogar: Julia-Naruta"><b>Julia-Naruta</b><span>O Hebizō transformou os amigos da Julia em ninjas malvados! Ela vira ninja e atravessa 5 fases (floresta, mar, terra, o tronco e as ruínas da cobra) para salvar todos. Jogo completo!</span><span class="jogar">Jogar agora →</span></a>
+    </div>
+    <div class="card-video">
+      <div class="previa"><img src="barquinho-3d/capa.jpg" alt="" loading="lazy"></div>
+      <a href="barquinho-3d/" data-umami-event="Jogar: Barquinho 3D"><b>Barquinho 3D</b><span>Leve o capitão pato até a chegada sem bater nas pedras.</span><span class="jogar">Jogar agora →</span></a>
     </div>
   </div>
 </main>
