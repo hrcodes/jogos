@@ -24,8 +24,10 @@ jogo personalizado a partir da foto (decisão dele, 2026-11-29).
 - Abertura animada (2026-12-02): um bonequinho acha o controle no chão, aperta o botão e o site abre em círculo
   atrás dele; ele se assusta e cai. Até 5 s; clique, tecla ou rolagem pula. Não toca na volta de um jogo nem para
   quem pede menos movimento no aparelho. Tudo em SVG/CSS no `index.html` (`ab-*`), sem biblioteca.
+  Com sons (passos, pegar o controle, plim, fumaça) feitos na hora, sem arquivo. O navegador só libera som depois de um
+  toque: quando bloqueia, aparece um botão 🔊 que recomeça a abertura com som; pular com um toque ainda faz o "puf".
 - Recado do criador (2026-12-02): card de uma linha só com foto, "Recado do criador", "Oi, eu sou o
-  Helder!", o convite "Quer um desses com a sua cara ou com a cara de quem você ama?" e o botão
+  Helder!", o convite "Quer um jogo desses com a sua cara ou com a cara de quem você ama?" e o botão
   "🎮 Quero o meu" (texto mais humano, 2026-12-02) — sem a apresentação e sem a setinha; quem quer ver o jogo
   primeiro não precisa ler quem eu sou. O botão abre uma janela (`<dialog id="encomenda">`) com preço,
   passos, temas (Aniversário, Namoro, Família, Time do trabalho, Escola, Empresa, Clientes), "Liderança e
