@@ -32,3 +32,8 @@
 - O jogo passou a se chamar **Batalha das Torres**, com endereço `batalha-das-torres/`. `torrinhas/` ficou só como redirecionamento para o link novo.
 - Atualizados: título, cartão do link, letreiro da imagem de compartilhamento, vídeos, card da vitrine, eventos do Umami e READMEs.
 - As chaves de save no navegador continuam `torrinhas.*`, para ninguém perder o progresso.
+
+## Site com duas vitrines e vídeo novo — 2026-12-12
+- Site: "Jogos personalizados" (em destaque dourado, primeiro) e "Para jogar à vontade", lado a lado no computador e empilhados no celular, todos os cards do mesmo tamanho. Aviso "NOVO" no topo leva ao jogo mais novo; NEW fica só no card dele.
+- Vídeo do Batalha das Torres: as falas agora são sobre o que se faz no jogo (ligar torres, conquistar bases, vencer as outras cores, estratégia, avião, congelar, reforço). Cenas novas de congelar e reforço.
+- Testes: `node --test tests/ batalha-das-torres/tests/`: 100 passaram, 0 falharam.

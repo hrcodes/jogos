@@ -8,13 +8,15 @@ const fonte = fredoka("normal", { weights: ["600", "700"], subsets: ["latin", "l
 const C = { branco: "#ffffff", azul: "#3d8bfd", azulEscuro: "#1f5fd1", tinta: "#22304a", sol: "#ffe066" };
 type Formato = "em-pe" | "deitado";
 
-// roteiro: cada cena tem 2 compassos (90 quadros); um letreiro por cena, ou dois (um por compasso)
+// roteiro: o que você FAZ no jogo (os mundos só aparecem de fundo). Cada cena tem 2 compassos (90 quadros):
+// um letreiro por cena, ou dois (um por compasso)
 const FALAS: Record<string, string[]> = {
-  abertura: ["Ligue seus castelos.", "Conquiste a ilha!"], gelo: ["Terras geladas"], dunas: ["Dunas do sol"], noite: ["Noites de lua"],
-  bomba: ["Peça ajuda", "uma vez por fase!"], fogo: ["Mar de lava!"], tempestade: ["Tempestades!"], nuvens: ["Até as nuvens!"],
+  ligar: ["Ligue suas torres", "e mande as tropas!"], conquista: ["Conquiste as bases!"], cores: ["Vença as outras cores!"],
+  estrategia: ["Use estratégia:", "ache a jogada certa!"], bomba: ["Chame o avião!", "Bombardeio!"],
+  congela: ["Pare o tempo", "dos inimigos!"], reforco: ["Reforço na hora:", "+10 em cada torre!"], desafio: ["Cada fase,", "um desafio novo!"],
 };
-// cada ambiente com a sua cor no letreiro
-const COR: Record<string, string> = { gelo: "#8fd8ff", dunas: "#ffc96a", noite: "#b8c4ff", fogo: "#ff8a4a", tempestade: "#c8d6e6", nuvens: "#ffc0dd" };
+// cada cena com a sua cor no letreiro (combina com o mundo do fundo)
+const COR: Record<string, string> = { conquista: "#8fd8ff", cores: "#ffc96a", estrategia: "#b8c4ff", bomba: "#ffe066", congela: "#8fd8ff", reforco: "#9dffb0", desafio: "#ffc0dd" };
 
 /* Letreiro: as palavras entram com mola, com contorno escuro e sombra de botão. */
 const Letreiro: React.FC<{ t: string; y: string; tam: number; cor?: string; atraso?: number }> = ({ t, y, tam, cor = C.branco, atraso = 0 }) => {
@@ -37,7 +39,7 @@ const Cena: React.FC<{ id: string; n: number; formato: Formato }> = ({ id, n, fo
   return (
     <AbsoluteFill>
       {fim
-        ? <Img src={staticFile(`gameplay/${formato}/abertura/060.jpg`)} style={{ width: "100%", height: "100%", transform: `scale(${zoom * (1.04 + (f - 90) / 900)})`, filter: `blur(${Math.min(8, (f - 90) / 2)}px)` }} />
+        ? <Img src={staticFile(`gameplay/${formato}/ligar/060.jpg`)} style={{ width: "100%", height: "100%", transform: `scale(${zoom * (1.04 + (f - 90) / 900)})`, filter: `blur(${Math.min(8, (f - 90) / 2)}px)` }} />
         : <Img src={staticFile(`gameplay/${formato}/${id}/${String(Math.min(f, n - 1)).padStart(3, "0")}.jpg`)} style={{ width: "100%", height: "100%", transform: `scale(${zoom})` }} />}
       {falas.map((t, i) => (
         <Sequence key={t} from={i * 45} durationInFrames={falas.length > 1 ? 45 : 90} layout="none"><Letreiro t={t} y={emPe ? "9%" : "5%"} tam={tam} cor={COR[id]} /></Sequence>
