@@ -1,4 +1,4 @@
-/* Torrinhas: regras puras, sem desenho. Roda no navegador (window.Logica) e no Node (testes).
+/* Batalha das Torres: regras puras, sem desenho. Roda no navegador (window.Logica) e no Node (testes).
  * Coordenadas: x (lado), z (fundo→frente). */
 (function (root) {
   'use strict';

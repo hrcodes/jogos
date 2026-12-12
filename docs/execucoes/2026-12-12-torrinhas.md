@@ -27,3 +27,8 @@
 
 ## Para o Helder decidir
 - Nada.
+
+## Novo nome — 2026-12-12
+- O jogo passou a se chamar **Batalha das Torres**, com endereço `batalha-das-torres/`. `torrinhas/` ficou só como redirecionamento para o link novo.
+- Atualizados: título, cartão do link, letreiro da imagem de compartilhamento, vídeos, card da vitrine, eventos do Umami e READMEs.
+- As chaves de save no navegador continuam `torrinhas.*`, para ninguém perder o progresso.
