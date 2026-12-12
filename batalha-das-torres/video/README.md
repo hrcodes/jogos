@@ -1,4 +1,4 @@
-# Vídeo de propaganda: Torrinhas
+# Vídeo de propaganda: Batalha das Torres
 
 30 s, com letreiros e trilha original (sinos e marimba, no clima calmo do jogo), sem locução. Prontos em `saida/`: `propaganda.mp4` (em pé),
 `propaganda-16x9.mp4` (deitado), as capas e a `previa.mp4` do card da página inicial.

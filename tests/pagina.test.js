@@ -11,7 +11,7 @@ const UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website
 const html = ler('index.html');
 
 test('Umami no head da vitrine e de cada jogo', () => {
-  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html', 'barquinho-3d/index.html', 'torrinhas/index.html']) {
+  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html', 'barquinho-3d/index.html', 'batalha-das-torres/index.html']) {
     const t = ler(f);
     const i = t.indexOf(UMAMI);
     assert.ok(i > 0 && i < t.indexOf('</head>'), `${f} sem o script do Umami no head`);
@@ -20,7 +20,7 @@ test('Umami no head da vitrine e de cada jogo', () => {
 
 test('eventos do Umami nos cliques da vitrine', () => {
   for (const ev of ['Abriu encomenda', 'WhatsApp: Quero o meu', 'Instagram', 'LinkedIn', 'E-mail',
-    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Jogar: Barquinho 3D', 'Jogar: Torrinhas', 'Vídeo: Torrinhas', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta', 'Vídeo: Barquinho 3D'])
+    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Jogar: Barquinho 3D', 'Jogar: Batalha das Torres', 'Vídeo: Batalha das Torres', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta', 'Vídeo: Barquinho 3D'])
     assert.ok(html.includes(`data-umami-event="${ev}"`), `falta o evento "${ev}"`);
   // cada card de jogo: todo link de jogo tem evento
   for (const m of html.matchAll(/<a href="([\w-]+\/)"([^>]*)>/g))
@@ -86,7 +86,7 @@ test('navegador sem <dialog>: o botão leva direto ao WhatsApp', () => {
 
 // fases dos jogos: começou / perdeu / venceu vão para o Umami, sem quebrar o jogo se o Umami não carregar
 test('jogos contam começou, perdeu e venceu por fase', () => {
-  for (const [f, nome] of [['julia-naruta/src/main.js', 'Julia-Naruta'], ['piscina-do-douglinhas/src/main.js', 'Douglinhas'], ['barquinho-3d/src/main.js', 'Barquinho'], ['torrinhas/src/main.js', 'Torrinhas']]) {
+  for (const [f, nome] of [['julia-naruta/src/main.js', 'Julia-Naruta'], ['piscina-do-douglinhas/src/main.js', 'Douglinhas'], ['barquinho-3d/src/main.js', 'Barquinho'], ['batalha-das-torres/src/main.js', 'Batalha das Torres']]) {
     const js = ler(f);
     assert.ok(js.includes(`window.umami.track(\`${nome} F\${`), `${f}: nome do evento`);
     for (const a of ['começou', 'perdeu', 'venceu']) assert.ok(js.includes(`conta('${a}'`), `${f}: falta conta('${a}')`);
@@ -191,7 +191,7 @@ test('cartão do link (WhatsApp): título, descrição e foto que existe e é le
 test('o jogo mais novo vem primeiro, e só ele tem a etiqueta NEW', () => {
   const cards = html.split('<div class="card-video"').slice(1);
   assert.deepEqual(cards.map(c => c.includes('class="new"')), cards.map((_, i) => i === 0));
-  assert.ok(cards[0].includes('href="torrinhas/"'), 'lançou jogo novo? ponha o card dele em primeiro e mude aqui');
+  assert.ok(cards[0].includes('href="batalha-das-torres/"'), 'lançou jogo novo? ponha o card dele em primeiro e mude aqui');
 });
 
 test('jogos com avatar de gente avisam na tela inicial que dá para ver a foto', () => {

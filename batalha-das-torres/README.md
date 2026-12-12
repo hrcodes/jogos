@@ -1,4 +1,4 @@
-# Torrinhas
+# Batalha das Torres
 
 Jogo de estratégia rápida em 3D: ligue seus castelos aos prédios vizinhos e as tropas marcham para conquistar a ilha.
 
@@ -14,4 +14,4 @@ Tudo é desenhado no código (Three.js r170 em `lib/`): sem imagens nem servidor
 
 ## Testes
 
-`node --test torrinhas/tests/` na raiz do repositório: regras, ajudas, ambientes e um robô que vence as fases.
+`node --test batalha-das-torres/tests/` na raiz do repositório: regras, ajudas, ambientes e um robô que vence as fases.

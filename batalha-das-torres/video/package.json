@@ -1,7 +1,7 @@
 {
-  "name": "torrinhas-video",
+  "name": "batalha-das-torres-video",
   "private": true,
-  "description": "Vídeo de propaganda (30 s, em pé e deitado) do Torrinhas",
+  "description": "Vídeo de propaganda (30 s, em pé e deitado) do Batalha das Torres",
   "license": "UNLICENSED",
   "scripts": {
     "musica": "node scripts/musica-wav.mjs",

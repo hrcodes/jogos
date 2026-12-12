@@ -53,7 +53,7 @@ const Fim: React.FC<{ emPe: boolean }> = ({ emPe }) => {
   return (
     <AbsoluteFill style={{ fontFamily: fonte, fontWeight: 600, color: C.branco, textAlign: "center" }}>
       <AbsoluteFill style={{ background: `linear-gradient(${C.tinta}e8, ${C.tinta}90 42%, ${C.tinta}90 60%, ${C.tinta}f4)`, opacity: Math.min(1, f / 8) }} />
-      <Letreiro t="Torrinhas" y={emPe ? "9%" : "6%"} tam={emPe ? 190 : 200} cor={C.sol} atraso={90} />
+      <Letreiro t="Batalha das Torres" y={emPe ? "7%" : "6%"} tam={emPe ? 150 : 150} cor={C.sol} atraso={90} />
       <div style={{ position: "absolute", left: 0, right: 0, bottom: emPe ? "11%" : "7%", opacity: s, transform: `translateY(${(1 - s) * 70}px)` }}>
         <div style={{ fontSize: emPe ? 54 : 48, marginBottom: 26 }}>100 fases, 10 mundos, grátis</div>
         <div style={{ display: "inline-block", padding: "16px 60px", borderRadius: 34, background: C.azul, fontWeight: 700, fontSize: emPe ? 84 : 70, lineHeight: 1.25, boxShadow: `0 12px 0 ${C.azulEscuro}`, transform: `scale(${pulso})` }}>Jogue agora!</div>

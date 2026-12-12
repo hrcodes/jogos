@@ -1,4 +1,4 @@
-// Regras de Torrinhas.  Rodar: node --test torrinhas/tests/
+// Regras de Batalha das Torres.  Rodar: node --test batalha-das-torres/tests/
 const test = require('node:test');
 const assert = require('node:assert');
 const L = require('../src/logica.js');
@@ -399,8 +399,8 @@ test('a dificuldade das fases do jogo sobe (IA pensa mais rápido e inimigos mai
 });
 
 // amostra das fases geradas (o script tools/escolhe-fases.js confere todas): o robô vence e quem fica parado perde
-// TORRINHAS_TODAS=1 confere as 92 (uns 3 min); sem ela, a amostra
-const amostra = process.env.TORRINHAS_TODAS ? Array.from({ length: L.TOTAL - FEITAS }, (_, i) => FEITAS + 1 + i) : [10, 20, 30, 45, 60, 75, 90, 100];
+// TODAS_AS_FASES=1 confere as 92 (uns 3 min); sem ela, a amostra
+const amostra = process.env.TODAS_AS_FASES ? Array.from({ length: L.TOTAL - FEITAS }, (_, i) => FEITAS + 1 + i) : [10, 20, 30, 45, 60, 75, 90, 100];
 for (const n of amostra)
   test(`fase gerada ${n} (${L.FASES[n - 1].nome}): dá para vencer e parado perde`, () => {
     const precisa = n <= 30 ? 2 : 1;

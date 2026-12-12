@@ -1,4 +1,4 @@
-/* Torrinhas: desenho 3D (Three.js), toque, efeitos e telas. Regras ficam em logica.js. */
+/* Batalha das Torres: desenho 3D (Three.js), toque, efeitos e telas. Regras ficam em logica.js. */
 (function () {
   'use strict';
   const L = window.Logica, T = THREE;
@@ -737,7 +737,7 @@
   // fases no Umami: começou / perdeu / venceu, a cada tentativa (dá a taxa de vitória por fase)
   function conta(acao) {
     const fase = faseAtual + 1;
-    try { if (window.umami) window.umami.track(`Torrinhas F${fase}: ${acao}`, { fase, mundo: Biomas.bioma(faseAtual).nome }); } catch (_) { /* sem analytics, o jogo segue */ }
+    try { if (window.umami) window.umami.track(`Batalha das Torres F${fase}: ${acao}`, { fase, mundo: Biomas.bioma(faseAtual).nome }); } catch (_) { /* sem analytics, o jogo segue */ }
   }
   function comeca(f) {
     faseAtual = f; J = L.nova(f, (Math.random() * 1e6) | 0);

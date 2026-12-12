@@ -1,4 +1,4 @@
-/* Robô que joga Torrinhas como uma pessoa atenta: concentra todas as casas num alvo fraco,
+/* Robô que joga Batalha das Torres como uma pessoa atenta: concentra todas as casas num alvo fraco,
  * defende quem apanha e corta caminhos para prédios já seus (assim eles voltam a crescer). */
 const L = require('../src/logica.js');
 
