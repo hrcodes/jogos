@@ -29,13 +29,17 @@ for (const [formato, width, height] of [['em-pe', 1080, 1920], ['deitado', 1920,
     window.__corre = s => { for (let i = 0; i < s * 30; i++) window.__passa(1000 / 30); };
   });
   await p.goto(pathToFileURL(path.join(JOGO, 'index.html')).href);
-  await p.addStyleTag({ content: '#hud,#dica,#faixaBloco,#geada{display:none!important}' + (c.id === 'festa' ? '' : '#fim{display:none!important}') });
+  await p.addStyleTag({ content: '#hud,#dica,#faixaBloco{display:none!important}' + (c.ajuda === 'congela' ? '' : '#geada{display:none!important}') + (c.id === 'festa' ? '' : '#fim{display:none!important}') });
   const onde = await p.evaluate(`(() => {
     const T = window.__torrinhas, L = T.L, c = ${JSON.stringify(c)};
     __corre(0.3); T.comeca(c.fase); __corre(1.6);                          // passa a entrada da câmera
     const J = T.J, meus = () => J.predios.filter(q => q.dono === L.JOGADOR);
     const perto = (m, f) => J.predios.filter(q => q.dono !== L.JOGADOR && f(q) && L.podeCriar(J, m, q, L.JOGADOR)).sort((u, v) => Math.hypot(u.x - m.x, u.z - m.z) - Math.hypot(v.x - m.x, v.z - m.z));
-    for (const m of meus()) { m.nivel = Math.max(m.nivel, c.nivel || 34); for (const a of perto(m, () => true).slice(0, 2)) L.cria(J, m.id, a.id, L.JOGADOR); }
+    const alvo = q => c.alvo === 'inimigo' ? q.dono > L.JOGADOR : true;
+    // "ligar": as setas aparecem na tela (uma por vez, nos quadros de c.ligaEm); nas outras cenas já começam ligadas
+    window.__liga = k => { for (const m of meus()) { const a = perto(m, alvo)[k]; if (a) L.cria(J, m.id, a.id, L.JOGADOR); } };
+    for (const m of meus()) m.nivel = Math.max(m.nivel, c.nivel || 34);
+    if (!c.ligaEm) { window.__liga(0); window.__liga(1); }
     if (c.id === 'festa') {                                                 // quase ganhou: só um inimigo fraco, e as tropas indo nele
       const inim = J.predios.filter(q => q.dono > L.JOGADOR);
       for (const q of inim.slice(1)) { q.dono = L.JOGADOR; q.nivel = 20; }
@@ -48,6 +52,8 @@ for (const [formato, width, height] of [['em-pe', 1080, 1920], ['deitado', 1920,
   })()`);
   const pasta = path.join(VIDEO, 'public', 'gameplay', formato, c.id); fs.rmSync(pasta, { recursive: true, force: true }); fs.mkdirSync(pasta, { recursive: true });
   for (let i = 0; i < c.quadros; i++) {
+    const k = (c.ligaEm || []).indexOf(i); if (k >= 0) await p.evaluate(`__liga(${k})`);
+    if (c.ajuda && i === c.ajudaEm) await p.evaluate(`window.__torrinhas.L.ajuda(window.__torrinhas.J, '${c.ajuda}')`);
     await p.evaluate('__passa(1000/30)');
     await p.screenshot({ path: path.join(pasta, String(i).padStart(3, '0') + '.jpg'), type: 'jpeg', quality: 90 });
   }

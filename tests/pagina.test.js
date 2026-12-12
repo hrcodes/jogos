@@ -188,10 +188,30 @@ test('cartão do link (WhatsApp): título, descrição e foto que existe e é le
   assert.ok(fs.statSync(path.join(raiz, img.slice(base.length).split('?')[0])).size < 300 * 1024, 'foto pesada: o WhatsApp pode não mostrar');
 });
 
-test('o jogo mais novo vem primeiro, e só ele tem a etiqueta NEW', () => {
+// lançou jogo novo? ponha o card em primeiro na vitrine dele, com NEW, e aponte o aviso "NOVO" para ele
+const NOVO = 'batalha-das-torres', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'];
+const vitrine = c => { const i = html.indexOf(`<section class="vitrine ${c}"`); return html.slice(i, html.indexOf('</section>', i)); };
+const jogosDe = c => [...vitrine(c).matchAll(/<a href="([^"/]+)\/"/g)].map(m => m[1]);
+
+test('personalizados (os que se vendem) vêm antes dos jogos para jogar à vontade', () => {
+  assert.ok(html.indexOf('class="vitrine pers"') > 0 && html.indexOf('class="vitrine pers"') < html.indexOf('class="vitrine livres"'));
+  assert.deepEqual(jogosDe('pers').sort(), [...PERSONALIZADOS].sort());
+  assert.ok(jogosDe('livres').length > 0 && !jogosDe('livres').some(j => PERSONALIZADOS.includes(j)));
+});
+
+test('o jogo mais novo vem primeiro na vitrine dele, só ele tem NEW, e o aviso NOVO leva até ele', () => {
   const cards = html.split('<div class="card-video"').slice(1);
-  assert.deepEqual(cards.map(c => c.includes('class="new"')), cards.map((_, i) => i === 0));
-  assert.ok(cards[0].includes('href="batalha-das-torres/"'), 'lançou jogo novo? ponha o card dele em primeiro e mude aqui');
+  assert.deepEqual(cards.filter(c => c.includes('class="new"')).map(c => c.match(/<a href="([^"/]+)\//)[1]), [NOVO]);
+  const ondeEsta = PERSONALIZADOS.includes(NOVO) ? 'pers' : 'livres';
+  assert.equal(jogosDe(ondeEsta)[0], NOVO);
+  const aviso = html.match(/<a class="novidade" href="([^"]+)"[^>]*>(.*?)<\/a>/);
+  assert.ok(aviso && html.includes(`id="${aviso[1].slice(1)}"`) && vitrine(ondeEsta).includes(`id="${aviso[1].slice(1)}"`), 'o aviso aponta para a vitrine do jogo novo');
+  assert.ok(aviso[2].includes(html.match(new RegExp(`<a href="${NOVO}/"[^>]*><b>([^<]+)</b>`))[1]), 'o aviso diz o nome do jogo novo');
+});
+
+test('o "Quero o meu" da vitrine de personalizados abre a encomenda', () => {
+  assert.ok(vitrine('pers').includes('data-abre-encomenda'));
+  assert.ok(/querySelectorAll\('\[data-abre-encomenda\]'\)[^\n]*getElementById\('abre-encomenda'\)\.click\(\)/.test(html));
 });
 
 test('jogos com avatar de gente avisam na tela inicial que dá para ver a foto', () => {
