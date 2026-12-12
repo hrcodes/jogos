@@ -37,3 +37,7 @@
 - Site: "Jogos personalizados" (em destaque dourado, primeiro) e "Para jogar à vontade", lado a lado no computador e empilhados no celular, todos os cards do mesmo tamanho. Aviso "NOVO" no topo leva ao jogo mais novo; NEW fica só no card dele.
 - Vídeo do Batalha das Torres: as falas agora são sobre o que se faz no jogo (ligar torres, conquistar bases, vencer as outras cores, estratégia, avião, congelar, reforço). Cenas novas de congelar e reforço.
 - Testes: `node --test tests/ batalha-das-torres/tests/`: 100 passaram, 0 falharam.
+
+## Tela mais aproveitada — 2026-12-12
+- A câmera agora calcula o enquadramento: a área dos prédios encosta nas laterais e, com a tela em pé, a câmera fica mais de cima (até 76°) para a ilha encher a altura. Prédios 12% maiores.
+- Testes: 100 passaram, 0 falharam.
