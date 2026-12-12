@@ -1,0 +1,11 @@
+[
+  { "id": "abertura", "fase": 2, "quadros": 90 },
+  { "id": "gelo", "fase": 13, "quadros": 90 },
+  { "id": "dunas", "fase": 23, "quadros": 90 },
+  { "id": "noite", "fase": 32, "quadros": 90 },
+  { "id": "bomba", "fase": 44, "quadros": 90, "antes": 1.5 },
+  { "id": "fogo", "fase": 72, "quadros": 90 },
+  { "id": "tempestade", "fase": 83, "quadros": 90 },
+  { "id": "nuvens", "fase": 93, "quadros": 90 },
+  { "id": "festa", "fase": 5, "quadros": 180, "antes": 0.6 }
+]
