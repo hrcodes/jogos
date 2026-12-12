@@ -6,7 +6,7 @@
   const CSS = { 0: '#7f8a97', 1: '#3d8bfd', 2: '#ff5a5f', 3: '#a855f7', 4: '#f5b301' };
   const ESCURO = { 0: '#6b737c', 1: '#1f5fd1', 2: '#c93439', 3: '#7a2fc4', 4: '#c48a00' };
   const $ = id => document.getElementById(id);
-  const ESC = 1.0, ESC_T = 1.5;                     // escala dos prédios e das tropas (menores: mais espaço na ilha)
+  const ESC = 1.12, ESC_T = 1.5;                    // escala dos prédios e das tropas (a câmera agora enche a tela)
   const guarda = { le: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, poe: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sem storage */ } } };
   const salvo = () => +(guarda.le('torrinhas.fase') || 0);
   const timers = [];                                  // timeouts do fim de partida (cancelados ao recomeçar)
@@ -1140,15 +1140,37 @@
   }
 
   // ---------- câmera ----------
+  // a ilha ocupa o máximo da área abaixo das ajudas: projeta os cantos da ilha (e o topo dos prédios do fundo),
+  // procura a menor distância em que tudo cabe e centraliza na vertical (a câmera inclinada deixava sobra em cima e embaixo)
+  const CANTOS = [];
+  // na largura vale a área dos prédios (a borda de areia pode cortar um pouco); no comprimento, a ilha toda
+  for (const x of [-5.3, 5.3]) for (const z of [-8.4, 8.4]) CANTOS.push(new T.Vector3(x, 0, z));
+  for (const x of [-4.3, 4.3]) CANTOS.push(new T.Vector3(x, 3.3 * ESC, -6.6));   // topo das etiquetas de nível
+  const camTeste = new T.PerspectiveCamera(), FOLGA = 0.96;          // FOLGA: margem nas bordas (1 = encostado)
+  function enquadra(w, hUtil, ang, alvo) {
+    const dir = new T.Vector3(0, Math.sin(ang), Math.cos(ang));
+    camTeste.fov = cam.fov; camTeste.aspect = w / hUtil; camTeste.near = cam.near; camTeste.far = cam.far; camTeste.updateProjectionMatrix();
+    const mede = dist => {
+      camTeste.position.copy(dir).multiplyScalar(dist).add(alvo); camTeste.lookAt(alvo); camTeste.updateMatrixWorld();
+      let x = 0, y0 = Infinity, y1 = -Infinity;
+      for (const c of CANTOS) { const p = c.clone().project(camTeste); x = Math.max(x, Math.abs(p.x)); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+      return { x, y0, y1 };
+    };
+    let a = 4, b = 90;
+    for (let i = 0; i < 32; i++) { const m = (a + b) / 2, r = mede(m); if (r.x <= FOLGA && r.y1 - r.y0 <= 2 * FOLGA) b = m; else a = m; }
+    const r = mede(b); return { dist: b, meio: (r.y0 + r.y1) / 2, alto: (r.y1 - r.y0) / (2 * FOLGA) };
+  }
   function ajustaCamera() {
-    const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h;
-    // a barra do topo (nome + força) ocupa ~100 px: a ilha é enquadrada só na área abaixo dela
+    const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
+    // a barra do topo (nome, força e ajudas) fica por cima: a ilha é enquadrada só na área abaixo dela
     const hud = $('hud').hidden ? 0 : $('ajudas').getBoundingClientRect().bottom + 4, hUtil = h - hud; cam.aspect = w / hUtil;
-    cam.setViewOffset(w, hUtil, 0, -hud, w, h);
-    const tan = Math.tan(T.MathUtils.degToRad(cam.fov / 2)), meiaL = 6.1, meiaA = 9.7 * 0.91;
-    const dist = Math.max(meiaA / tan, meiaL / (tan * cam.aspect)) + 1;
+    // tela em pé: a largura limita e sobra altura; a câmera vai ficando mais de cima (até 76°) para a ilha encher a altura
+    const alvo = new T.Vector3(0, 0, 0.35);
+    let ang = T.MathUtils.degToRad(65), e = enquadra(w, hUtil, ang, alvo);
+    for (let g = 66; g <= 76 && e.alto < 0.97; g++) { ang = T.MathUtils.degToRad(g); e = enquadra(w, hUtil, ang, alvo); }
+    const { dist, meio } = e;
+    cam.setViewOffset(w, hUtil, 0, -hud - meio * hUtil / 2, w, h);
     cena.fog.near = dist + 6; cena.fog.far = dist + 45;
-    const ang = T.MathUtils.degToRad(65), alvo = new T.Vector3(0, 0, 0.35);
     cam.userData.final = new T.Vector3(0, Math.sin(ang) * dist, Math.cos(ang) * dist).add(alvo); cam.userData.alvo = alvo;
     cam.updateProjectionMatrix();
   }
