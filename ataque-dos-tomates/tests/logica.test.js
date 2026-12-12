@@ -199,3 +199,13 @@ test('main.js não tem nada do tema escrito direto', () => {
   const main = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/main.js'), 'utf8');
   for (const proibido of ['tomate', 'Tomate', '#e8322b', '#c21f1a', 'localStorage.getItem(\'']) assert.ok(!main.includes(proibido), `main.js contém "${proibido}"`);
 });
+
+test('som suave: sem timbre de chip, sem começar no volume cheio, tiro com limite', () => {
+  const main = require('node:fs').readFileSync(require('node:path').join(__dirname, '../src/main.js'), 'utf8');
+  const som = main.slice(main.indexOf('// ---------- som'), main.indexOf('// ---------- bonecos'));
+  for (const chip of ["'square'", "'sawtooth'"]) assert.ok(!som.includes(chip), `som usa ${chip}`);
+  assert.ok(!/gain\.setValueAtTime\((?!0\.0001)/.test(som), 'todo som começa em ~0 e sobe (sem estalo)');
+  assert.match(som, /lowpass/, 'passa por filtro que corta o agudo');
+  assert.match(som, /ultimoTiro/, 'tiro tem limite por segundo');
+  for (const m of som.matchAll(/vol: (0\.\d+)/g)) assert.ok(+m[1] <= 0.1, `volume ${m[1]} alto demais`);
+});

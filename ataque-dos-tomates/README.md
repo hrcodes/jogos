@@ -38,5 +38,8 @@ não mudam; um teste garante que o `main.js` não tem nada de tomate escrito dir
 - `src/logica.js`: regras, sem desenho (grade, energia, tiros, mordidas, ondas). O sorteio usa semente.
 - `src/cenario.js`: kit de peças, quintal, casa, horta, estrela e as fotinhos das cartas.
 - `src/main.js`: desenho, efeitos, som (bipes gerados na hora), cliques, HUD e telas.
+- Desempenho (2026-12-11): cada boneco é fundido em 2–4 peças (uma por parte animada) e o cenário parado
+  vira poucas peças grandes (`funde()` em `cenario.js`); a nitidez começa em 1,5× e baixa sozinha até 1× se
+  o aparelho fizer menos de ~45 quadros por segundo. O `?demo` caiu de 776 para 199 desenhos por quadro.
 - Usa o Three.js que já está em `../barquinho-3d/lib/` (biblioteca gratuita de 3D, MIT).
 - Testes: `node --test ataque-dos-tomates/tests/`. Um robô joga as 3 fases e precisa vencer; parado, precisa perder.

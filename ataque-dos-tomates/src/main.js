@@ -10,10 +10,13 @@
 
   // ---------- 3D ----------
   const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: DEMO });
-  renderer.setPixelRatio(min(devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  // nitidez: começa em até 1,5× e baixa sozinha se o aparelho não der conta (ver nitidez() no laço)
+  let px = min(devicePixelRatio, 1.5);
+  renderer.setPixelRatio(px);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   renderer.outputColorSpace = T.SRGBColorSpace; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.96;
   document.body.prepend(renderer.domElement);
+  if (DEMO) window.__info = renderer.info; // para medir desenhos por quadro
   const cena = new T.Scene(), camera = new T.PerspectiveCamera(34, 1, 0.1, 200);
   const mundo = C.montaCena(cena);
   const ALVO = new T.Vector3(0.9, 0, 0.2), DIR = new T.Vector3(0, 1.08, 1).normalize();
@@ -35,27 +38,63 @@
     camera.lookAt(ALVO);
   }
 
-  // ---------- som (bipes gerados, sem arquivo) ----------
-  let audio = null, somLigado = true;
-  function bip(f, dur = 0.12, tipo = 'sine', vol = 0.12, ate) {
+  // ---------- som (gerado, sem arquivo) ----------
+  // Suave de propósito: só senoide/triângulo, entrada macia (sem estalo), tudo passa por
+  // um filtro que corta o agudo e um compressor; volume geral baixo; tiro tem limite por segundo.
+  let audio = null, saida = null, ruido = null, somLigado = true;
+  function liga() {
+    if (audio) return audio;
+    audio = new AudioContext();
+    const mestre = audio.createGain(); mestre.gain.value = 0.55;
+    const filtro = audio.createBiquadFilter(); filtro.type = 'lowpass'; filtro.frequency.value = 2600; filtro.Q.value = 0.5;
+    const comp = audio.createDynamicsCompressor(); comp.threshold.value = -24; comp.ratio.value = 4;
+    filtro.connect(comp).connect(mestre).connect(audio.destination);
+    saida = filtro;
+    ruido = audio.createBuffer(1, audio.sampleRate * 0.3, audio.sampleRate);
+    const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return audio;
+  }
+  // envelope: sobe em `ataque` s e desce suave até o fim — é o que tira o "bipe"
+  function envelope(g, t, vol, dur, ataque = 0.012) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + ataque);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  }
+  function nota(f, { dur = 0.15, vol = 0.06, ate, tipo = 'sine', ataque, atraso = 0 } = {}) {
     if (!somLigado) return;
     try {
-      audio = audio || new AudioContext();
-      const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+      liga();
+      const t = audio.currentTime + atraso, o = audio.createOscillator(), g = audio.createGain();
       o.type = tipo; o.frequency.setValueAtTime(f, t); if (ate) o.frequency.exponentialRampToValueAtTime(ate, t + dur);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(g).connect(audio.destination); o.start(t); o.stop(t + dur);
+      envelope(g, t, vol, dur, ataque);
+      o.connect(g).connect(saida); o.start(t); o.stop(t + dur + 0.02);
     } catch (e) { /* sem som, sem problema */ }
   }
+  // "tum"/"splosh": ruído passado num filtro grave — som de coisa macia, não de chip
+  function baque(freq, { dur = 0.12, vol = 0.08, atraso = 0 } = {}) {
+    if (!somLigado) return;
+    try {
+      liga();
+      const t = audio.currentTime + atraso, s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+      s.buffer = ruido; f.type = 'lowpass'; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(freq * 0.4, t + dur);
+      envelope(g, t, vol, dur, 0.005);
+      s.connect(f).connect(g).connect(saida); s.start(t); s.stop(t + dur + 0.02);
+    } catch (e) { /* sem som */ }
+  }
+  const varia = (f, p = 0.06) => f * (1 + (Math.random() * 2 - 1) * p);   // cada repetição sai um pouco diferente
+  let ultimoTiro = 0;
   const SOM = {
-    planta: () => { bip(320, 0.12, 'triangle', 0.15, 620); },
-    tiro: () => bip(700, 0.07, 'square', 0.03, 400),
-    acerto: () => bip(160, 0.1, 'sawtooth', 0.05, 80),
-    pega: () => { bip(880, 0.1, 'sine', 0.1); setTimeout(() => bip(1320, 0.14, 'sine', 0.08), 60); },
-    morreu: () => bip(240, 0.25, 'triangle', 0.12, 60),
-    comido: () => bip(120, 0.3, 'sawtooth', 0.08, 50),
-    grande: () => { bip(220, 0.5, 'sawtooth', 0.08, 180); setTimeout(() => bip(165, 0.7, 'sawtooth', 0.08, 120), 350); },
-    nao: () => bip(140, 0.12, 'square', 0.05),
+    planta: () => { baque(500, { dur: 0.14, vol: 0.09 }); nota(varia(392), { dur: 0.22, vol: 0.035, tipo: 'triangle', atraso: 0.03 }); },
+    tiro: () => {
+      const t = performance.now(); if (t - ultimoTiro < 110) return; ultimoTiro = t;   // quintal cheio não vira metralhadora
+      nota(varia(520, 0.1), { dur: 0.07, vol: 0.016, ate: 330, ataque: 0.006 });
+    },
+    acerto: () => baque(varia(900, 0.15), { dur: 0.08, vol: 0.05 }),
+    pega: () => { nota(1047, { dur: 0.35, vol: 0.035, ataque: 0.008 }); nota(1568, { dur: 0.45, vol: 0.022, ataque: 0.008, atraso: 0.07 }); },
+    morreu: () => { baque(700, { dur: 0.22, vol: 0.1 }); nota(varia(220), { dur: 0.25, vol: 0.03, ate: 140, tipo: 'triangle' }); },
+    comido: () => { baque(350, { dur: 0.25, vol: 0.09 }); nota(196, { dur: 0.3, vol: 0.03, ate: 130, tipo: 'triangle' }); },
+    grande: () => { nota(110, { dur: 0.9, vol: 0.07, ataque: 0.05 }); nota(165, { dur: 0.9, vol: 0.035, ataque: 0.05 }); nota(147, { dur: 1.1, vol: 0.06, ataque: 0.05, atraso: 0.45 }); },
+    nao: () => nota(185, { dur: 0.12, vol: 0.03, tipo: 'triangle', ate: 165 }),
   };
 
   // ---------- bonecos ----------
@@ -410,8 +449,18 @@
 
   // ---------- laço ----------
   let antes = performance.now();
+  // a cada 2 s: se a média ficou abaixo de ~45 quadros por segundo, baixa a nitidez um degrau (até 1×)
+  let somaQ = 0, nQ = 0;
+  function nitidez(bruto) {
+    somaQ += bruto; nQ++;
+    if (somaQ < 2) return;
+    if (somaQ / nQ > 1 / 45 && px > 1) { px = max(1, px - 0.25); renderer.setPixelRatio(px); }
+    somaQ = 0; nQ = 0;
+  }
   function quadro(agora) {
-    const dt = min(0.05, max(0, (agora - antes) / 1000)); antes = agora; // o 1º quadro pode vir "antes" do relógio
+    const bruto = max(0, (agora - antes) / 1000); antes = agora;          // o 1º quadro pode vir "antes" do relógio
+    const dt = min(0.05, bruto);
+    if (!document.hidden && bruto < 0.5) nitidez(bruto);
     if (J && ui === 'jogo') {
       for (let k = 0; k < velocidade; k++) trataEventos(L.passo(J, dt));
       for (const t of [...vis.values()].filter(v => v.tipo === 'tiro' && !J.tiros.includes(v.tiro))) tiraVis(t.tiro.id);
