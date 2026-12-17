@@ -4,5 +4,11 @@
   "webDir": "www",
   "android": {
     "backgroundColor": "#7fd6e0"
+  },
+  "plugins": {
+    "SystemBars": {
+      "hidden": true,
+      "initialViewportFitValueHint": "cover"
+    }
   }
 }

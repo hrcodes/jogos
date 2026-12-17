@@ -45,9 +45,13 @@
     aoMudar: f => ouvintes.push(f),
     async compra() {
       if (!plugin) throw new Error('Compra só funciona no app instalado pela Play Store.');
-      const t = await plugin.purchaseProduct({ productIdentifier: PRODUTO, productType: 'inapp' });
+      let t;
+      try { t = await plugin.purchaseProduct({ productIdentifier: PRODUTO, productType: 'inapp' }); }
+      catch (e) {
+        if (e && e.code === 'PURCHASE_PENDING') return 'pendente';      // pagamento ainda não caiu: libera quando o Google confirmar
+        throw e;
+      }
       if (valida(t)) libera();
-      else if (t && t.purchaseState === 'PENDING') return 'pendente';   // ex.: boleto, libera quando o Google confirmar
       return liberado ? 'ok' : 'nada';
     },
     async restaura() {
@@ -59,4 +63,6 @@
   };
 
   confereCompras(); carregaPreco();
+  // pagamento pendente pode cair com o app em segundo plano: confere de novo quando a pessoa volta
+  if (plugin) document.addEventListener('visibilitychange', () => { if (!document.hidden && !liberado) confereCompras(); });
 })();
