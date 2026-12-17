@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.hrcodes.batalhadastorres",
+  "appName": "Batalha das Torres",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#7fd6e0"
+  }
+}

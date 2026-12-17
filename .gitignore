@@ -16,3 +16,6 @@ julia-naruta/video/public/trilha.wav
 barquinho-3d/video/public/
 batalha-das-torres/video/public/
 batalha-das-torres/video/node_modules
+# app Android: www/ é gerado por npm run web; build do Gradle
+apps/batalha-das-torres/www/
+apps/batalha-das-torres/node_modules/

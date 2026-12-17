@@ -9,6 +9,8 @@
   const ESC = 1.12, ESC_T = 1.5;                    // escala dos prédios e das tropas (a câmera agora enche a tela)
   const guarda = { le: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, poe: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sem storage */ } } };
   const salvo = () => +(guarda.le('torrinhas.fase') || 0);
+  const Loja = window.Loja;                           // só existe no app Android (apps/batalha-das-torres); no site tudo fica liberado
+  const travada = f => !!(Loja && Loja.travada(f));
   const timers = [];                                  // timeouts do fim de partida (cancelados ao recomeçar)
   const limpaTimers = () => { while (timers.length) clearTimeout(timers.pop()); };
   function libera(g) {                                // devolve geometrias, materiais e texturas à GPU
@@ -740,6 +742,7 @@
     try { if (window.umami) window.umami.track(`Batalha das Torres F${fase}: ${acao}`, { fase, mundo: Biomas.bioma(faseAtual).nome }); } catch (_) { /* sem analytics, o jogo segue */ }
   }
   function comeca(f) {
+    if (travada(f)) { mostraLoja(f); return; }        // app: do mundo 2 em diante só depois da compra
     faseAtual = f; J = L.nova(f, (Math.random() * 1e6) | 0);
     conta('começou');
     limpaTimers(); dedo = null; requestAnimationFrame(ajustaCamera);
@@ -1185,9 +1188,10 @@
     rodando = false; $('hud').hidden = true; $('bContinua').hidden = !emJogo(); $('fim').hidden = true; $('menu').hidden = false; dica('');
     const s = salvo(), zerou = guarda.le('torrinhas.zerou') === '1' && s >= L.FASES.length - 1;   // "zerou" antigo (8 fases) não vale
     $('fases').innerHTML = L.FASES.map((F, i) => (i % Biomas.POR_BLOCO === 0 ? `<div class="bloco"><i style="background:${Biomas.bioma(i).cor}"></i>${Biomas.bloco(i) + 1}. ${Biomas.bioma(i).nome}</div>` : '') +
-      `<button data-f="${i}" class="${i < s || zerou ? 'feita' : ''}" ${i > s ? 'disabled' : ''} title="${F.nome}">${i + 1}</button>`).join('');
+      `<button data-f="${i}" class="${i < s || zerou ? 'feita' : ''}" ${i > s || travada(i) ? 'disabled' : ''} title="${F.nome}">${travada(i) ? '🔒' : i + 1}</button>`).join('');
     $('bJogar').textContent = s ? `Jogar fase ${s + 1}` : 'Jogar';
     $('bJogar').classList.toggle('cinza', emJogo());                 // com partida pausada, o destaque é o "Continuar"
+    if (Loja) $('bLibera').hidden = Loja.liberado();
     const atual = $('fases').querySelector(`button[data-f="${s}"]`); if (atual) $('fases').scrollTop = atual.offsetTop - $('fases').offsetTop - 70;
   }
   $('fases').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) comeca(+b.dataset.f); });
@@ -1202,6 +1206,51 @@
   $('bProxima').onclick = () => comeca(Math.min(faseAtual + 1, L.FASES.length - 1));
   $('bDeNovo').onclick = () => comeca(faseAtual);
   $('bVoltaMenu').onclick = menu;
+
+  // ---------- loja (só no app Android) ----------
+  let pedida = null;
+  function mostraLoja(f) {
+    pedida = f; $('fim').hidden = true; $('menu').hidden = true; $('hud').hidden = true; rodando = false;
+    $('lojaMsg').textContent = ''; rotLoja(); $('loja').hidden = false;
+  }
+  function rotLoja() {
+    if (!Loja) return;
+    const p = Loja.preco();
+    $('bCompra').textContent = p ? `Liberar tudo por ${p}` : 'Liberar tudo';
+  }
+  if (Loja) {
+    const div = document.createElement('div');
+    div.className = 'tela'; div.id = 'loja'; div.hidden = true;
+    div.innerHTML = `<div class="cartao"><h2>Mais 9 mundos!</h2>
+      <p class="sub">Você já pode jogar o Jardim. Libere as outras 90 fases, das Terras Geladas à Cidadela nas Nuvens. Pagamento único, sem anúncios.</p>
+      <button class="btn" id="bCompra">Liberar tudo</button>
+      <button class="btn cinza" id="bRestaura">Já comprei</button>
+      <button class="btn cinza" id="bLojaVolta">Agora não</button>
+      <p class="sub" id="lojaMsg" style="margin:12px 0 0"></p></div>`;
+    document.body.appendChild(div);
+    const menuLibera = document.createElement('button');
+    menuLibera.className = 'btn'; menuLibera.id = 'bLibera'; menuLibera.textContent = '🔓 Liberar os 10 mundos';
+    $('bSom').before(menuLibera);
+    menuLibera.onclick = () => mostraLoja(null);
+    const fecha = () => { $('loja').hidden = true; if (pedida !== null && !travada(pedida)) comeca(pedida); else menu(); };
+    $('bLojaVolta').onclick = () => { pedida = null; fecha(); };
+    $('bCompra').onclick = async () => {
+      $('bCompra').disabled = true; $('lojaMsg').textContent = 'Abrindo o Google Play…';
+      try {
+        const r = await Loja.compra();
+        if (r === 'ok') { $('lojaMsg').textContent = ''; fecha(); }
+        else if (r === 'pendente') $('lojaMsg').textContent = 'Pagamento pendente. Os mundos abrem assim que o Google confirmar.';
+        else $('lojaMsg').textContent = '';
+      } catch (e) { $('lojaMsg').textContent = /cancel/i.test(String(e && e.message)) ? 'Compra cancelada.' : 'Não deu certo agora. Tente de novo.'; }
+      $('bCompra').disabled = false;
+    };
+    $('bRestaura').onclick = async () => {
+      $('lojaMsg').textContent = 'Procurando sua compra…';
+      $('lojaMsg').textContent = (await Loja.restaura()) ? '' : 'Não achei compra nesta conta do Google.';
+      if (Loja.liberado()) fecha();
+    };
+    Loja.aoMudar(() => { rotLoja(); if (!$('menu').hidden) menu(); });
+  }
   const rotSom = () => {
     $('bSom').textContent = 'Som: ' + (somLigado ? 'ligado' : 'desligado');
     $('bSomJ').textContent = somLigado ? '🔊' : '🔇'; $('bSomJ').setAttribute('aria-label', somLigado ? 'Desligar som' : 'Ligar som');
