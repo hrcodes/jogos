@@ -41,9 +41,9 @@
   const T512 = [0.22, 0.22], T256 = [0.5, 0.5], AREIA = [0.3, 0.3], PAREDE = [3, 2];
 
   const BIOMAS = [
-    { id: 'jardim', nome: 'Jardim', cor: '#5fb340' },
+    { id: 'jardim', nome: 'Jardim', ao: 'ao', cor: '#5fb340' },
     {
-      id: 'gelo', nome: 'Terras Geladas', cor: '#8fc7e6',
+      id: 'gelo', nome: 'Terras Geladas', ao: 'às', cor: '#8fc7e6',
       fundo: 0x4f7ea0, raso: 0xc4ebf4, mar: 0x3a7aa2, espuma: 0.8, modo: 1,
       ceu: 0xe8f2ff, chaoLuz: 0x5a6f8a, amb: 1.0, sol: 0xfff6ea, solI: 2.3,
       m: { parede: 0xf4f8fc, pedra: 0xd0dae3, folha: 0x24493f, folha2: 0xe6eef6, folha3: 0x9fd8f0, rocha: 0x9aa7b4, madeira: 0x6a4e38 },
@@ -57,7 +57,7 @@
       },
     },
     {
-      id: 'deserto', nome: 'Dunas do Sol', cor: '#e8b860',
+      id: 'deserto', nome: 'Dunas do Sol', ao: 'às', cor: '#e8b860',
       fundo: 0x2a98ac, raso: 0x84ecd8, mar: 0x1688a0, espuma: 0.9,
       ceu: 0xffe8c4, chaoLuz: 0x9a7048, amb: 0.8, sol: 0xffe2b0, solI: 3.0, solP: [-10, 12, 4],
       m: { parede: 0xf2dcae, pedra: 0xdcbc84, folha: 0x4f8a42, folha2: 0xc8a860, folha3: 0x6a9a3a, rocha: 0xc8966a, madeira: 0xa07040 },
@@ -75,7 +75,7 @@
       },
     },
     {
-      id: 'noite', nome: 'Noite de Lua', cor: '#4a5aa8',
+      id: 'noite', nome: 'Noite de Lua', ao: 'à', cor: '#4a5aa8',
       fundo: 0x0a1630, raso: 0x1f5f78, mar: 0x0c2a4a, espuma: 0.45,
       ceu: 0x8fa8f0, chaoLuz: 0x1c2644, amb: 0.75, sol: 0xb8ccff, solI: 1.8, solP: [8, 14, -4], exp: 1.2,
       m: { grama: 0xb4c8d8, folha: 0x2a6040, folha2: 0x3a6a4a, folha3: 0x2a5038, parede: 0xd8dcea, pedra: 0xb8bccc },
@@ -83,7 +83,7 @@
       clima: { tipo: 'vagalume', n: 70, cor: 0xfff07a, tam: 0.12 },
     },
     {
-      id: 'coral', nome: 'Mar de Coral', cor: '#2ec8d8',
+      id: 'coral', nome: 'Mar de Coral', ao: 'ao', cor: '#2ec8d8',
       fundo: 0x16a0c8, raso: 0x7af4e4, mar: 0x0ea2c4, espuma: 1.1,
       ceu: 0xfff4e0, chaoLuz: 0x3a9aa8, amb: 0.9, sol: 0xfff0d8, solI: 2.9,
       m: { parede: 0xfff8ec, pedra: 0xf0d8c4, folha: 0x2f9a4a, folha2: 0x5ec850, folha3: 0x3fae5a, rocha: 0xe8a898, madeira: 0xc89a68 },
@@ -95,7 +95,7 @@
       },
     },
     {
-      id: 'outono', nome: 'Bosque de Outono', cor: '#e07a2a',
+      id: 'outono', nome: 'Bosque de Outono', ao: 'ao', cor: '#e07a2a',
       fundo: 0x3a6a78, raso: 0x6ab4a6, mar: 0x285c6c, espuma: 0.8,
       ceu: 0xffdcb4, chaoLuz: 0x5a4434, amb: 0.85, sol: 0xffcf98, solI: 2.6, solP: [-9, 10, 5],
       m: { folha: 0xd8582a, folha2: 0xd8a040, folha3: 0xe8c040, madeira: 0x6a4a30, rocha: 0x9a8f84, parede: 0xf4ead8 },
@@ -107,7 +107,7 @@
       },
     },
     {
-      id: 'pantano', nome: 'Pântano Sombrio', cor: '#5a7a3a',
+      id: 'pantano', nome: 'Pântano Sombrio', ao: 'ao', cor: '#5a7a3a',
       fundo: 0x24342c, raso: 0x5a7448, mar: 0x2c4434, espuma: 0.25,
       ceu: 0xd4e4b8, chaoLuz: 0x34442e, amb: 0.9, sol: 0xeaf4cc, solI: 2.1, exp: 1.1,
       m: { folha: 0x4a5a2a, folha2: 0x5a6a32, folha3: 0x6a5a3a, madeira: 0x4a3a2a, rocha: 0x5a665a, parede: 0xc8ccb8, pedra: 0xa8ae98 },
@@ -121,7 +121,7 @@
       },
     },
     {
-      id: 'fogo', nome: 'Terra do Fogo', cor: '#e04a1a',
+      id: 'fogo', nome: 'Terra do Fogo', ao: 'à', cor: '#e04a1a',
       fundo: 0x24100c, raso: 0xff7a2a, mar: 0x4a1208, espuma: 0, modo: 2,
       ceu: 0xffb08a, chaoLuz: 0x3a1010, amb: 0.65, sol: 0xffb070, solI: 2.2, exp: 1.0,
       m: { parede: 0x5a4c48, pedra: 0x6a5a54, folha: 0x2a2222, folha2: 0x5a3a2a, folha3: 0x3a2a2a, rocha: 0x3a3030, madeira: 0x3a2a20, escuro: 0x1a1414 },
@@ -135,7 +135,7 @@
       },
     },
     {
-      id: 'tempestade', nome: 'Tempestade', cor: '#5a6a80',
+      id: 'tempestade', nome: 'Tempestade', ao: 'à', cor: '#5a6a80',
       fundo: 0x1c2733, raso: 0x4a7486, mar: 0x1a364a, espuma: 1.3,
       ceu: 0xa8b8c8, chaoLuz: 0x283240, amb: 0.65, sol: 0xc8d4e0, solI: 1.5, raio: true,
       m: { grama: 0xa8b8b0, folha: 0x2a5038, folha2: 0x3a6044, folha3: 0x24442e, parede: 0xd4d8dc, pedra: 0xb0b4b8, rocha: 0x7a7f86 },
@@ -143,7 +143,7 @@
       clima: { tipo: 'chuva', n: 420, cor: 0xbcd4e8, tam: 0.05 },
     },
     {
-      id: 'nuvens', nome: 'Cidadela nas Nuvens', cor: '#f2b8d8',
+      id: 'nuvens', nome: 'Cidadela nas Nuvens', ao: 'à', cor: '#f2b8d8',
       fundo: 0x9cc4ec, raso: 0xffffff, mar: 0x9cc4ec, espuma: 0, modo: 3,
       ceu: 0xfff8f0, chaoLuz: 0xb8c8e8, amb: 1.0, sol: 0xfff0d8, solI: 2.6,
       m: { parede: 0xfcfaf4, pedra: 0xece6dc, tinta: 0xe8b830, folha: 0xf2a6c8, folha2: 0x8fc870, folha3: 0xffc8e0, rocha: 0xe0dcd4, madeira: 0x8a6a5a },
@@ -160,6 +160,9 @@
   const POR_BLOCO = 10;
   const bloco = f => Math.max(0, Math.min(BIOMAS.length - 1, Math.floor(f / POR_BLOCO)));
   const bioma = f => BIOMAS[bloco(f)];
-  const B = { BIOMAS, POR_BLOCO, bloco, bioma };
+  const bemVindo = b => `Bem-vindo ${b.ao} ${b.nome}`;            // título da transição entre mundos
+  // a transição toca na primeira fase de um mundo que ainda não apareceu nesta sessão (recomeçar não repete)
+  const abreMundo = (f, visto) => f > 0 && f % POR_BLOCO === 0 && bloco(f) !== visto;
+  const B = { BIOMAS, POR_BLOCO, bloco, bioma, bemVindo, abreMundo };
   if (typeof module !== 'undefined' && module.exports) module.exports = B; else root.Biomas = B;
 })(typeof self !== 'undefined' ? self : this);

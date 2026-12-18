@@ -2,7 +2,7 @@
 
 O mesmo jogo do site (`../../batalha-das-torres`), empacotado com [Capacitor](https://capacitorjs.com) para a Play Store.
 
-- **Mundo 1 grátis** (fases 1 a 10). Do mundo 2 em diante, uma **compra única** (`jogo_completo`) libera as 90 fases restantes.
+- **Grátis até a fase 11** (o Jardim e a entrada das Terras Geladas, com a transição de mundo). Da fase 12 em diante, uma **compra única** (`jogo_completo`, R$ 4,99) libera as 89 fases restantes.
 - Tudo vai dentro do app e funciona sem internet. Sem Umami, sem anúncios e sem link para fora.
 - A compra usa o Google Play Billing via `@capgo/native-purchases`, que já confirma a compra. Reinstalou ou trocou de celular: a compra volta sozinha ou pelo botão "Já comprei".
 - O botão voltar do Android abre o menu na partida e sai do app no menu.

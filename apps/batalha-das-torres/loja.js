@@ -1,10 +1,10 @@
-/* Loja do app Android: o mundo 1 (fases 1 a 10) é grátis; uma compra única libera o resto.
+/* Loja do app Android: fases 1 a 11 grátis (o Jardim e a entrada das Terras Geladas); uma compra única libera o resto.
    Só entra no app (scripts/monta-www.js); no site, window.Loja não existe e o jogo fica todo liberado.
    Compra pelo Google Play Billing via @capgo/native-purchases, que já confirma (acknowledge) a compra. */
 (function () {
   'use strict';
   const PRODUTO = 'jogo_completo';          // id do produto "gerenciado" criado no Play Console
-  const GRATIS = 10;                         // fases grátis (o primeiro mundo)
+  const GRATIS = 11;                         // fases grátis: o Jardim e a primeira das Terras Geladas (dá vontade de continuar)
   const CHAVE = 'torrinhas.liberado';
   const guarda = {
     le: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },

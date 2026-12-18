@@ -8,6 +8,7 @@
   const $ = id => document.getElementById(id);
   const aberta = id => $(id) && !$(id).hidden;
   App.addListener('backButton', () => {
+    if (aberta('virada')) return;                    // transição de mundo: dura 3 s, deixa terminar
     if (aberta('loja')) $('bLojaVolta').click();
     else if (aberta('fim')) $('bVoltaMenu').click();
     else if (aberta('hud')) $('bMenu').click();

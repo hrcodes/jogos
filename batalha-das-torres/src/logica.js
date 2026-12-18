@@ -9,7 +9,7 @@
   const TROPA = { 1: { hp: 1, atk: 1, vel: 2.1 }, 2: { hp: 2, atk: 2, vel: 1.6 }, 3: { hp: 1, atk: 2, vel: 3.0 } };
   // artilharia: prédio que se captura e se aponta para um alvo; lança míssil em arco
   const ARTILHARIA = { alcance: 6.5, tiro: 3.2, voo: 1.3, dano: 2, raioDano: 0.7 };
-  // ajuda: uma por fase, o jogador escolhe na hora
+  // ajudas: cada uma vale uma vez por mundo (o jogo guarda quais já foram gastas e passa as que sobram para nova())
   const AJUDA = { voo: 1.6, raio: 1.3, reforco: 10, congela: 8 };
   const ENCOSTA = 0.3;                                   // distância em que tropas inimigas brigam
   const REPASSE = 1.6;                                   // repasse no castelo cheio: velocidade ×1,6, sem limite de castelos
@@ -18,8 +18,10 @@
   // ---- fases (mapas próprios) ----
   // p: [tipo, x, z, dono, nivel, wt?]  tipo c = casa, t = torre. pedras: [x, z, r]
   const FASES = [
-    { nome: 'Primeira Ponte', ia: { 2: [12, 1.5, 3] }, dica: true,
-      p: [['c', 0, 5.6, 1, 18], ['c', -3.3, 2.6, 0, 3], ['c', 3.4, 0.9, 0, 8], ['t', -2.4, -1.3, 0, 4], ['c', 1.4, -4.8, 2, 10]] },
+    // fase 1 = tutorial (src/tutorial.js): o inimigo fica parado até a lição acabar; aí L.luta liga a IA (iaDepois)
+    // ids fixos usados pelo tutorial: 0 castelo, 1 casa A, 2 casa B, 3 torre, 4 inimigo
+    { nome: 'Tutorial', tutorial: true, ia: {}, iaDepois: { 2: [5, 2.2, 3.8] },
+      p: [['c', 0, 5.4, 1, 8], ['c', -2.6, 2.6, 0, 3], ['c', 2.8, 2.0, 0, 4], ['t', 0, -0.6, 0, 3], ['c', 0, -5.2, 2, 10], ['c', -2.8, -2.8, 0, 5]] },
     { nome: 'Duas Margens', ia: { 2: [17, 3.4, 5.4] },
       p: [['c', -2.2, 5.4, 1, 18], ['c', 2.4, 4.6, 0, 6], ['c', -3.4, 0.6, 0, 9], ['t', 0.4, 0.2, 0, 6], ['c', 3.3, -1.6, 0, 5],
         ['c', -1.6, -4.0, 2, 9], ['c', 2.6, -5.6, 2, 6]] },
@@ -107,13 +109,15 @@
     return () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
 
-  function nova(f, semente = 1, F = FASES[f]) {
+  const AJUDAS = ['bomba', 'reforco', 'congela'];
+  function nova(f, semente = 1, F = FASES[f], ajudas = { bomba: true, reforco: true, congela: true }) {
     const predios = F.p.map(([tp, x, z, dono, nivel, wt], id) => ({
       id, tipo: tp === 't' ? 'torre' : tp === 'k' ? 'canhao' : 'casa', x, z, dono, nivel, wt: wt || 1, alvo: null,
       max: tp === 't' ? TORRE.max : CASA.max, cresce: 0, tiro: 0, mira: 0, rua: 0,
     }));
     const ias = Object.entries(F.ia).map(([dono, [ad, rmin, rmax]]) => ({ dono: +dono, ad, rmin, rmax, prox: ad * 0.35 + rmin }));
-    return { f, fase: F, t: 0, predios, caminhos: [], tropas: [], balas: [], misseis: [], ajuda: true, congela: 0, bombardeio: null, ias, pedras: (F.pedras || []).map(([x, z, r]) => ({ x, z, r })),
+    return { f, fase: F, t: 0, predios, caminhos: [], tropas: [], balas: [], misseis: [], ajudas: { ...ajudas }, usadas: [], congela: 0,
+      calmo: !!F.tutorial, cresceX: 1, bombardeio: null, ias, pedras: (F.pedras || []).map(([x, z, r]) => ({ x, z, r })),
       eventos: [], estado: 'jogando', seq: 1, rnd: sorteio(semente * 977 + f * 31) };
   }
 
@@ -244,6 +248,12 @@
     return { x: t.ax + (t.bx - t.ax) * u + t.ox, z: t.az + (t.bz - t.az) * u + t.oz };
   }
 
+  // tutorial: fim da lição, o inimigo acorda e a IA começa a jogar
+  function luta(J) {
+    J.calmo = false; J.cresceX = 1;
+    J.ias = Object.entries(J.fase.iaDepois || {}).map(([dono, [ad, rmin, rmax]]) => ({ dono: +dono, ad, rmin, rmax, prox: ad * 0.35 + rmin }));
+  }
+
   function passo(J, dt) {
     if (J.estado !== 'jogando') return;
     J.t += dt;
@@ -251,11 +261,11 @@
     // congelar (ajuda): inimigo não cresce, não envia, não anda, não atira e a IA não pensa
     const gelo = J.congela > 0;
     if (gelo) J.congela = Math.max(0, J.congela - dt);
-    const frio = d => gelo && d !== JOGADOR && d !== NEUTRO;
+    const frio = d => (gelo || J.calmo) && d !== JOGADOR && d !== NEUTRO;   // calmo: tutorial ensinando
     // bombardeio (ajuda): quando o avião chega, o prédio perde metade do nível e tropas inimigas perto morrem
     if (J.bombardeio && (J.bombardeio.t += dt) >= AJUDA.voo) {
       const a = P[J.bombardeio.alvo]; J.bombardeio = null;
-      if (a.dono === JOGADOR || a.dono === NEUTRO) { J.ajuda = true; ev(J, { tipo: 'bomba', id: a.id, x: a.x, z: a.z, perdida: true }); }   // alvo já não é inimigo: devolve a ajuda
+      if (a.dono === JOGADOR || a.dono === NEUTRO) { J.ajudas.bomba = true; J.usadas = J.usadas.filter(u => u !== 'bomba'); ev(J, { tipo: 'bomba', id: a.id, x: a.x, z: a.z, perdida: true }); }   // alvo já não é inimigo: devolve a ajuda
       else {
       mudaNivel(J, a, Math.floor(a.nivel / 2));
       for (const t of J.tropas) if (t.hp > 0 && t.dono !== JOGADOR) { const q = posTropa(J, t); if (Math.hypot(q.x - a.x, q.z - a.z) < AJUDA.raio) t.hp = 0; }
@@ -266,7 +276,7 @@
     for (const p of P) {
       if (p.tipo !== 'casa' || p.dono === NEUTRO || p.nivel >= p.max || frio(p.dono)) continue;
       if (saindo(J, p).length) { p.cresce = 0; continue; }
-      p.cresce += dt;
+      p.cresce += p.dono === JOGADOR ? dt * J.cresceX : dt;
       if (p.cresce >= tempoCrescer(p.nivel)) { p.cresce = 0; mudaNivel(J, p, p.nivel + 1); ev(J, { tipo: 'cresce', id: p.id }); }
     }
     // envio
@@ -435,17 +445,22 @@
     }
   }
 
+  // fase acabou com a bomba ainda no ar: ela não explodiu, então não conta como gasta
+  function devolveBomba(J) {
+    if (!J.bombardeio) return;
+    J.bombardeio = null; J.ajudas.bomba = true; J.usadas = J.usadas.filter(u => u !== 'bomba');
+  }
   function confere(J) {
     const donos = new Set(J.predios.map(p => p.dono));
     const tropasJ = J.tropas.some(t => t.dono === JOGADOR);
-    if (!donos.has(JOGADOR) && !tropasJ) { J.estado = 'perdeu'; ev(J, { tipo: 'fim', estado: 'perdeu' }); return; }
+    if (!donos.has(JOGADOR) && !tropasJ) { devolveBomba(J); J.estado = 'perdeu'; ev(J, { tipo: 'fim', estado: 'perdeu' }); return; }
     const inimigos = [...donos].some(d => d !== JOGADOR && d !== NEUTRO) || J.tropas.some(t => t.dono !== JOGADOR);
-    if (!inimigos) { J.estado = 'venceu'; ev(J, { tipo: 'fim', estado: 'venceu' }); }
+    if (!inimigos) { devolveBomba(J); J.estado = 'venceu'; ev(J, { tipo: 'fim', estado: 'venceu' }); }
   }
 
-  // ajuda (uma por fase). Devolve false sem gastar se não der para usar agora
+  // ajuda (cada uma uma vez por mundo). Devolve false sem gastar se não der para usar agora
   function ajuda(J, tipo, alvo) {
-    if (!J.ajuda || J.estado !== 'jogando') return false;
+    if (!J.ajudas[tipo] || J.estado !== 'jogando') return false;
     if (tipo === 'bomba') {
       const a = J.predios[alvo];
       if (!a || a.dono === JOGADOR || a.dono === NEUTRO) return false;
@@ -458,9 +473,17 @@
     } else if (tipo === 'congela') {
       J.congela = AJUDA.congela;
       ev(J, { tipo: 'congela', s: AJUDA.congela });
-    } else return false;
-    J.ajuda = false;
+    }
+    J.ajudas[tipo] = false; J.usadas.push(tipo);
     return true;
+  }
+
+  // ajudas gastas por mundo, como o jogo guarda no aparelho: { [mundo]: ['reforco', ...] }
+  const objeto = g => (g && typeof g === 'object' && !Array.isArray(g) ? g : {});
+  const sobram = (g, mundo) => { const u = Array.isArray(objeto(g)[mundo]) ? objeto(g)[mundo] : []; return Object.fromEntries(AJUDAS.map(a => [a, !u.includes(a)])); };
+  function anotaGastas(g, mundo, usadas) {
+    const o = { ...objeto(g) }; if (!usadas.length) return o;
+    o[mundo] = [...new Set([...(Array.isArray(o[mundo]) ? o[mundo] : []), ...usadas])]; return o;
   }
 
   // força de cada dono (para a barra do topo)
@@ -472,6 +495,6 @@
   }
 
   const L = { gera, TOTAL, VARIANTES, FEITAS, REPASSE, TANQUE, NEUTRO, JOGADOR, CASA, TORRE, TROPA, FASES, nova, passo, cria, corta, podeCriar, livre, vagas, tempoCrescer, intervaloEnvio,
-    ARTILHARIA, AJUDA, ajuda, mira, raioTorre, estagioTorre, tempoTiro, estagio, saindo, posTropa, forcas, chegando, distSeg, raio, pensa, semVaga, __chega: chega };
+    ARTILHARIA, AJUDA, AJUDAS, ajuda, luta, sobram, anotaGastas, mira, raioTorre, estagioTorre, tempoTiro, estagio, saindo, posTropa, forcas, chegando, distSeg, raio, pensa, semVaga, __chega: chega };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else root.Logica = L;
 })(typeof window !== 'undefined' ? window : globalThis);

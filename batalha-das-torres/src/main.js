@@ -11,6 +11,10 @@
   const salvo = () => +(guarda.le('torrinhas.fase') || 0);
   const Loja = window.Loja;                           // só existe no app Android (apps/batalha-das-torres); no site tudo fica liberado
   const travada = f => !!(Loja && Loja.travada(f));
+  // ajudas: cada uma vale uma vez por mundo. Gasta só ao vencer a fase em que foi usada (perdeu ou recomeçou: volta)
+  const gastas = () => { try { return JSON.parse(guarda.le('torrinhas.ajudas') || '{}'); } catch (e) { return {}; } };
+  const sobram = f => L.sobram(gastas(), Biomas.bloco(f));
+  const gasta = (f, usadas) => { if (usadas.length) guarda.poe('torrinhas.ajudas', JSON.stringify(L.anotaGastas(gastas(), Biomas.bloco(f), usadas))); };
   const timers = [];                                  // timeouts do fim de partida (cancelados ao recomeçar)
   const limpaTimers = () => { while (timers.length) clearTimeout(timers.pop()); };
   function libera(g) {                                // devolve geometrias, materiais e texturas à GPU
@@ -733,7 +737,7 @@
   };
 
   // ---------- estado da partida ----------
-  let J = null, V = null, rodando = false, faseAtual = 0, dicaPasso = 0, somTanque = 0;
+  let J = null, V = null, rodando = false, faseAtual = 0, somTanque = 0, tut = null, TR = null;
   const ray = new T.Raycaster(), chao = new T.Plane(new T.Vector3(0, 1, 0), 0), ptr = new T.Vector2();
 
   // fases no Umami: começou / perdeu / venceu, a cada tentativa (dá a taxa de vitória por fase)
@@ -741,9 +745,13 @@
     const fase = faseAtual + 1;
     try { if (window.umami) window.umami.track(`Batalha das Torres F${fase}: ${acao}`, { fase, mundo: Biomas.bioma(faseAtual).nome }); } catch (_) { /* sem analytics, o jogo segue */ }
   }
-  function comeca(f) {
-    if (travada(f)) { mostraLoja(f); return; }        // app: do mundo 2 em diante só depois da compra
-    faseAtual = f; J = L.nova(f, (Math.random() * 1e6) | 0);
+  function comeca(f, direto = false) {
+    if (travada(f)) { mostraLoja(f); return; }        // app: da fase 12 em diante só depois da compra
+    // primeira fase de um mundo novo: o cenário do mundo anterior vira o novo antes de começar
+    if (!direto && Biomas.abreMundo(f, blocoVisto)) { atravessa(f); return; }
+    TR = null; $('virada').hidden = true;
+    faseAtual = f; J = L.nova(f, (Math.random() * 1e6) | 0, undefined, L.FASES[f].tutorial ? undefined : sobram(f));
+    tut = J.fase.tutorial ? Tutorial.novo() : null; mostraTut();
     conta('começou');
     limpaTimers(); dedo = null; requestAnimationFrame(ajustaCamera);
     for (const q of parts) { cena.remove(q.m); if (q.m.material.map && !q.m.material.map.userData.fixa) q.m.material.map.dispose(); q.m.material.dispose(); }
@@ -751,7 +759,7 @@
     if (mundo) { cena.remove(mundo); libera(mundo); }
     aplicaBioma(Biomas.bioma(f)); raioT = 0;
     mundo = new T.Group(); cena.add(mundo); ilha(mundo, J);
-    V = { predios: [], caminhos: new Map(), arraste: null, corte: null, intro: 0, fimT: 0, bomba: false, aviao: null, ajudaUsada: null };
+    V = { predios: [], caminhos: new Map(), arraste: null, corte: null, intro: 0, fimT: 0, bomba: false, aviao: null };
     for (const p of J.predios) {
       const g = new T.Group(); g.position.set(p.x, 0, p.z); g.scale.setScalar(ESC); mundo.add(g);
       const v = { g, modelo: null, e: -1, dono: -1, sp: etiqueta(), pop: 0, treme: 0, anelR: null, sel: null };
@@ -773,9 +781,9 @@
     V.rastro = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: 0xffffff, transparent: true })); V.rastro.renderOrder = 5; mundo.add(V.rastro);
     $('nome').textContent = `${f + 1}. ${J.fase.nome}`;
     $('hud').hidden = false; $('menu').hidden = true; $('fim').hidden = true;
-    dicaPasso = 0; dica(J.fase.dica ? 'Arraste do seu castelo azul até outro prédio' : '');
+    dica('');
     rodando = true; ajustaCamera();
-    if (Biomas.bloco(f) !== blocoVisto) { blocoVisto = Biomas.bloco(f); mostraBloco(f); }   // só quando muda de bloco (recomeçar não repete)
+    if (Biomas.bloco(f) !== blocoVisto) { blocoVisto = Biomas.bloco(f); if (!direto && !tut) mostraBloco(f); }   // no tutorial o cartão já fala   // só quando muda de bloco (recomeçar não repete)
     preparaProximo(f);
   }
   let blocoVisto = -1;
@@ -787,12 +795,129 @@
   }
   // aviso grande ao entrar num bloco novo de fases
   let blocoT = 0;
-  function mostraBloco(f) {
+  function mostraBloco(f, titulo = Biomas.bioma(f).nome, acima = `Mundo ${Biomas.bloco(f) + 1}`, segundos = 2.9) {
     const b = Biomas.bioma(f), el = $('faixaBloco');
-    el.innerHTML = `<small>Bloco ${Biomas.bloco(f) + 1}</small>${b.nome}`; el.style.setProperty('--cor', b.cor);
+    el.innerHTML = `<small>${acima}</small>${titulo}`; el.style.setProperty('--cor', b.cor); el.style.animationDuration = segundos + 's';
     el.classList.remove('some'); el.hidden = false; void el.offsetWidth; el.classList.add('mostra');
     clearTimeout(blocoT); blocoT = setTimeout(() => { el.classList.add('some'); }, 2400);
     el.addEventListener('animationend', () => { el.hidden = true; el.classList.remove('mostra'); }, { once: true });
+  }
+
+
+  // ---------- cenário parado (fundo do menu e começo da transição de mundo) ----------
+  function cenario(f) {
+    if (mundo) { cena.remove(mundo); libera(mundo); }
+    const K = L.nova(f); mundo = new T.Group(); cena.add(mundo); ilha(mundo, K);
+    for (const p of K.predios) { const m = modeloDe(p, p.tipo !== 'casa' ? L.estagioTorre(p) : Math.min(3, L.estagio(p.nivel))); m.position.set(p.x, 0, p.z); m.scale.setScalar(ESC); mundo.add(m); }
+  }
+
+  // ---------- transição de mundo: a ilha da última fase vai virando o mundo novo ----------
+  // cores (céu, luz, mar e materiais) passam aos poucos; o clima novo começa a cair; no clarão troca para a fase nova
+  function alvoCores(b) {
+    const v = (k, d) => b[k] ?? d, m = {};
+    for (const k in M0) m[k] = (b.m && b.m[k]) ?? M0[k];
+    return { fundo: v('fundo', 0x1d8fa8), ceu: v('ceu', 0xfff3dc), chao: v('chaoLuz', 0x3e7f88), amb: v('amb', 0.85), sol: v('sol', 0xfff4e0), solI: v('solI', 2.7),
+      exp: v('exp', 1.05), raso: v('raso', 0x5fe0d2), mar: v('mar', 0x0f7f9c), esp: v('espuma', 1), m };
+  }
+  const corB = new T.Color();
+  function misturaCores(A, B, k) {
+    const c = (alvo, a, b) => alvo.setHex(a).lerp(corB.setHex(b), k), n = (a, b) => a + (b - a) * k, U = marM.uniforms;
+    c(cena.background, A.fundo, B.fundo); c(cena.fog.color, A.fundo, B.fundo); c(hemi.color, A.ceu, B.ceu); c(hemi.groundColor, A.chao, B.chao);
+    hemi.intensity = hemi.userData.base = n(A.amb, B.amb); c(sol.color, A.sol, B.sol); sol.intensity = n(A.solI, B.solI); renderer.toneMappingExposure = n(A.exp, B.exp);
+    c(U.uRaso.value, A.raso, B.raso); c(U.uFundo.value, A.mar, B.mar); c(U.uLonge.value, A.fundo, B.fundo); U.uEsp.value = n(A.esp, B.esp);
+    for (const k in M0) c(M[k].color, A.m[k], B.m[k]);
+  }
+  const VIRADA = { cores: 2.6, clarao: 3.0, fim: 3.6 };            // segundos
+  function atravessa(f) {
+    limpaTimers(); dedo = null; tut = null; mostraTut();
+    for (const q of parts) { cena.remove(q.m); if (q.m.material.map && !q.m.material.map.userData.fixa) q.m.material.map.dispose(); q.m.material.dispose(); }
+    parts.length = 0;
+    J = null; V = null; rodando = false; dica('');
+    $('hud').hidden = true; $('menu').hidden = true; $('fim').hidden = true; $('geada').classList.remove('on');
+    const de = Biomas.bioma(f - 1), para = Biomas.bioma(f);
+    aplicaBioma(de); cenario(f - 1);
+    semeiaClima(para.clima || null);                                // a neve (ou a chuva, as brasas…) já começa a cair no mundo velho
+    const B = alvoCores(para); B.m.grama = new T.Color(para.cor).lerp(new T.Color(0xffffff), 0.45).getHex();
+    TR = { f, t: 0, A: alvoCores(de), B, trocou: false };
+    const el = $('virada'); el.style.setProperty('--cor', para.cor); el.className = ''; el.hidden = false;
+    blocoVisto = Biomas.bloco(f);
+    mostraBloco(f, Biomas.bemVindo(para), `Fase ${f + 1}`, VIRADA.fim + 1.4);
+    sino(523, 1.4, 0.04); sino(659, 1.4, 0.035, 0.5); sino(784, 1.6, 0.035, 1.0); sino(1046, 2.0, 0.03, 1.6);
+  }
+  function animaVirada(dt) {
+    TR.t += dt;
+    const k = Math.min(1, TR.t / VIRADA.cores), suave = k * k * (3 - 2 * k), el = $('virada');
+    if (!TR.trocou) misturaCores(TR.A, TR.B, suave);
+    el.style.opacity = TR.trocou ? Math.max(0, 1 - (TR.t - VIRADA.clarao) / (VIRADA.fim - VIRADA.clarao)) : TR.t < VIRADA.cores ? suave * 0.75 : 1;
+    if (TR.t >= VIRADA.cores && !el.classList.contains('clarao')) el.classList.add('clarao');
+    if (TR.t >= VIRADA.clarao && !TR.trocou) { TR.trocou = true; const f = TR.f; comeca(f, true); TR = { f, t: VIRADA.clarao, trocou: true }; el.hidden = false; el.classList.add('clarao', 'sai'); }
+    if (TR && TR.t >= VIRADA.fim) { TR = null; el.hidden = true; el.className = ''; el.style.opacity = ''; }
+  }
+
+  // ---------- tutorial (fase 1): cartão no alto, tela escura com destaque e mão mostrando o gesto ----------
+  function mostraTut() {
+    const el = $('tut');
+    if (!tut) { el.hidden = true; return; }
+    const p = Tutorial.passo(tut);
+    if (Tutorial.final(tut)) { el.hidden = true; dica(p.texto, p.segundos || 4); return; }
+    $('tutTexto').textContent = p.texto;
+    $('tutOk').hidden = !p.botao; if (p.botao) $('tutOk').textContent = p.botao;
+    el.classList.remove('novo'); void el.offsetWidth; el.classList.add('novo');
+  }
+  $('tutOk').onclick = () => { if (tut) { tut.ok = true; if (Tutorial.avanca(tut, J, 0)) mostraTut(); } };
+  $('tutPula').onclick = () => {                         // já sabe jogar: vai direto para a fase 2
+    tut = null; mostraTut(); conta('pulou tutorial');
+    guarda.poe('torrinhas.fase', Math.max(salvo(), 1)); comeca(1);
+  };
+  const foco = $('foco'), fx = foco.getContext('2d'), mao = $('mao');
+  function telaDe(x, y, z) {
+    const v = new T.Vector3(x, y, z).project(cam), r = canvas.getBoundingClientRect();
+    return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height];
+  }
+  function pontoFoco(alvo) {                               // [x, y, raio] na tela
+    if (alvo === 'ajudas') {
+      const so = Tutorial.passo(tut).so, b = (so && $('ajudas').querySelector(`[data-a="${so}"]`)) || $('ajudas'), r = b.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2, Math.max(r.width, r.height) / 2 + 12];
+    }
+    if (alvo === 'estrada') {
+      const c = Tutorial.estrada(J); if (!c) return null;
+      const [x, y] = telaDe((c.ax + c.bx) / 2, 0.1, (c.az + c.bz) / 2); return [x, y, 64];
+    }
+    const p = J.predios[alvo]; if (!p) return null;
+    const topo = (V.predios[alvo].modelo ? V.predios[alvo].modelo.userData.topo : 1.5) * ESC;
+    const [x0, y0] = telaDe(p.x, 0, p.z), [x1, y1] = telaDe(p.x, topo + 0.5, p.z), [x2] = telaDe(p.x + 1.1, 0, p.z);
+    return [(x0 + x1) / 2, (y0 + y1) / 2, Math.max(48, Math.abs(y1 - y0) / 2 + 18, Math.abs(x2 - x0) + 10)];
+  }
+  function desenhaFoco(agora) {
+    const ativo = !!(tut && rodando && J && !$('hud').hidden && !Tutorial.final(tut));
+    if ($('tut').hidden === ativo) $('tut').hidden = !ativo;
+    const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio, 2);
+    if (foco.width !== Math.round(w * d) || foco.height !== Math.round(h * d)) { foco.width = Math.round(w * d); foco.height = Math.round(h * d); }
+    fx.setTransform(d, 0, 0, d, 0, 0); fx.clearRect(0, 0, w, h);
+    const p = ativo ? Tutorial.passo(tut) : null, pts = p && p.foco ? p.foco.map(pontoFoco).filter(Boolean) : [];
+    if (p && pts.length && p.escuro !== false) {                          // tudo escuro menos os destaques
+      fx.fillStyle = 'rgba(8,16,32,.66)'; fx.fillRect(0, 0, w, h);
+      fx.globalCompositeOperation = 'destination-out';
+      for (const [x, y, r] of pts) { const g = fx.createRadialGradient(x, y, r * 0.82, x, y, r * 1.12); g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)'); fx.fillStyle = g; fx.beginPath(); fx.arc(x, y, r * 1.12, 0, 7); fx.fill(); }
+      fx.globalCompositeOperation = 'source-over';
+    }
+    for (const [x, y, r] of pts) {                                        // anel pulsando em volta de cada destaque
+      fx.strokeStyle = 'rgba(255,224,102,.95)'; fx.lineWidth = 4; fx.beginPath(); fx.arc(x, y, r * (1 + Math.sin(agora * 5) * 0.05), 0, 7); fx.stroke();
+    }
+    // mão: arrasta de um ponto ao outro (ou corta a estrada de lado a lado)
+    let a = null, b = null;
+    if (p && p.mao) {
+      if (p.mao[0] === 'estrada') {
+        const c = Tutorial.estrada(J), m = pontoFoco('estrada');
+        if (c && m) { const [x0, y0] = telaDe(c.ax, 0, c.az), [x1, y1] = telaDe(c.bx, 0, c.bz), L2 = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / L2 * 70, ny = (x1 - x0) / L2 * 70; a = [m[0] - nx, m[1] - ny]; b = [m[0] + nx, m[1] + ny]; }
+      } else { const pa = pontoFoco(p.mao[0]), pb = pontoFoco(p.mao[1]); if (pa && pb) { a = pa; b = pb; } }
+    }
+    mao.hidden = !a;
+    if (a) {
+      const k = (agora % 1.9) / 1.9, u = Math.min(1, Math.max(0, (k - 0.15) / 0.55)), e = u * u * (3 - 2 * u);
+      mao.style.transform = `translate(${a[0] + (b[0] - a[0]) * e}px, ${a[1] + (b[1] - a[1]) * e}px)`;
+      mao.style.opacity = k < 0.08 ? k / 0.08 : k > 0.82 ? Math.max(0, (1 - k) / 0.18) : 1;
+    }
   }
 
   let dicaT = 0;
@@ -924,22 +1049,25 @@
     misseis.count = nm; misseis.instanceMatrix.needsUpdate = true;
   }
 
-  // ---------- ajuda (uma por fase) ----------
+  // ---------- ajudas (cada uma uma vez por mundo) ----------
   const COR_GELO = new T.Color(0xc8eeff);
-  const retoma = () => { if (emJogo() && $('menu').hidden && $('fim').hidden) rodando = true; };   // só volta a rodar se nada mais estiver por cima
+  const retoma = () => { if (emJogo() && $('menu').hidden && $('fim').hidden && (!$('loja') || $('loja').hidden)) rodando = true; };   // só volta a rodar se nada mais estiver por cima
   // as 3 ajudas ficam sempre à vista embaixo do placar: um toque usa (a bomba pede o alvo, com o jogo pausado)
+  const tutBloqueia = tipo => !!tut && !Tutorial.final(tut) && Tutorial.passo(tut).so !== tipo;   // tutorial: só a ajuda da lição
   function usaAjuda(tipo) {
-    if (!emJogo() || !J.ajuda) return;
+    if (!emJogo()) return;
     if (V.bomba) { V.bomba = false; retoma(); dica(''); if (tipo === 'bomba') return; }   // tocar na bomba de novo cancela
-    if (!rodando) return;
+    if (!rodando || !J.ajudas[tipo] || tutBloqueia(tipo)) return;
     if (tipo === 'bomba') { if (V.arraste || V.corte) solta(null, true); V.bomba = true; rodando = false; dica('Toque num prédio inimigo'); return; }
-    if (L.ajuda(J, tipo)) V.ajudaUsada = tipo;
+    L.ajuda(J, tipo);
   }
+  for (const b of $('ajudas').children) b.dataset.dica = b.title;
   $('ajudas').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { usaAjuda(b.dataset.a); mostraAjudas(); } });
   function mostraAjudas() {
     for (const b of $('ajudas').children) {
-      const a = b.dataset.a, usada = V.ajudaUsada === a;
-      b.disabled = !J.ajuda && !usada; b.classList.toggle('usada', usada); b.classList.toggle('ativa', !!V.bomba && a === 'bomba');
+      const a = b.dataset.a, usada = J.usadas.includes(a), gasta = !J.ajudas[a] && !usada;   // gasta: já usada em outra fase deste mundo
+      b.disabled = gasta || tutBloqueia(a); b.classList.toggle('usada', usada); b.classList.toggle('ativa', !!V.bomba && a === 'bomba');
+      const txt = gasta ? 'Já usada neste mundo' : b.dataset.dica; if (b.title !== txt) b.title = txt;
       if (a === 'congela') { const txt = J.congela > 0 ? Math.ceil(J.congela) + ' s' : 'Congela'; if (b.lastChild.textContent !== txt) b.lastChild.textContent = txt; b.classList.toggle('gelo', J.congela > 0); }
     }
   }
@@ -977,16 +1105,14 @@
           v.pop = 1; confete(p.x, 1, p.z, COR[e.dono], 22, 4); anel(p.x, p.z, COR[e.dono], 2);
           som.captura(e.dono === L.JOGADOR);
           if (p.tipo === 'canhao' && e.dono === L.JOGADOR && !V.dicaCanhao) { V.dicaCanhao = true; dica('Arraste da artilharia até um prédio inimigo para mirar', 4); }
-          if (J.fase.dica && e.dono === L.JOGADOR && dicaPasso < 2) { dicaPasso = 2; dica('Passe o dedo sobre um caminho para cortá-lo', 4); }
           break;
         case 'estagio': if (v) { v.pop = 1; confete(p.x, 1.4, p.z, e.sobe ? 0xffe066 : 0x999999, e.sobe ? 16 : 6, 3); }
-          if (J.fase.dica && e.sobe && p.dono === L.JOGADOR && L.estagio(p.nivel) === 1 && dicaPasso < 3) { dicaPasso = 3; dica('Nível 10: essa casa agora puxa 2 estradas!', 4); }
           break;
         case 'vaga': if (v && e.dono === L.JOGADOR) evolui(p, v); break;
         case 'alcance': if (v && e.dono === L.JOGADOR) evolui(p, v, e.estagio >= 3 ? 'MAX!' : '+alcance'); else if (v) v.pop = 1; break;
         case 'missil': if (v) { confete(p.x, 0.9, p.z, 0xffb347, 4, 1.5); fumaca(p.x, p.z, 2, 0.8, 0xcfcfcf); som.canhao(); } break;
         case 'bombardeio': bombardeiro(J.predios[e.alvo]); dica(''); break;
-        case 'bomba': if (e.perdida) { V.ajudaUsada = null; fumaca(e.x, e.z, 4, 0.4, 0xcfcfcf); dica('O alvo já não era inimigo: a ajuda voltou', 3); break; }
+        case 'bomba': if (e.perdida) { fumaca(e.x, e.z, 4, 0.4, 0xcfcfcf); dica('O alvo já não era inimigo: a ajuda voltou', 3); break; }
           confete(e.x, 0.6, e.z, 0xff8a3d, 30, 5); confete(e.x, 0.8, e.z, 0xffe066, 16, 4); fumaca(e.x, e.z, 10, 0.4, 0x8a8a8a);
           anel(e.x, e.z, 0xff8a3d, 2.4); anel(e.x, e.z, 0xffffff, 1.6); if (v) { v.pop = 1; v.treme = 1; } som.explode(); setTimeout(som.explode, 120); break;
         case 'reforco': for (const [id, ganho] of e.ids) evolui(J.predios[id], V.predios[id], '+' + ganho); break;
@@ -1005,9 +1131,7 @@
         case 'morre': break;
         case 'tiro': if (v) { confete(p.x, 1.45, p.z, 0xffd166, 3, 1.2); som.tiro(); } break;
         case 'corte': confete(e.x, 0.15, e.z, COR[e.dono], e.f > 0 ? 10 : 0, 2); if (e.f > 0) som.corta(); break;
-        case 'caminho': if (e.dono === L.JOGADOR) som.liga();
-          if (J.fase.dica && e.dono === L.JOGADOR && dicaPasso < 1) { dicaPasso = 1; dica('Casa sem caminho cresce. Casa ligada manda tropas', 4); }
-          break;
+        case 'caminho': if (e.dono === L.JOGADOR) som.liga(); break;
         case 'fim': termina(e.estado); break;
       }
     }
@@ -1026,11 +1150,12 @@
   }
 
   function termina(estado) {
-    rodando = false; V.arraste = null; V.bomba = false; dica(''); $('geada').classList.remove('on');
+    rodando = false; V.arraste = null; V.bomba = false; dica(''); $('geada').classList.remove('on'); tut = null; mostraTut();
     if (V.aviao) { mundo.remove(V.aviao.g); if (V.aviao.bomba) mundo.remove(V.aviao.bomba); V.aviao = null; }   // não deixa avião parado no ar atrás da tela de fim
     const venceu = estado === 'venceu';
     if (venceu) {
       guarda.poe('torrinhas.fase', Math.max(salvo(), Math.min(faseAtual + 1, L.FASES.length - 1)));
+      if (!J.fase.tutorial) gasta(faseAtual, J.usadas);
       if (faseAtual === L.FASES.length - 1) guarda.poe('torrinhas.zerou', '1');
       som.vence(); conta('venceu');
       if (faseAtual === L.FASES.length - 1 && window.Convite) window.Convite.mostra(() => !$('fim').hidden && J && J.estado === 'venceu');   // zerou: convite do site
@@ -1081,7 +1206,7 @@
   canvas.addEventListener('pointerdown', ev => {
     if (V && V.bomba && dedo === null) {                                  // escolhendo o alvo do bombardeio (jogo pausado)
       const p = predioNaTela(ev, 22);
-      if (p && L.ajuda(J, 'bomba', p.id)) { V.bomba = false; V.ajudaUsada = 'bomba'; mostraAjudas(); retoma(); }
+      if (p && L.ajuda(J, 'bomba', p.id)) { V.bomba = false; mostraAjudas(); retoma(); }
       else { if (p) V.predios[p.id].treme = 0.6; dica('Toque num prédio inimigo'); }
       return;
     }
@@ -1125,6 +1250,9 @@
   canvas.addEventListener('pointerup', ev => solta(ev, false)); canvas.addEventListener('pointercancel', ev => solta(ev, true));
   addEventListener('blur', () => { if (V) solta(null, true); });     // janela perdeu o foco (convite aberto, troca de aba): solta o arraste
 
+  function rastro(pts) {                              // geometria nova a cada quadro: o three r170 não muda o tamanho da que já existe
+    V.rastro.geometry.dispose(); V.rastro.geometry = new T.BufferGeometry().setFromPoints(pts.map(p => new T.Vector3(p.x, 0.12, p.z)));
+  }
   function desenhaToque(dt) {
     if (V.arraste) {
       const a = V.arraste, de = J.predios[a.de], alvo = a.para != null ? J.predios[a.para] : null;
@@ -1136,8 +1264,8 @@
     }
     const c = V.corte;
     if (c) {
-      V.rastro.geometry.setFromPoints(c.pts.map(p => new T.Vector3(p.x, 0.12, p.z)));
-      if (c.solto != null) { c.solto -= dt; V.rastro.material.opacity = Math.max(0, c.solto / 0.25); if (c.solto <= 0) { V.corte = null; V.rastro.geometry.setFromPoints([]); } }
+      rastro(c.pts);
+      if (c.solto != null) { c.solto -= dt; V.rastro.material.opacity = Math.max(0, c.solto / 0.25); if (c.solto <= 0) { V.corte = null; rastro([]); } }
       else V.rastro.material.opacity = 1;
     }
   }
@@ -1167,6 +1295,7 @@
     const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false);
     // a barra do topo (nome, força e ajudas) fica por cima: a ilha é enquadrada só na área abaixo dela
     const hud = $('hud').hidden ? 0 : $('ajudas').getBoundingClientRect().bottom + 4, hUtil = h - hud; cam.aspect = w / hUtil;
+    document.documentElement.style.setProperty('--hudBaixo', hud + 'px');
     // tela em pé: a largura limita e sobra altura; a câmera vai ficando mais de cima (até 76°) para a ilha encher a altura
     const alvo = new T.Vector3(0, 0, 0.35);
     let ang = T.MathUtils.degToRad(65), e = enquadra(w, hUtil, ang, alvo);
@@ -1186,6 +1315,7 @@
     if (V) solta(null, true);                              // cancela arraste/corte pela metade (a partida pode continuar)
     if (V) V.bomba = false; $('geada').classList.remove('on');
     rodando = false; $('hud').hidden = true; $('bContinua').hidden = !emJogo(); $('fim').hidden = true; $('menu').hidden = false; dica('');
+    if (TR) { if (!TR.trocou) { aplicaBioma(Biomas.bioma(TR.f - 1)); blocoVisto = -1; } TR = null; $('virada').hidden = true; }
     const s = salvo(), zerou = guarda.le('torrinhas.zerou') === '1' && s >= L.FASES.length - 1;   // "zerou" antigo (8 fases) não vale
     $('fases').innerHTML = L.FASES.map((F, i) => (i % Biomas.POR_BLOCO === 0 ? `<div class="bloco"><i style="background:${Biomas.bioma(i).cor}"></i>${Biomas.bloco(i) + 1}. ${Biomas.bioma(i).nome}</div>` : '') +
       `<button data-f="${i}" class="${i < s || zerou ? 'feita' : ''}" ${i > s || travada(i) ? 'disabled' : ''} title="${F.nome}">${travada(i) ? '🔒' : i + 1}</button>`).join('');
@@ -1200,7 +1330,6 @@
   $('bContinua').onclick = () => {                       // volta para a partida pausada, sem recomeçar
     if (!emJogo()) return;
     $('menu').hidden = true; $('hud').hidden = false; rodando = true; ajustaCamera();
-    if (J.fase.dica && dicaPasso === 0) dica('Arraste do seu castelo azul até outro prédio');
   };
   $('bReinicia').onclick = () => comeca(faseAtual);
   $('bProxima').onclick = () => comeca(Math.min(faseAtual + 1, L.FASES.length - 1));
@@ -1221,15 +1350,15 @@
   if (Loja) {
     const div = document.createElement('div');
     div.className = 'tela'; div.id = 'loja'; div.hidden = true;
-    div.innerHTML = `<div class="cartao"><h2>Mais 9 mundos!</h2>
-      <p class="sub">Você já pode jogar o Jardim. Libere as outras 90 fases, das Terras Geladas à Cidadela nas Nuvens. Pagamento único, sem anúncios.</p>
+    div.innerHTML = `<div class="cartao"><h2>A aventura continua!</h2>
+      <p class="sub">Libere as outras 89 fases, das Terras Geladas à Cidadela nas Nuvens. Pagamento único, sem anúncios.</p>
       <button class="btn" id="bCompra">Liberar tudo</button>
       <button class="btn cinza" id="bRestaura">Já comprei</button>
       <button class="btn cinza" id="bLojaVolta">Agora não</button>
       <p class="sub" id="lojaMsg" style="margin:12px 0 0"></p></div>`;
     document.body.appendChild(div);
     const menuLibera = document.createElement('button');
-    menuLibera.className = 'btn'; menuLibera.id = 'bLibera'; menuLibera.textContent = '🔓 Liberar os 10 mundos';
+    menuLibera.className = 'btn'; menuLibera.id = 'bLibera'; menuLibera.textContent = '🔓 Liberar todas as fases';
     $('bSom').before(menuLibera);
     menuLibera.onclick = () => mostraLoja(null);
     const fecha = () => { $('loja').hidden = true; if (pedida !== null && !travada(pedida)) comeca(pedida); else menu(); };
@@ -1269,7 +1398,12 @@
     const dt = Math.min(0.05, (agoraMs - antes) / 1000), agora = agoraMs / 1000; antes = agoraMs;
     ondas(agora); animaClima(dt, agora);
     if (J) {
-      if (rodando) { acum += dt; while (acum >= 1 / 60) { L.passo(J, 1 / 60); acum -= 1 / 60; } trataEventos(); hud(); }
+      if (rodando) {
+        if (tut && Tutorial.passo(tut).pausa) acum = 0;
+        else { acum += dt; while (acum >= 1 / 60) { L.passo(J, 1 / 60); acum -= 1 / 60; } }
+        if (tut && Tutorial.avanca(tut, J, dt)) mostraTut();
+        trataEventos(); hud();
+      }
       sincroniza(dt, agora); desenhaToque(dt); voaAviao(dt);
       // câmera: entra de cima e respira de leve
       V.intro = Math.min(1, V.intro + dt * 0.9);
@@ -1279,12 +1413,13 @@
     } else {
       cam.position.set(Math.sin(agora * 0.2) * 18, 16, Math.cos(agora * 0.2) * 18); cam.lookAt(0, -1, 0);
     }
-    efeitos(dt);
+    if (TR) animaVirada(dt);
+    efeitos(dt); desenhaFoco(agora);
     renderer.render(cena, cam);
   }
   ajustaCamera(); menu();
   // fundo do menu: a ilha da fase 1 girando devagar
-  (function fundo() { const K = L.nova(0); mundo = new T.Group(); cena.add(mundo); ilha(mundo, K); for (const p of K.predios) { const m = modeloDe(p, p.tipo !== 'casa' ? L.estagioTorre(p) : Math.min(3, L.estagio(p.nivel))); m.position.set(p.x, 0, p.z); m.scale.setScalar(ESC); mundo.add(m); } })();
+  cenario(0);
   requestAnimationFrame(quadro);
   window.__torrinhas = { get J() { return J; }, get V() { return V; }, comeca, L, tela: (x, z) => { const v = new T.Vector3(x, 0, z).project(cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; } };
 })();
