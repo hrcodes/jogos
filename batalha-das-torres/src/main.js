@@ -12,6 +12,7 @@
   const Loja = window.Loja;                           // só existe no app Android (apps/batalha-das-torres); no site tudo fica liberado
   const travada = f => !!(Loja && Loja.travada(f));
   // ajudas: cada uma vale uma vez por mundo. Gasta só ao vencer a fase em que foi usada (perdeu ou recomeçou: volta)
+  const estrelas = () => { try { return JSON.parse(guarda.le('torrinhas.estrelas') || '{}'); } catch (e) { return {}; } };
   const gastas = () => { try { return JSON.parse(guarda.le('torrinhas.ajudas') || '{}'); } catch (e) { return {}; } };
   const sobram = f => L.sobram(gastas(), Biomas.bloco(f));
   const gasta = (f, usadas) => { if (usadas.length) guarda.poe('torrinhas.ajudas', JSON.stringify(L.anotaGastas(gastas(), Biomas.bloco(f), usadas))); };
@@ -1153,22 +1154,31 @@
     rodando = false; V.arraste = null; V.bomba = false; dica(''); $('geada').classList.remove('on'); tut = null; mostraTut();
     if (V.aviao) { mundo.remove(V.aviao.g); if (V.aviao.bomba) mundo.remove(V.aviao.bomba); V.aviao = null; }   // não deixa avião parado no ar atrás da tela de fim
     const venceu = estado === 'venceu';
+    const ultima = faseAtual === L.FASES.length - 1;
+    const est = venceu ? (J.t < 60 ? 3 : J.t < 150 ? 2 : 1) : 0;
     if (venceu) {
       guarda.poe('torrinhas.fase', Math.max(salvo(), Math.min(faseAtual + 1, L.FASES.length - 1)));
       if (!J.fase.tutorial) gasta(faseAtual, J.usadas);
-      if (faseAtual === L.FASES.length - 1) guarda.poe('torrinhas.zerou', '1');
+      if (window.Final) guarda.poe('torrinhas.estrelas', JSON.stringify(window.Final.anotaEstrela(estrelas(), faseAtual, est)));
+      if (ultima) guarda.poe('torrinhas.zerou', '1');
       som.vence(); conta('venceu');
-      if (faseAtual === L.FASES.length - 1 && window.Convite) window.Convite.mostra(() => !$('fim').hidden && J && J.estado === 'venceu');   // zerou: convite do site
-      for (let i = 0; i < 6; i++) timers.push(setTimeout(() => confete((Math.random() - 0.5) * 8, 3, (Math.random() - 0.5) * 10, [0x3d8bfd, 0xffe066, 0xff5a5f, 0x7cc95e][i % 4], 26, 5), i * 160));
+      const rajadas = ultima ? 30 : 6;                                // fase 100: festa maior
+      for (let i = 0; i < rajadas; i++) timers.push(setTimeout(() => confete((Math.random() - 0.5) * 8, 3, (Math.random() - 0.5) * 10, [0x3d8bfd, 0xffe066, 0xff5a5f, 0x7cc95e][i % 4], 26, 5), i * 160));
     } else { som.perde(); conta('perdeu'); }
-    const est = venceu ? (J.t < 60 ? 3 : J.t < 150 ? 2 : 1) : 0;
-    timers.push(setTimeout(() => {
+    const mostraFim = () => {
       $('fimTitulo').textContent = venceu ? 'Vitória!' : 'Derrota';
       $('fimTitulo').style.color = venceu ? '#3d8bfd' : '#ff5a5f';
       $('fimEstrelas').innerHTML = venceu ? [0, 1, 2].map(i => `<span style="animation-delay:${0.15 + i * 0.15}s;opacity:${i < est ? 1 : 0.2}">★</span>`).join('') : '';
       $('fimTexto').textContent = venceu ? `Ilha conquistada em ${Math.round(J.t)} s` : 'Seus castelos caíram. Tente de novo!';
-      $('bProxima').hidden = !venceu || faseAtual >= L.FASES.length - 1;
+      $('bProxima').hidden = !venceu || ultima;
       $('fim').hidden = false;
+    };
+    const convite = () => { if (window.Convite) window.Convite.mostra(() => !$('fim').hidden && J && J.estado === 'venceu'); };   // site: convite para pedir um jogo
+    timers.push(setTimeout(() => {
+      if (venceu && ultima && window.Final) {                         // zerou: comemoração do final, depois a tela de vitória
+        window.Final.mostra({ estrelas: window.Final.totalEstrelas(estrelas()), max: L.FASES.length * 3, app: !!Loja,
+          aoFechar: () => { mostraFim(); convite(); } });
+      } else { mostraFim(); if (venceu && ultima) convite(); }
     }, venceu ? 1100 : 700));
   }
 
