@@ -5,7 +5,9 @@
 (function (root) {
   'use strict';
   const INSTAGRAM = 'https://www.instagram.com/hrogamesx/';
-  const PLAY = 'https://play.google.com/store/apps/developer?id=HRO+Games';
+  const PLAY = 'https://play.google.com/store/apps/developer?id=HRO+Games';   // usar quando o primeiro jogo estiver publicado
+  const SITE = 'https://hrcodes.github.io/jogos/';
+  const YOUTUBE = 'https://www.youtube.com/@HROGAMESX';                            // endereço do canal da HRO Games (preencher quando o canal existir)
 
   // melhores estrelas por fase: { "12": 3, "13": 2, ... } (só guarda se melhorou)
   const anotaEstrela = (tab, f, est) => {
@@ -68,8 +70,8 @@
       <p class="sub">Do Jardim à Cidadela nas Nuvens, todas as torres são suas.</p>
       <p class="total">★ ${opts.estrelas} de ${opts.max} estrelas</p>
       <div class="breve">Em breve: Batalha das Torres 2<small>Siga a HRO Games para saber primeiro</small></div>
-      <button class="btn" id="fMais">Ver mais jogos da HRO Games</button>
       <button class="btn" id="fInsta">Seguir no Instagram</button>
+      ${YOUTUBE ? '<button class="btn" id="fYoutube">Ver no YouTube</button>' : ''}
       <div class="trava" id="fTrava" hidden></div>
       <button class="btn cinza" id="fFecha">Continuar</button></div>`;
     d.body.appendChild(tela);
@@ -82,12 +84,12 @@
       box.innerHTML = `<p>Para adultos: quanto é ${q.texto}?</p><div class="opcoes">${q.opcoes.map(n => `<button class="btn cinza" data-n="${n}">${n}</button>`).join('')}</div>`;
       box.querySelectorAll('button').forEach(b => { b.onclick = () => { box.hidden = true; if (+b.dataset.n === q.certa) abre(url); }; });
     };
-    tela.querySelector('#fMais').onclick = () => trava(opts.app ? PLAY : new URL('../', root.location.href).href);
+    if (YOUTUBE) tela.querySelector('#fYoutube').onclick = () => trava(YOUTUBE);
     tela.querySelector('#fInsta').onclick = () => trava(INSTAGRAM);
     tela.querySelector('#fFecha').onclick = () => { tela.remove(); if (opts.aoFechar) opts.aoFechar(); };
   }
 
-  const api = { anotaEstrela, totalEstrelas, pergunta, mostra, INSTAGRAM, PLAY };
+  const api = { anotaEstrela, totalEstrelas, pergunta, mostra, INSTAGRAM, YOUTUBE, PLAY, SITE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Final = api;
 })(typeof window !== 'undefined' ? window : globalThis);

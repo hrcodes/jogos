@@ -37,3 +37,7 @@ test('links do final são da HRO Games', () => {
   assert.match(F.INSTAGRAM, /^https:\/\/www\.instagram\.com\/hrogamesx\/$/);
   assert.match(F.PLAY, /^https:\/\/play\.google\.com\/store\/apps\/developer\?id=HRO\+Games$/);
 });
+
+test('YouTube, quando preenchido, é um endereço do youtube.com', () => {
+  if (F.YOUTUBE) assert.match(F.YOUTUBE, /^https:\/\/(www\.)?youtube\.com\//);
+});
