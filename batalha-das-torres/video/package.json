@@ -9,7 +9,9 @@
     "studio": "remotion studio",
     "render": "remotion render Propaganda saida/propaganda.mp4 && remotion render PropagandaDeitada saida/propaganda-16x9.mp4",
     "previa": "sh scripts/previa.sh",
-    "tudo": "npm run musica && npm run capturar && npm run render && npm run previa"
+    "tudo": "npm run musica && npm run capturar && npm run render && npm run previa",
+    "icone": "node scripts/icone.mjs",
+    "fumaca": "node scripts/fumaca.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.547",

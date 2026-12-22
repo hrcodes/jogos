@@ -1,0 +1,26 @@
+{
+  "name": "batalha-das-torres-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Batalha das Torres como app Android (Capacitor): 11 fases grátis, compra única libera o resto; edição de teste até a fase 90.",
+  "scripts": {
+    "web": "node scripts/monta-www.js",
+    "sync": "npm run web && npx cap sync android",
+    "sync:teste": "EDICAO=teste npm run sync",
+    "abre": "npx cap open android",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.3.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.3.0",
+    "@capawesome/capacitor-app-update": "8.1.1",
+    "@capgo/native-purchases": "^8.11.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.3.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

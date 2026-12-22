@@ -6,7 +6,7 @@ const { joga } = require('./robo.js');
 const roda = (J, s, dt = 1 / 30) => { for (let t = 0; t < s; t += dt) L.passo(J, dt); return J; };
 // fase mínima: uma casa minha, um alvo neutro e um inimigo longe (para a partida não acabar), sem IA
 function mini(nivelMeu = 20, nivelAlvo = 5, extra = []) {
-  const J = L.nova(0); J.ias = [];
+  const J = L.nova(0); J.ias = []; J.calmo = false;      // fase 1 é o tutorial (calmo): aqui o inimigo joga
   J.predios = [[0, 4, 1, nivelMeu], [0, -2, 0, nivelAlvo], ...extra, [40, 40, 2, 1]].map(([x, z, dono, nivel, tipo], id) =>
     ({ id, tipo: tipo || 'casa', x, z, dono, nivel, wt: 1, max: 64, cresce: 0, tiro: 0, mira: 0 }));
   return J;
@@ -254,16 +254,24 @@ test('curva de dificuldade sobe devagar no meio e chega ao mesmo topo na fase 10
   assert.ok(Math.abs(L.gera(100, 0).d - 2.4) < 1e-9, 'topo igual');
 });
 
-test('ajuda: um uso por fase; alvo inválido não gasta', () => {
+test('ajuda: cada uma uma vez por mundo; alvo inválido não gasta', () => {
   const J = mini(20, 7, [[3, -3, 2, 30]]);
-  assert.equal(J.ajuda, true);
+  assert.deepEqual(J.ajudas, { bomba: true, reforco: true, congela: true });
   assert.equal(L.ajuda(J, 'bomba', 1), false, 'neutro não é alvo de bombardeio');
   assert.equal(L.ajuda(J, 'bomba', 0), false, 'o meu também não');
   assert.equal(L.ajuda(J, 'xyz'), false);
-  assert.equal(J.ajuda, true, 'tentativa inválida não gasta');
+  assert.equal(J.ajudas.bomba, true, 'tentativa inválida não gasta');
   assert.equal(L.ajuda(J, 'reforco'), true);
-  assert.equal(J.ajuda, false);
-  assert.equal(L.ajuda(J, 'congela'), false, 'só uma vez por fase');
+  assert.equal(J.ajudas.reforco, false);
+  assert.equal(L.ajuda(J, 'reforco'), false, 'a mesma ajuda não repete');
+  assert.equal(L.ajuda(J, 'congela'), true, 'outra ajuda ainda vale na mesma fase');
+  assert.deepEqual(J.usadas, ['reforco', 'congela'], 'a fase anota o que gastou (o jogo guarda ao vencer)');
+});
+
+test('ajuda: a que já foi gasta neste mundo começa a fase indisponível', () => {
+  const J = L.nova(12, 1, undefined, { bomba: true, reforco: false, congela: true });
+  assert.equal(L.ajuda(J, 'reforco'), false);
+  assert.equal(L.ajuda(J, 'congela'), true);
 });
 
 test('ajuda bombardeio: avião cruza e tira metade do nível do prédio inimigo e mata tropas perto', () => {
@@ -287,7 +295,8 @@ test('ajuda bombardeio: se o alvo deixou de ser inimigo durante o voo, a ajuda v
   assert.equal(L.ajuda(J, 'bomba', 2), true);
   J.predios[2].dono = 1;
   roda(J, L.AJUDA.voo + 0.1);
-  assert.equal(J.ajuda, true, 'ajuda devolvida');
+  assert.equal(J.ajudas.bomba, true, 'ajuda devolvida');
+  assert.deepEqual(J.usadas, [], 'e não conta como gasta');
   assert.equal(J.predios[2].nivel, 30, 'nada perdido');
   assert.ok(J.eventos.some(e => e.tipo === 'bomba' && e.perdida));
 });
@@ -363,7 +372,7 @@ test('tropas de quem perdeu todos os prédios somem e não ressuscitam a partida
 });
 
 const FEITAS = L.FEITAS;
-for (let f = 0; f < FEITAS; f++)
+for (let f = 1; f < FEITAS; f++)                      // a fase 1 (tutorial) tem teste próprio
   test(`fase ${f + 1} (${L.FASES[f].nome}): dá para vencer e parado perde`, () => {
     const ganhou = [1, 2, 3, 4].filter(s => joga(L.nova(f, s)).estado === 'venceu').length;
     assert.ok(ganhou >= 2, `robô venceu ${ganhou} de 4`);       // o robô é mais fraco que uma pessoa
@@ -516,4 +525,47 @@ test('tanque fora do alcance não atira', () => {
     { id: 901, c: -1, de: 1, para: 0, dono: 2, tipo: 1, hp: 1, atk: 1, vel: 0, ax: L.TANQUE.alcance + 1, az: 0, bx: L.TANQUE.alcance + 1, bz: 5, len: 5, s: 0.01, volta: false, ox: 0, oz: 0 });
   roda(J, L.TANQUE.tiro * 2);
   assert.ok(!J.eventos.some(e => e.tipo === 'tiroTanque'));
+});
+
+test('fase 1 é o tutorial: inimigo parado e sem IA até a hora da luta', () => {
+  assert.equal(L.FASES[0].tutorial, true);
+  const J = L.nova(0, 1), inimigo = J.predios.find(p => p.dono === 2), nivel = inimigo.nivel;
+  assert.equal(J.calmo, true); assert.equal(J.ias.length, 0);
+  roda(J, 20);
+  assert.equal(inimigo.nivel, nivel, 'inimigo não cresce nem ataca enquanto ensina');
+  assert.ok(!J.caminhos.some(c => c.dono === 2));
+});
+
+test('tutorial: crescer mais rápido quando o jogo pede (esperar o nível 10)', () => {
+  const lento = mini(3, 5), rapido = mini(3, 5); rapido.cresceX = 3;
+  roda(lento, 6.5); roda(rapido, 6.5);
+  assert.ok(rapido.predios[0].nivel - 3 >= 3 * (lento.predios[0].nivel - 3) - 1);
+});
+
+test('tutorial: depois de ensinar, dá para vencer a luta e parado perde', () => {
+  const vence = [1, 2, 3].filter(s => { const J = L.nova(0, s); L.luta(J); return joga(J).estado === 'venceu'; }).length;
+  assert.equal(vence, 3);
+  const J = L.nova(0, 1); L.luta(J); roda(J, 600, 1 / 60);
+  assert.equal(J.estado, 'perdeu');
+});
+
+test('ajuda: bomba ainda no ar quando a fase acaba não conta como gasta', () => {
+  const J = mini(20, 7, [[3, -3, 2, 30]]);
+  assert.equal(L.ajuda(J, 'bomba', 2), true);
+  J.predios[2].dono = L.JOGADOR; J.predios[3].dono = L.JOGADOR;   // vence antes de o avião chegar
+  roda(J, 0.1);
+  assert.equal(J.estado, 'venceu');
+  assert.deepEqual(J.usadas, [], 'a bomba não explodiu: não gasta');
+  assert.equal(J.ajudas.bomba, true);
+});
+
+test('ajudas por mundo: o que sobra e o que fica gasto, separado por mundo', () => {
+  assert.deepEqual(L.sobram({}, 1), { bomba: true, reforco: true, congela: true });
+  let g = L.anotaGastas({}, 1, ['reforco']);
+  g = L.anotaGastas(g, 1, ['reforco', 'bomba']);
+  assert.deepEqual(g, { 1: ['reforco', 'bomba'] }, 'sem repetir');
+  assert.deepEqual(L.sobram(g, 1), { bomba: false, reforco: false, congela: true });
+  assert.deepEqual(L.sobram(g, 2), { bomba: true, reforco: true, congela: true }, 'outro mundo começa com tudo');
+  assert.deepEqual(L.anotaGastas(g, 2, []), g, 'vitória sem ajuda não muda nada');
+  for (const ruim of [null, [], 'x', 3]) assert.deepEqual(L.sobram(ruim, 1), { bomba: true, reforco: true, congela: true }, 'dado estragado não quebra o jogo');
 });

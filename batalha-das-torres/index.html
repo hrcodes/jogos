@@ -39,8 +39,20 @@ canvas{display:block;width:100%;height:100%}
 #nome{font-weight:900;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;text-shadow:0 2px 0 #0003;letter-spacing:.3px}
 #forca{width:clamp(36px,10vw,130px);height:8px;border-radius:6px;overflow:hidden;display:flex;background:#fff6;box-shadow:inset 0 2px 0 #0001, 0 2px 0 #0001}
 #forca i{display:block;height:100%;transition:flex-grow .5s cubic-bezier(.2,.8,.2,1)}
-#dica{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26px);transform:translate(-50%,0);background:#fff;padding:12px 18px;border-radius:16px;font-weight:800;font-size:16px;box-shadow:0 6px 0 #0002;max-width:86vw;text-align:center;transition:opacity .35s, transform .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
-#dica.fora{opacity:0;transform:translate(-50%,20px)}
+#dica{position:fixed;left:50%;top:calc(max(var(--hudBaixo,0px), env(safe-area-inset-top)) + 10px);transform:translate(-50%,0);background:#fff;padding:12px 18px;border-radius:16px;font-weight:800;font-size:16px;box-shadow:0 6px 0 #0002;max-width:86vw;text-align:center;transition:opacity .35s, transform .35s cubic-bezier(.2,1.4,.4,1);pointer-events:none}
+#dica.fora{opacity:0;transform:translate(-50%,-16px)}
+/* tutorial: cartão logo abaixo da barra, tela escura com destaque (canvas #foco) e mão mostrando o gesto */
+#foco{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#tut{position:fixed;left:50%;top:calc(max(var(--hudBaixo,0px), env(safe-area-inset-top)) + 10px);transform:translateX(-50%);width:min(420px,92vw);background:#fff;border-radius:20px;padding:14px 16px 12px;box-shadow:0 6px 0 #0003;text-align:center;font-weight:800;font-size:17px;line-height:1.3}
+#tut.novo{animation:tutEntra .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes tutEntra{from{opacity:0;transform:translate(-50%,-12px) scale(.96)}to{opacity:1;transform:translate(-50%,0)}}
+#tut p{margin:0}
+#tut .btn{padding:11px;font-size:18px;margin-top:10px}
+#tutPula{display:block;margin:8px auto 0;border:0;background:none;font:inherit;font-size:13px;font-weight:800;color:var(--tinta);opacity:.55;cursor:pointer;text-decoration:underline}
+#mao{position:fixed;left:-14px;top:-4px;font-size:46px;line-height:1;pointer-events:none;filter:drop-shadow(0 3px 2px #0006);will-change:transform}
+/* transição de mundo: as bordas ganham a cor do mundo novo e, no clarão, a fase nova entra */
+#virada{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 45%,transparent 30%,var(--cor) 100%)}
+#virada.clarao{background:radial-gradient(circle at 50% 45%,#fff 0%,#fff 35%,var(--cor) 120%)}
 .tela{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#ffffffb0,#7fd6e0e0 70%);backdrop-filter:blur(3px);animation:entra .35s ease-out}
 @keyframes entra{from{opacity:0}to{opacity:1}}
 .cartao{background:#fff;border-radius:28px;padding:26px 22px;width:min(380px,90vw);text-align:center;box-shadow:0 10px 0 #0002;animation:pula .5s cubic-bezier(.2,1.5,.4,1)}
@@ -61,20 +73,37 @@ h2{margin:0 0 10px;font-size:36px;font-weight:900}
 #ajudas button{pointer-events:auto;display:flex;align-items:center;gap:5px;border:0;border-radius:12px;padding:6px 11px 6px 8px;font:inherit;font-size:13px;font-weight:900;color:var(--tinta);background:#fff;box-shadow:0 4px 0 #0002;cursor:pointer;transition:transform .12s,opacity .3s,background .2s}
 #ajudas button span{font-size:18px;line-height:1}
 #ajudas button:active{transform:translateY(3px);box-shadow:0 1px 0 #0002}
-#ajudas button:disabled{opacity:.35;cursor:default}
+#ajudas button:disabled{opacity:.35;cursor:default;filter:grayscale(1)}
 #ajudas button.usada{opacity:1;background:#e9edf3}
 #ajudas button.ativa{background:#ffe066;box-shadow:0 4px 0 #c48a00;animation:pulsa .8s ease-in-out infinite alternate}
 #ajudas button.gelo{background:#d8f3ff;color:#1f6f99}
 @keyframes pulsa{to{transform:scale(1.08)}}
 #fases .bloco{grid-column:1/-1;display:flex;align-items:center;gap:7px;font-weight:900;font-size:13px;padding:8px 2px 0;color:var(--tinta);opacity:.85}
 #fases .bloco i{width:12px;height:12px;border-radius:4px;flex:none}
-#faixaBloco{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;color:#fff;font-weight:900;font-size:34px;letter-spacing:.5px;text-shadow:0 3px 0 #0005,0 0 24px #0006;opacity:0;white-space:nowrap}
+#faixaBloco{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);pointer-events:none;text-align:center;color:#fff;font-weight:900;font-size:clamp(24px,7.5vw,38px);line-height:1.15;letter-spacing:.5px;text-shadow:0 3px 0 #0005,0 0 24px #0006;opacity:0;width:92vw;text-wrap:balance}
 #faixaBloco small{display:block;font-size:14px;letter-spacing:3px;text-transform:uppercase;color:var(--cor);text-shadow:0 2px 0 #0007}
 #faixaBloco.mostra{animation:bloco 2.9s ease-out forwards}
 @keyframes bloco{0%{opacity:0;transform:translate(-50%,-30%) scale(.9)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
 #geada{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px 20px #c8eeffcc;opacity:0;transition:opacity .5s}
 #geada.on{opacity:1}
 @keyframes estrela{from{transform:scale(0) rotate(-40deg)}to{transform:scale(1)}}
+/* abertura: nuvens no começo do mergulho, letreiros e um véu claro que vira o menu (opacidades em abertura.js) */
+#abertura{position:fixed;inset:0;z-index:20;cursor:pointer;transition:opacity .6s ease-out}
+#abertura.sai{opacity:0;pointer-events:none}
+#abertura.sai #abVeu{opacity:1!important}
+#abNuvens{position:absolute;inset:-10%;background:radial-gradient(ellipse 40% 26% at 22% 30%,#fff 0,#fff0 70%),radial-gradient(ellipse 45% 30% at 78% 42%,#fff 0,#fff0 70%),radial-gradient(ellipse 50% 32% at 40% 72%,#fff 0,#fff0 70%),radial-gradient(ellipse 60% 40% at 50% 50%,#ffffffd0 0,#fff0 75%);transform:scale(calc(1 + (1 - var(--o,1)) * .6))}
+#abApresenta,#abTitulo{position:absolute;left:0;right:0;text-align:center;pointer-events:none;opacity:0;color:#fff;font-weight:900;text-shadow:0 3px 0 #0004,0 0 22px #0005}
+#abApresenta{top:38%;font-size:clamp(16px,4.6vw,22px);letter-spacing:4px;text-transform:uppercase}
+#abTitulo{top:calc(env(safe-area-inset-top) + 9vh);font-size:clamp(34px,11vw,56px);letter-spacing:-1px;line-height:1}
+#abVeu{position:absolute;inset:0;background:radial-gradient(circle at 50% 30%,#fff,#bfeef3);opacity:0;pointer-events:none}
+#abPula{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 18px);text-align:center;font-weight:800;font-size:13px;color:#fff;opacity:.75;text-shadow:0 1px 3px #0007;pointer-events:none}
+/* Instagram e YouTube no alto do menu (abrem atrás da trava para adultos) */
+#redes{display:flex;justify-content:flex-end;gap:8px;margin:-10px -6px 4px 0}
+#redes button{width:38px;height:38px;border:0;border-radius:12px;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 0 #0002;transition:transform .1s}
+#redes button:active{transform:translateY(3px);box-shadow:0 1px 0 #0002}
+#redes svg{width:22px;height:22px}
+#rInsta{background:radial-gradient(circle at 30% 107%,#fdf497 0%,#fd5949 45%,#d6249f 60%,#285aeb 90%)}
+#rYoutube{background:#ff0033}
 </style>
 <script defer src="https://cloud.umami.is/script.js" data-website-id="561af630-d906-4919-968e-3b5ab3d055a1" data-domains="hrcodes.github.io" data-exclude-search="true" data-exclude-hash="true"></script>
 </head>
@@ -84,7 +113,7 @@ h2{margin:0 0 10px;font-size:36px;font-weight:900}
   <div id="topo"><button class="btn-r" id="bMenu" aria-label="Menu">☰</button>
     <div id="titulo"><span id="nome"></span><div id="placar"><div id="forca"></div><div id="pct"></div></div></div>
     <div class="lado"><button class="btn-r" id="bSomJ" aria-label="Desligar som">🔊</button><button class="btn-r" id="bReinicia" aria-label="Recomeçar">↻</button></div></div>
-  <div id="ajudas" aria-label="Ajuda: uma por fase">
+  <div id="ajudas" aria-label="Ajudas: cada uma vale uma vez por mundo">
     <button data-a="bomba" title="Bombardeio: metade do nível de um prédio inimigo"><span>💣</span>Bomba</button>
     <button data-a="reforco" title="Reforço: +10 em todos os seus castelos"><span>💪</span>+10</button>
     <button data-a="congela" title="Congelar: inimigos parados por 8 s"><span>❄️</span><b>Congela</b></button>
@@ -92,11 +121,17 @@ h2{margin:0 0 10px;font-size:36px;font-weight:900}
 </div>
 <div id="faixaBloco" hidden></div>
 <div id="geada"></div>
+<div id="virada" hidden></div>
+<canvas id="foco"></canvas>
+<div id="mao" hidden>👆</div>
 <div id="dica" class="fora"></div>
+<div id="tut" hidden><p id="tutTexto"></p><button class="btn" id="tutOk" hidden>Entendi</button><button id="tutPula">Pular tutorial</button></div>
 
 
+<div id="abertura" hidden><div id="abNuvens"></div><div id="abApresenta">HRO Games apresenta</div><div id="abTitulo">Batalha das Torres</div><div id="abVeu"></div><div id="abPula">Toque para pular</div></div>
 <div class="tela" id="menu">
   <div class="cartao">
+    <div id="redes"></div>
     <h1>Batalha das Torres</h1>
     <p class="sub">Ligue suas torres e conquiste a ilha</p>
     <button class="btn" id="bContinua" hidden>Continuar partida</button>
@@ -118,9 +153,12 @@ h2{margin:0 0 10px;font-size:36px;font-weight:900}
 </div>
 
 <script src="lib/three-0.170.0.min.js"></script>
-<script src="src/logica.js?v=3"></script>
-<script src="src/biomas.js?v=1"></script>
+<script src="src/logica.js?v=4"></script>
+<script src="src/biomas.js?v=2"></script>
+<script src="src/tutorial.js?v=1"></script>
+<script src="src/final.js?v=3"></script>
+<script src="src/abertura.js?v=2"></script>
 <script src="../comum/convite.js?v=1"></script>
-<script src="src/main.js?v=4"></script>
+<script src="src/main.js?v=10"></script>
 </body>
 </html>
