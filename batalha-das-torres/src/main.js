@@ -9,7 +9,8 @@
   const ESC = 1.12, ESC_T = 1.5;                    // escala dos prédios e das tropas (a câmera agora enche a tela)
   const guarda = { le: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, poe: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sem storage */ } } };
   const salvo = () => +(guarda.le('torrinhas.fase') || 0);
-  const Loja = window.Loja;                           // só existe no app Android (apps/batalha-das-torres); no site tudo fica liberado
+  const Loja = window.Loja;                           // app Android (apps/batalha-das-torres) ou site com o pagamento ligado (src/loja-site.js)
+  const ehApp = !!(Loja && !Loja.web);                // no app, links para fora abrem no Android; no site, numa aba nova
   const travada = f => !!(Loja && Loja.travada(f));
   // ajudas: cada uma vale uma vez por mundo. Gasta só ao vencer a fase em que foi usada (perdeu ou recomeçou: volta)
   const estrelas = () => { try { return JSON.parse(guarda.le('torrinhas.estrelas') || '{}'); } catch (e) { return {}; } };
@@ -1279,7 +1280,7 @@
     const convite = () => { if (window.Convite) window.Convite.mostra(() => !$('fim').hidden && J && J.estado === 'venceu'); };   // site: convite para pedir um jogo
     timers.push(setTimeout(() => {
       if (venceu && ultima && window.Final) {                         // zerou: comemoração do final, depois a tela de vitória
-        window.Final.mostra({ estrelas: window.Final.totalEstrelas(estrelas()), max: L.FASES.length * 3, app: !!Loja,
+        window.Final.mostra({ estrelas: window.Final.totalEstrelas(estrelas()), max: L.FASES.length * 3, app: ehApp,
           aoFechar: () => { mostraFim(); convite(); } });
       } else { mostraFim(); if (venceu && ultima) convite(); }
     }, venceu ? 1100 : 700));
@@ -1456,14 +1457,14 @@
     };
     const redes = [['rInsta', 'Instagram da HRO Games', ICONE.insta, Final.INSTAGRAM], ['rYoutube', 'YouTube da HRO Games', ICONE.youtube, Final.YOUTUBE]].filter(r => r[3]);
     $('redes').innerHTML = redes.map(([id, nome, svg]) => `<button id="${id}" aria-label="${nome}" title="${nome}">${svg}</button>`).join('');
-    for (const [id, , , url] of redes) $(id).onclick = () => Final.portao(url, !!Loja);
+    for (const [id, , , url] of redes) $(id).onclick = () => Final.portao(url, ehApp);
   }
 
   // ---------- loja (só no app Android) ----------
   let pedida = null;
   function mostraLoja(f) {
     pedida = f; $('fim').hidden = true; $('menu').hidden = true; $('hud').hidden = true; rodando = false;
-    $('lojaMsg').textContent = ''; rotLoja(); $('loja').hidden = false;
+    $('lojaMsg').textContent = ''; if ($('lojaCodigo')) $('lojaCodigo').hidden = true; rotLoja(); $('loja').hidden = false;
   }
   // texto do cartão vem da loja do app (edição da loja ou de teste); loja antiga sem cartao() fica com o texto padrão
   function cartaoLoja() { return Loja && Loja.cartao ? Loja.cartao() : { titulo: 'A aventura continua!', texto: 'Uma cobrança única libera o jogo todo, até a fase 100. Sem anúncios.', compra: true }; }
@@ -1473,7 +1474,8 @@
     $('lojaTitulo').textContent = c.titulo; $('lojaTexto').textContent = c.texto;
     $('bCompra').hidden = $('bRestaura').hidden = !c.compra;
     $('bLojaVolta').textContent = c.compra ? 'Agora não' : 'Voltar';
-    $('bCompra').textContent = p ? `Liberar tudo por ${p}` : 'Liberar tudo';
+    $('bCompra').textContent = Loja.web ? `Pagar ${p} (Pix ou cartão)` : p ? `Liberar tudo por ${p}` : 'Liberar tudo';
+    if (Loja.web) $('bRestaura').textContent = 'Já tenho o código';
   }
   if (Loja) {
     const div = document.createElement('div');
@@ -1483,8 +1485,31 @@
       <button class="btn" id="bCompra">Liberar tudo</button>
       <button class="btn cinza" id="bRestaura">Já comprei</button>
       <button class="btn cinza" id="bLojaVolta">Agora não</button>
+      <div id="lojaCodigo" hidden>
+        <p class="sub" style="margin:12px 0 6px">Depois de pagar, mande o comprovante no WhatsApp e receba o seu código.</p>
+        <button class="btn cinza" id="bComprovante">Mandar comprovante</button>
+        <input id="codigo" placeholder="HRO-XXXX-XXXX" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de desbloqueio">
+        <button class="btn" id="bCodigo">Liberar com o código</button></div>
       <p class="sub" id="lojaMsg" style="margin:12px 0 0"></p></div>`;
     document.body.appendChild(div);
+    if (Loja.web) {                                    // site: paga pelo link (atrás da trava para adultos) e digita o código
+      const css = document.createElement('style');
+      css.textContent = '#codigo{display:block;width:100%;margin-top:10px;padding:12px;border-radius:14px;border:2px solid #22304a33;font:800 20px ui-monospace,monospace;text-align:center;letter-spacing:1px;color:#22304a;user-select:text;-webkit-user-select:text;touch-action:auto}';
+      document.head.appendChild(css);
+      const abre = url => (window.Final ? Final.portao(url, false) : window.open(url, '_blank', 'noopener'));
+      const mostraCodigo = () => { $('lojaCodigo').hidden = false; $('bRestaura').hidden = true; setTimeout(() => $('codigo').focus(), 50); };
+      $('bComprovante').onclick = () => abre(Loja.contato);
+      $('bCodigo').onclick = async () => {
+        $('bCodigo').disabled = true;
+        const ok = await Loja.usaCodigo($('codigo').value);
+        $('bCodigo').disabled = false;
+        if (ok) { $('codigo').value = ''; $('lojaCodigo').hidden = true; fecha(); }
+        else $('lojaMsg').textContent = 'Código não encontrado. Confira as letras e tente de novo.';
+      };
+      $('codigo').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('bCodigo').click(); });
+      Loja.abrePagamento = () => { abre(Loja.pagamento); mostraCodigo(); };
+      Loja.mostraCodigo = mostraCodigo;
+    }
     const menuLibera = document.createElement('button');
     menuLibera.className = 'btn'; menuLibera.id = 'bLibera'; menuLibera.textContent = '🔓 Liberar todas as fases';
     $('bSom').before(menuLibera);
@@ -1492,6 +1517,7 @@
     const fecha = () => { $('loja').hidden = true; if (pedida !== null && !travada(pedida)) comeca(pedida); else menu(); };
     $('bLojaVolta').onclick = () => { pedida = null; fecha(); };
     $('bCompra').onclick = async () => {
+      if (Loja.web) { Loja.abrePagamento(); return; }
       $('bCompra').disabled = true; $('lojaMsg').textContent = 'Abrindo o Google Play…';
       try {
         const r = await Loja.compra();
@@ -1502,6 +1528,7 @@
       $('bCompra').disabled = false;
     };
     $('bRestaura').onclick = async () => {
+      if (Loja.web) { Loja.mostraCodigo(); return; }
       $('lojaMsg').textContent = 'Procurando sua compra…';
       $('lojaMsg').textContent = (await Loja.restaura()) ? '' : 'Não achei compra nesta conta do Google.';
       if (Loja.liberado()) fecha();
@@ -1516,6 +1543,7 @@
     somLigado = !somLigado; guarda.poe('torrinhas.som', somLigado ? '1' : '0'); acordaAudio(); rotSom();
     if (saida) saida.gain.setTargetAtTime(somLigado ? VOL : 0, audio.currentTime, 0.04);     // desligar cala também o que já estava tocando
   };
+  if (window.Instalar) Instalar.botao($('bInstala'));      // site: instalar como app (no app Android o botão fica escondido)
   $('bSom').onclick = trocaSom; $('bSomJ').onclick = trocaSom;       // no menu e na barra do jogo (sem pausar)
   rotSom();
 

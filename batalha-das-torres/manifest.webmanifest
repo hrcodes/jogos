@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Batalha das Torres",
+  "short_name": "Batalha",
+  "description": "Ligue seus castelos e conquiste a ilha! 100 fases em 10 mundos. Por HRO Games.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#7fd6e0",
+  "theme_color": "#7fd6e0",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone-mascaravel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

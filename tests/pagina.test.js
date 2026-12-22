@@ -41,7 +41,7 @@ test('janela da encomenda: preço, passos, temas, quem criou e contatos', () => 
   assert.ok(dlg.length > 0, 'sem <dialog class="encomenda">');
   for (const t of ['a partir de</span>', '79,90', '3 fases e um chefão garantidos', 'Consulte os preços', 'Você manda a foto pelo WhatsApp', 'Olá, meu nome é Helder!', 'Sou especialista e líder em desenvolvimento de sistemas há mais de 20 anos',
     'Aniversário', 'Namoro', 'Família', 'Time do trabalho', 'Escola', 'Empresa', 'Clientes',
-    'wa.me/5515991641573', 'instagram.com/heldramos', 'linkedin.com/in/helder-ramos', 'class="fechar"'])
+    'wa.me/5515991641573', 'instagram.com/hrogamesx', 'youtube.com/@HROGAMESX', 'mailto:hrogamesx@gmail.com', 'linkedin.com/in/helder-ramos', 'class="fechar"'])
     assert.ok(dlg.includes(t), `janela sem "${t}"`);
   assert.ok(dlg.indexOf('Olá, meu nome') < dlg.indexOf('Transformo você'), 'quem cria vem antes da oferta');
   assert.ok(/getElementById\('abre-encomenda'\)[\s\S]*showModal/.test(html), 'o botão precisa abrir a janela');
@@ -183,7 +183,7 @@ test('abertura: sem botão de som; com o áudio bloqueado a animação segue mud
 
 test('cartão do link (WhatsApp): título, descrição e foto que existe e é leve', () => {
   const og = n => (html.match(new RegExp(`<meta property="og:${n}" content="([^"]+)"`)) || [])[1];
-  assert.ok(og('title').includes('Helder') && og('description'));
+  assert.ok(og('title').includes('HRO Games') && og('description'));
   const img = og('image'), base = 'https://hrcodes.github.io/jogos/'; assert.ok(img.startsWith(base), 'a foto precisa do endereço completo');
   assert.ok(fs.statSync(path.join(raiz, img.slice(base.length).split('?')[0])).size < 300 * 1024, 'foto pesada: o WhatsApp pode não mostrar');
 });
@@ -225,8 +225,8 @@ test('cartão do link: cada jogo da vitrine tem título, descrição com o autor
   assert.ok(jogos.length >= 3);
   for (const j of jogos) {
     const t = ler(`${j}/index.html`), og = p => (t.match(new RegExp(`<meta property="og:${p}" content="([^"]*)"`)) || [])[1] || '';
-    assert.match(og('title'), /Jogos do Helder$/, j);
-    assert.match(og('description'), /Por Helder Oliveira$/, j);
+    assert.match(og('title'), /\| HRO Games$/, j);
+    assert.match(og('description'), /Por HRO Games$/, j);
     assert.equal(og('url'), `https://hrcodes.github.io/jogos/${j}/`);
     assert.ok(og('image').startsWith(`https://hrcodes.github.io/jogos/img/compartilhar-${j}.jpg`), j);
     const foto = fs.statSync(path.join(raiz, `img/compartilhar-${j}.jpg`));
