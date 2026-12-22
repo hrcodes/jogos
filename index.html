@@ -45,7 +45,7 @@
   interpolate-size:allow-keywords}
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:100vh;color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.6;
-  background:url(img/marca/confete.svg) 0 0/420px repeat,radial-gradient(ellipse 80% 50% at 50% -10%,rgba(255,107,87,.22),transparent 70%),radial-gradient(ellipse 60% 40% at 100% 45%,rgba(79,209,255,.07),transparent 70%),linear-gradient(#041a2b,#06263d 60%);background-color:var(--bg);
+  background:url(img/marca/confete.svg) 0 0/420px repeat,radial-gradient(ellipse 90% 55% at 50% -10%,rgba(255,107,87,.3),transparent 70%),radial-gradient(ellipse 60% 40% at 100% 45%,rgba(79,209,255,.07),transparent 70%),linear-gradient(#041a2b,#06263d 60%);background-color:var(--bg);
   padding:var(--s7) 20px var(--s5)}
 main{max-width:900px;margin:0 auto}
 h1,h2,h3,.preco,.cta,.comprar,.play,.card-video b,.quem b{font-family:Fredoka,system-ui,sans-serif}
@@ -125,9 +125,7 @@ dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2)
 .novidade:hover{transform:translateY(-2px)}
 .novidade b{padding:5px 9px 4px;background:var(--coral);color:#fff;font:400 10px/1.4 "Press Start 2P",Fredoka,system-ui,sans-serif;clip-path:var(--px);text-shadow:1px 1px 0 #021019}
 .vitrines{display:grid;gap:var(--s5);margin-top:var(--s5)}
-.vitrine h2{display:flex;align-items:center;gap:12px;font:700 clamp(23px,4vw,28px)/1.2 Fredoka,system-ui,sans-serif}
-.vitrine h2 .bt{flex:none;display:grid;place-items:center;width:34px;height:34px;padding-top:3px;background:var(--sun);color:#06263d;font:400 14px/1 "Press Start 2P",monospace;clip-path:var(--px);box-shadow:inset 0 0 0 3px #021019,inset 0 -5px 0 rgba(2,16,25,.25)}
-.vitrine.livres h2 .bt{background:var(--verde)}
+.vitrine h2{font:700 clamp(23px,4vw,28px)/1.2 Fredoka,system-ui,sans-serif}
 .vitrine .sub{color:var(--muted);font-size:15.5px;line-height:1.5;margin-top:4px}
 .vitrine.pers{padding:var(--s4);border-radius:calc(var(--r) + 8px);background:linear-gradient(135deg,rgba(255,209,102,.16),rgba(255,209,102,.04));border:1px solid rgba(255,209,102,.45)}
 .vitrine.pers h2{color:var(--sun)}
@@ -140,7 +138,7 @@ dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2)
 .card-video:hover{transform:translateY(-4px);border-color:rgba(79,209,255,.6);box-shadow:0 16px 40px rgba(0,0,0,.3),0 0 30px rgba(79,209,255,.15)}
 .previa{position:relative;aspect-ratio:16/9;background:#000}
 .previa video,.previa img{display:block;width:100%;height:100%;object-fit:cover}
-.play{z-index:2;position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;font:400 12px/1.3 "Press Start 2P",Fredoka,system-ui,sans-serif;color:#fff;background:rgba(2,16,25,.85);padding:10px 14px 9px;clip-path:var(--px);box-shadow:inset 0 0 0 2px rgba(255,255,255,.85);transition:transform .2s}
+.play{z-index:2;position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;border:2px solid rgba(255,255,255,.85);cursor:pointer;font-weight:700;font-size:16px;color:#fff;background:rgba(6,38,61,.82);padding:9px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:transform .2s}
 .play:hover,.play:focus-visible{transform:scale(1.06)}
 .card-video .play span{font-size:12px;color:inherit}
 .card-video .new{position:absolute;z-index:1;bottom:14px;right:14px;padding:7px 11px 6px;background:var(--coral);color:#fff;font:400 13px/1.3 "Press Start 2P",Fredoka,system-ui,sans-serif;transform:rotate(5deg);clip-path:var(--px);text-shadow:2px 2px 0 #021019;box-shadow:inset 0 -4px 0 rgba(2,16,25,.3)}
@@ -150,14 +148,9 @@ dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2)
 .card-video span{color:var(--muted);font-size:15.5px;line-height:1.65}
 .card-video a::after{content:"";position:absolute;inset:0;border-radius:var(--r)} /* tocar em qualquer parte do card joga */
 .card-video a:focus-visible{outline:0}.card-video a:focus-visible::after{outline:3px solid var(--accent);outline-offset:-3px}
-.card-video .jogar{margin-top:auto;display:flex;align-items:center;justify-content:center;min-height:48px;padding:8px 14px 12px;background:var(--cor,var(--sun));color:#06263d;font:400 14px/1.3 "Press Start 2P",Fredoka,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.02em;text-align:center;white-space:nowrap;clip-path:var(--px);box-shadow:inset 0 -6px 0 rgba(2,16,25,.28),inset 0 0 0 3px #021019;transition:transform .15s,box-shadow .15s}
-.card-video:hover .jogar{transform:translateY(-2px);filter:brightness(1.06)}
-.card-video:active .jogar{transform:translateY(3px);box-shadow:inset 0 -2px 0 rgba(2,16,25,.28),inset 0 0 0 3px #021019}
-/* cada jogo puxa uma cor dos botões do logo */
-.vitrine.pers .card-video:nth-child(4n+1),.vitrine.livres .card-video:nth-child(4n+3){--cor:var(--sun)}
-.vitrine.pers .card-video:nth-child(4n+2),.vitrine.livres .card-video:nth-child(4n+4){--cor:var(--accent)}
-.vitrine.livres .card-video:nth-child(4n+1),.vitrine.pers .card-video:nth-child(4n+3){--cor:var(--coral)}
-.vitrine.livres .card-video:nth-child(4n+2),.vitrine.pers .card-video:nth-child(4n+4){--cor:var(--verde)}
+.card-video .jogar{margin-top:auto;display:flex;align-items:center;justify-content:center;min-height:48px;padding:6px 18px;border-radius:999px;background:var(--sun);color:#06263d;font:700 19px/1.2 Fredoka,system-ui,sans-serif;box-shadow:0 4px 0 #c9962f;transition:transform .15s,box-shadow .15s}
+.card-video:hover .jogar{transform:translateY(-2px);box-shadow:0 6px 0 #c9962f}
+.card-video:active .jogar{transform:translateY(3px);box-shadow:0 1px 0 #c9962f}
 
 /* player do vídeo completo */
 dialog.video{margin:auto;border:0;padding:0;background:transparent;max-width:min(96vw,1280px);max-height:92vh;overflow:visible}
@@ -218,13 +211,17 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 @keyframes ab-susto{0%,66%{opacity:0;transform:scale(0)}69%{opacity:1;transform:scale(1.3)}71%,77%{opacity:1;transform:none}81%,100%{opacity:0;transform:none}}
 .ab-clique{animation-name:ab-clique;transform-origin:200px 258px}
 @keyframes ab-clique{0%,51%{opacity:0;transform:scale(.5)}52%{opacity:1}56%,100%{opacity:0;transform:scale(1.4)}}
-/* os quatro botões do logo na mão dele: acendem H, R, O e X, e o último abre o site */
-.ab-bt{opacity:.35}
+/* o controle na mão dele: os quatro botões acendem (amarelo, azul, coral, verde), o controle brilha e o site abre */
+.ab-bt{opacity:0}
+.ab-brilho{opacity:0;animation-name:ab-brilho;transform-origin:200px 260px}
+@keyframes ab-brilho{0%,51%{opacity:0;transform:scale(.8)}53%{opacity:.8;transform:scale(1.1)}62%,100%{opacity:0;transform:scale(1.6)}}
+.ab-corpo{animation-name:ab-corpo}
+@keyframes ab-corpo{0%,51%{fill:#fff}53%,58%{fill:#fff3cf}64%,100%{fill:#fff}}
 .ab-b1{animation-name:ab-b1}.ab-b2{animation-name:ab-b2}.ab-b3{animation-name:ab-b3}.ab-b4{animation-name:ab-b4}
-@keyframes ab-b1{0%,40%{opacity:.35}41%,100%{opacity:1}}
-@keyframes ab-b2{0%,44%{opacity:.35}45%,100%{opacity:1}}
-@keyframes ab-b3{0%,48%{opacity:.35}49%,100%{opacity:1}}
-@keyframes ab-b4{0%,51%{opacity:.35}52%,100%{opacity:1}}
+@keyframes ab-b1{0%,40%{opacity:0}41%,100%{opacity:1}}
+@keyframes ab-b2{0%,44%{opacity:0}45%,100%{opacity:1}}
+@keyframes ab-b3{0%,48%{opacity:0}49%,100%{opacity:1}}
+@keyframes ab-b4{0%,51%{opacity:0}52%,100%{opacity:1}}
 
 /* ===== computador: o jogo novo grande e os outros empilhados ao lado; o recado fica ao lado do título ===== */
 @media (min-width:1000px){
@@ -269,7 +266,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   .grid{grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
   .card-video a>span:not(.jogar){display:none}
   .card-video b{font-size:16px}
-  .card-video .play{left:8px;bottom:8px;font-size:9px;padding:7px 9px 6px;gap:5px}
+  .card-video .play{left:8px;bottom:8px;font-size:13px;padding:6px 11px;gap:5px}
   .card-video .new{bottom:auto;top:8px;right:8px;font-size:10px;padding:6px 8px 5px}
   /* janela da encomenda mais justa, para o botão do WhatsApp aparecer sem rolar */
   dialog.encomenda{padding:18px 16px 16px}
@@ -283,8 +280,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   .acao{gap:10px;margin-top:12px;padding-top:12px}
   .card-video a{padding:10px 12px 12px;gap:2px}
   .card-video span{font-size:14px;line-height:1.4}
-  .card-video .jogar{margin-top:6px;font-size:10px;min-height:44px;padding:6px 6px 10px}
-  .vitrine h2 .bt{width:28px;height:28px;font-size:11px}
+  .card-video .jogar{margin-top:6px;font-size:16px;min-height:44px;padding:6px 8px}
   .cta{font-size:16px;padding:8px 18px}
   .contato .cta{min-height:44px;padding:8px 16px}
   .comprar{font-size:17px;padding:11px 18px;gap:8px}.links{gap:8px}.links a{width:44px;height:44px}
@@ -319,11 +315,15 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
       </g>
     </g>
     <g class="ab-controle">
-      <rect x="164" y="226" width="72" height="62" rx="20" fill="#06263d" stroke="#021019" stroke-width="4"/>
-      <g class="ab-bt ab-b1"><circle cx="200" cy="242" r="10" fill="#021019"/><circle cx="200" cy="240" r="10" fill="#ffd166" stroke="#021019" stroke-width="3"/><text x="200" y="244.5" text-anchor="middle" font-family="'Press Start 2P',monospace" font-size="9" fill="#06263d">H</text></g>
-      <g class="ab-bt ab-b2"><circle cx="186" cy="258" r="10" fill="#021019"/><circle cx="186" cy="256" r="10" fill="#4fd1ff" stroke="#021019" stroke-width="3"/><text x="186" y="260.5" text-anchor="middle" font-family="'Press Start 2P',monospace" font-size="9" fill="#06263d">R</text></g>
-      <g class="ab-bt ab-b3"><circle cx="214" cy="258" r="10" fill="#021019"/><circle cx="214" cy="256" r="10" fill="#ff6b57" stroke="#021019" stroke-width="3"/><text x="214" y="260.5" text-anchor="middle" font-family="'Press Start 2P',monospace" font-size="9" fill="#06263d">O</text></g>
-      <g class="ab-bt ab-b4"><circle cx="200" cy="274" r="10" fill="#021019"/><circle cx="200" cy="272" r="10" fill="#3be27a" stroke="#021019" stroke-width="3"/><text x="200" y="276.5" text-anchor="middle" font-family="'Press Start 2P',monospace" font-size="9" fill="#06263d">X</text></g>
+      <g transform="translate(200 258) scale(1.45) translate(-200 -258)">
+        <ellipse class="ab-brilho" cx="200" cy="260" rx="54" ry="30" fill="#fff3cf"/>
+        <path class="ab-corpo" d="M176 238h48q20 0 25 22 5 20-7 22-8 1-18-13h-48q-10 14-18 13-12-2-7-22 5-22 25-22z" fill="#fff" stroke="#06263d" stroke-width="3.5"/>
+        <path d="M177 247v14M170 254h14" stroke="#06263d" stroke-width="4.5"/>
+        <circle cx="223" cy="248" r="4.6" fill="#c9d3da" stroke="#06263d" stroke-width="1.8"/><circle class="ab-bt ab-b1" cx="223" cy="248" r="4.6" fill="#ffd166" stroke="#06263d" stroke-width="1.8"/>
+        <circle cx="216" cy="255" r="4.6" fill="#c9d3da" stroke="#06263d" stroke-width="1.8"/><circle class="ab-bt ab-b2" cx="216" cy="255" r="4.6" fill="#4fd1ff" stroke="#06263d" stroke-width="1.8"/>
+        <circle cx="230" cy="255" r="4.6" fill="#c9d3da" stroke="#06263d" stroke-width="1.8"/><circle class="ab-bt ab-b3" cx="230" cy="255" r="4.6" fill="#ff6b57" stroke="#06263d" stroke-width="1.8"/>
+        <circle cx="223" cy="262" r="4.6" fill="#c9d3da" stroke="#06263d" stroke-width="1.8"/><circle class="ab-bt ab-b4" cx="223" cy="262" r="4.6" fill="#3be27a" stroke="#06263d" stroke-width="1.8"/>
+      </g>
     </g>
     <path class="ab-clique" d="M250 236l16-13M150 236l-16-13M258 258h20M142 258h-20" stroke="#fff" stroke-width="7"/>
     <text class="ab-sinal ab-duvida" x="280" y="136" fill="#06263d">?</text>
@@ -345,7 +345,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   </section>
   <div class="vitrines">
     <section class="vitrine pers" aria-labelledby="t-pers">
-      <h2 id="t-pers"><span class="bt" aria-hidden="true">H</span>Jogos personalizados</h2>
+      <h2 id="t-pers">Jogos personalizados</h2>
       <p class="sub">Gente de verdade virou personagem. <button type="button" data-abre-encomenda aria-haspopup="dialog">Quero o meu</button></p>
       <div class="grid">
       <div class="card-video" data-video="julia-naruta/video/saida/">
@@ -363,7 +363,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
       </div>      </div>
     </section>
     <section class="vitrine livres" id="livres" aria-labelledby="t-livres">
-      <h2 id="t-livres"><span class="bt" aria-hidden="true">X</span>Para jogar à vontade</h2>
+      <h2 id="t-livres">Para jogar à vontade</h2>
       <p class="sub">Grátis, sem cadastro.</p>
       <div class="grid">
       <div class="card-video" data-video="batalha-das-torres/video/saida/">
