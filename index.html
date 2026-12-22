@@ -52,9 +52,9 @@ h1,h2,h3,.preco,.cta,.comprar,.play,.card-video b,.quem b{font-family:Fredoka,sy
 
 /* ===== topo ===== */
 /* o logo (os quatro botões H R O X) e o nome em letra de fliperama, como no Instagram e no YouTube */
-header{display:flex;align-items:center;gap:var(--s3)}
+header{display:flex;align-items:center;gap:.35em;font-size:clamp(22px,5.4vw,44px)}
 header .logo{flex:none;width:clamp(64px,13vw,104px);height:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
-header h1{font:400 clamp(22px,5.4vw,44px)/1.25 "Press Start 2P",Fredoka,system-ui,sans-serif;color:var(--accent);text-transform:uppercase;letter-spacing:.02em;text-shadow:.08em .08em 0 var(--sombra)}
+header h1{font:400 clamp(22px,5.4vw,44px)/1.25 "Press Start 2P",Fredoka,system-ui,sans-serif;color:var(--accent);text-transform:uppercase;letter-spacing:0;word-spacing:-.5em;text-shadow:.08em .08em 0 var(--sombra)}
 p.m{color:var(--muted);margin-top:var(--s2);font-size:18px;line-height:1.55;max-width:520px}
 p.m b{color:var(--coral);font-family:Fredoka,system-ui,sans-serif;font-weight:700}
 /* instalar como app: só aparece quando o navegador deixa (ou no iPhone, com os passos) */
@@ -227,7 +227,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 @media (min-width:1000px){
   body{padding-top:var(--s5)}
   main{max-width:clamp(900px,266vh - 860px,1200px);display:grid;grid-template-columns:auto 1fr;column-gap:var(--s4)} /* a largura segue a altura da tela, para caber tudo */
-  header{align-self:end}header .logo{width:88px}header h1{font-size:34px}
+  header{align-self:end;font-size:34px}header .logo{width:88px}header h1{font-size:34px}
   p.m{grid-column:1;margin-top:6px}
   .contato{grid-area:1/2/3/3;margin:0;padding:14px 20px}
   .contato>img{width:56px;height:56px}
@@ -240,7 +240,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   .card-video a{padding:12px 14px 14px;gap:4px}
   .card-video b{font-size:20px}
   .card-video a>span:not(.jogar){font-size:14px;line-height:1.45}
-  .card-video .jogar{margin-top:8px;min-height:44px}
+  .card-video .jogar{margin-top:auto;min-height:44px}
 }
 
 @media (min-width:1000px) and (max-height:800px){ /* notebook: os botões cabem sem rolar */
@@ -254,7 +254,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 @media (max-width:560px){
   /* tudo mais justo, para os jogos aparecerem já na primeira tela: o novo grande e os outros lado a lado */
   body{padding:20px 16px var(--s5)}
-  header{gap:12px}header h1{font-size:clamp(19px,6.2vw,26px)}
+  header{font-size:clamp(19px,6.2vw,26px)}header h1{font-size:clamp(19px,6.2vw,26px)}
   p.m{font-size:15px;margin-top:4px}
   .contato{gap:12px;margin-top:12px;padding:9px 12px;border-radius:18px}
   .contato>img{width:42px;height:42px;border-width:2px;box-shadow:none}
@@ -278,9 +278,9 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   .passos{gap:6px;margin-top:12px}.passos li{padding:7px 12px;font-size:14px;line-height:1.3}.passos li::before{width:26px;height:26px}
   .ocasioes{gap:6px;margin-top:12px}.ocasioes span{font-size:13px;padding:4px 10px}
   .acao{gap:10px;margin-top:12px;padding-top:12px}
-  .card-video a{padding:10px 12px 12px;gap:2px}
+  .card-video a{padding:10px 12px 12px;gap:8px}
   .card-video span{font-size:14px;line-height:1.4}
-  .card-video .jogar{margin-top:6px;font-size:16px;min-height:44px;padding:6px 8px}
+  .card-video .jogar{margin-top:auto;font-size:16px;min-height:44px;padding:6px 8px}
   .cta{font-size:16px;padding:8px 18px}
   .contato .cta{min-height:44px;padding:8px 16px}
   .comprar{font-size:17px;padding:11px 18px;gap:8px}.links{gap:8px}.links a{width:44px;height:44px}
