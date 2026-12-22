@@ -16,19 +16,19 @@ const base = path.join(VIDEO, 'node_modules', '.remotion', 'chrome-headless-shel
 const exe = process.env.CHROME || (fs.existsSync(base) ? fs.readdirSync(base) : []).map(v => path.join(base, v, 'linux64', 'chrome-headless-shell-linux64', 'chrome-headless-shell')).find(p => fs.existsSync(p));
 if (!exe) throw new Error('Chrome não achado: rode "npx remotion browser ensure" (ou passe CHROME=/caminho)');
 
-const b = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--mute-audio', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-async function abre(reduz) {
+const b = await puppeteer.launch({ executablePath: exe, headless: true, args: ['--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+async function abre(reduz, comSom = false) {
   const p = await b.newPage(), erros = [];
   await p.setViewport({ width: 412, height: 860 });
   if (reduz) await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   p.on('pageerror', e => erros.push(e.message));
-  await p.evaluateOnNewDocument(() => {
-    try { localStorage.clear(); localStorage.setItem('torrinhas.som', '0'); localStorage.setItem('torrinhas.fase', '3'); } catch (_) { /* ok */ }
+  await p.evaluateOnNewDocument(som => {
+    try { localStorage.clear(); localStorage.setItem('torrinhas.som', som ? '1' : '0'); localStorage.setItem('torrinhas.fase', '3'); } catch (_) { /* ok */ }
     let agora = 0, fila = [];
     performance.now = () => agora;
     window.requestAnimationFrame = fn => { fila.push(fn); return fila.length; };
     window.__corre = s => { for (let i = 0; i < s * 30; i++) { agora += 1000 / 30; const f = fila; fila = []; for (const fn of f) fn(agora); } };
-  });
+  }, comSom);
   await p.goto(pathToFileURL(PAGINA).href);
   return { p, erros, corre: s => p.evaluate(x => window.__corre(x), s), visivel: id => p.evaluate(i => !document.getElementById(i).hidden, id) };
 }
@@ -65,6 +65,13 @@ await caso('com "reduzir movimento" vai direto ao menu e joga', async () => {
   assert.ok(await visivel('menu'));
   await p.evaluate(() => document.getElementById('bJogar').click());
   await corre(5);
+  assert.deepStrictEqual(erros, []);
+  await p.close();
+});
+await caso('com som ligado a abertura toca vento e espadas sem erro e chega ao menu', async () => {
+  const { p, erros, corre, visivel } = await abre(false, true);
+  await corre(10);
+  assert.ok(await visivel('menu'));
   assert.deepStrictEqual(erros, []);
   await p.close();
 });

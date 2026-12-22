@@ -66,3 +66,23 @@ test('com "reduzir movimento" ligado não tem abertura', () => {
   assert.strictEqual(A.toca(true), false);
   assert.strictEqual(A.toca(false), true);
 });
+
+test('vento: forte no mergulho, mais calmo no voo baixo e mudo quando o véu fecha', () => {
+  const mergulho = A.vento(1.2), voo = A.vento(5.0), fim = A.vento(A.DURACAO);
+  assert.ok(mergulho.vol > voo.vol, 'mergulho venta mais');
+  assert.ok(mergulho.freq > voo.freq, 'mergulho é mais agudo');
+  assert.ok(mergulho.vol <= 0.32, 'nunca estoura');
+  assert.strictEqual(fim.vol, 0);
+});
+
+test('espadas: mais alto perto da câmera, mudo de longe', () => {
+  assert.ok(A.espada(2) > A.espada(8));
+  assert.strictEqual(A.espada(20), 0);
+});
+
+test('a abertura tem poucas estradas (tela limpa): só as fixas, sem IA abrindo novas', () => {
+  const J = L.nova(0, 7, A.FASE, { bomba: false, reforco: false, congela: false });
+  for (const [de, para, dono] of A.ESTRADAS) L.cria(J, de, para, dono);
+  for (let i = 0; i < (A.ANTES + A.DURACAO) * 60; i++) L.passo(J, 1 / 60);
+  assert.ok(J.caminhos.length <= A.ESTRADAS.length);
+});

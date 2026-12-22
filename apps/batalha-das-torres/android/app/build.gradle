@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+// Versão do app = a da edição montada por scripts/monta-www.js (npm run sync / sync:teste), lida do edicao.js copiado.
+// Assim a edição de teste nunca sai com o número da loja, nem o contrário.
+def edicao = file('src/main/assets/public/edicao.js')
+if (!edicao.exists()) throw new GradleException('Falta www/edicao.js no projeto Android: rode "npm run sync" (ou "npm run sync:teste") antes.')
+def textoEdicao = edicao.getText('UTF-8')
+def codigoEdicao = (textoEdicao =~ /"versaoCodigo":(\d+)/)
+def nomeEdicao = (textoEdicao =~ /"versaoNome":"([^"]+)"/)
+if (!codigoEdicao.find() || !nomeEdicao.find()) throw new GradleException('edicao.js sem versaoCodigo/versaoNome: rode "npm run sync" de novo.')
+
 android {
     namespace = "io.github.hrcodes.batalhadastorres"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +16,8 @@ android {
         applicationId "io.github.hrcodes.batalhadastorres"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "1.2.0"
+        versionCode codigoEdicao.group(1) as Integer      // vem de EDICOES em scripts/monta-www.js
+        versionName nomeEdicao.group(1)
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

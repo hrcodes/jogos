@@ -751,7 +751,7 @@
     if (travada(f)) { mostraLoja(f); return; }        // app: da fase 12 em diante só depois da compra
     // primeira fase de um mundo novo: o cenário do mundo anterior vira o novo antes de começar
     if (!direto && Biomas.abreMundo(f, blocoVisto)) { atravessa(f); return; }
-    if (AB) { AB = null; $('abertura').hidden = true; cam.fov = Abertura.LENTE.jogo; }    // jogar antes da abertura terminar
+    if (AB) { somAberturaDesliga(); AB = null; $('abertura').hidden = true; cam.fov = Abertura.LENTE.jogo; }    // jogar antes da abertura terminar
     TR = null; $('virada').hidden = true;
     faseAtual = f; J = L.nova(f, (Math.random() * 1e6) | 0, undefined, L.FASES[f].tutorial ? undefined : sobram(f));
     tut = J.fase.tutorial ? Tutorial.novo() : null; mostraTut();
@@ -809,6 +809,7 @@
     AB = { t: 0 }; rodando = true;
     $('hud').hidden = true; $('menu').hidden = true; $('fim').hidden = true;
     const el = $('abertura'); el.hidden = false; el.classList.remove('sai'); animaAbertura();
+    somAberturaLiga();
   }
   function animaAbertura() {
     const t = AB.t, q = Abertura.pose(t);
@@ -818,8 +819,61 @@
     $('abApresenta').style.opacity = Abertura.apresenta(t);
     $('abTitulo').style.opacity = Abertura.titulo(t);
     $('abVeu').style.opacity = Abertura.veu(t);
+    somAbertura(t);
   }
+  // som da abertura (direto na saída, sem o filtro que corta o agudo das espadas): vento + espadas batendo
+  let SA = null;
+  function somAberturaLiga() {
+    $('abPula').textContent = 'Toque para pular';
+    if (!somLigado) return;
+    acordaAudio();
+    if (!audio) return;
+    try {
+      const sr = audio.sampleRate, ruido = (seg, grave) => {
+        const b = audio.createBuffer(1, Math.floor(sr * seg), sr), d = b.getChannelData(0);
+        let m = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; m = grave ? 0.97 * m + 0.03 * w : w; d[i] = grave ? m * 5 : w; }
+        return b;
+      };
+      const mestre = audio.createGain(); mestre.gain.value = 1; mestre.connect(audio.destination);
+      const fonte = audio.createBufferSource(); fonte.buffer = ruido(2, true); fonte.loop = true;
+      const filtro = audio.createBiquadFilter(); filtro.type = 'bandpass'; filtro.frequency.value = 400; filtro.Q.value = 0.8;
+      const g = audio.createGain(); g.gain.value = 0;
+      fonte.connect(filtro).connect(g).connect(mestre); fonte.start();
+      SA = { mestre, fonte, filtro, g, estalo: ruido(0.06, false), ultima: 0, mudo: false };
+      setTimeout(() => {                               // navegador sem gesto ainda (o app libera): o 1º toque liga o som, o 2º pula
+        if (SA && AB && audio.state !== 'running') { SA.mudo = true; $('abPula').textContent = 'Toque para ouvir'; }
+      }, 400);
+    } catch (e) { SA = null; }
+  }
+  function somAbertura(t) {
+    if (!SA) return;
+    const v = Abertura.vento(t), agora = audio.currentTime;
+    SA.g.gain.setTargetAtTime(v.vol, agora, 0.12); SA.filtro.frequency.setTargetAtTime(v.freq, agora, 0.12);
+  }
+  function espada(x, z) {                                // tlin metálico: parciais desafinadas que somem rápido + estalo do golpe
+    if (!SA || audio.state !== 'running') return;
+    const agora = audio.currentTime; if (agora - SA.ultima < 0.11) return; SA.ultima = agora;
+    const vol = Abertura.espada(Math.hypot(cam.position.x - x, cam.position.y, cam.position.z - z)); if (vol <= 0.005) return;
+    const t0 = agora + Math.random() * 0.03;
+    for (const [f, d, k] of [[1870, 0.32, 1], [2790, 0.24, 0.6], [4130, 0.16, 0.45], [5310, 0.1, 0.3]]) {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = f * (0.96 + Math.random() * 0.08);
+      g.gain.setValueAtTime(vol * k, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      o.connect(g).connect(SA.mestre); o.start(t0); o.stop(t0 + d + 0.02);
+    }
+    const s = audio.createBufferSource(), hp = audio.createBiquadFilter(), g = audio.createGain();
+    s.buffer = SA.estalo; hp.type = 'highpass'; hp.frequency.value = 2500;
+    g.gain.setValueAtTime(vol * 0.7, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+    s.connect(hp).connect(g).connect(SA.mestre); s.start(t0);
+  }
+  function somAberturaDesliga() {
+    if (!SA) return;
+    const { mestre, fonte } = SA; SA = null;
+    try { mestre.gain.setTargetAtTime(0, audio.currentTime, 0.15); setTimeout(() => { try { fonte.stop(); mestre.disconnect(); } catch (e) { /* já parou */ } }, 900); } catch (e) { /* sem áudio */ }
+  }
+
   function fimAbertura() {
+    somAberturaDesliga();
     AB = null; rodando = false; J = null; V = null; limpaParts(); dica('');   // confete e fumaça da batalha de mentira não ficam por cima do menu
     cam.fov = Abertura.LENTE.jogo; cam.updateProjectionMatrix();
     for (const k in I) I[k].count = 0;                  // sem partida, as tropas da abertura não ficam paradas na ilha do menu
@@ -830,7 +884,11 @@
     setTimeout(() => { if (!AB) el.hidden = true; }, 700);
     menu();
   }
-  $('abertura').addEventListener('pointerdown', () => { if (AB) AB.t = Abertura.pula(AB.t); });
+  $('abertura').addEventListener('pointerdown', () => {
+    if (!AB) return;
+    if (SA && SA.mudo) { SA.mudo = false; $('abPula').textContent = 'Toque para pular'; return; }   // 1º toque só liga o som
+    AB.t = Abertura.pula(AB.t);
+  });
   let blocoVisto = -1;
   // gera com folga as texturas do próximo bloco, para a troca não travar
   function preparaProximo(f) {
@@ -875,7 +933,7 @@
   const VIRADA = { cores: 2.6, clarao: 3.0, fim: 3.6 };            // segundos
   function atravessa(f) {
     limpaTimers(); dedo = null; tut = null; mostraTut();
-    if (AB) { AB = null; $('abertura').hidden = true; cam.fov = Abertura.LENTE.jogo; cam.updateProjectionMatrix(); }
+    if (AB) { somAberturaDesliga(); AB = null; $('abertura').hidden = true; cam.fov = Abertura.LENTE.jogo; cam.updateProjectionMatrix(); }
     limpaParts();
     J = null; V = null; rodando = false; dica('');
     $('hud').hidden = true; $('menu').hidden = true; $('fim').hidden = true; $('geada').classList.remove('on');
@@ -1026,7 +1084,7 @@
       vivos.add(c.id); let f = V.caminhos.get(c.id);
       if (!f) {
         f = faixa(COR[c.dono]); poeFaixa(f, c.ax, c.az, c.bx, c.bz); mundo.add(f); f.userData.cresce = 0; V.caminhos.set(c.id, f);
-        if (J.predios[c.de].wt === 4) { f.material.depthTest = false; f.renderOrder = 6; }   // rota aérea: aparece por cima de prédio e pedra
+        if (J.predios[c.de].wt === 4 && !AB) { f.material.depthTest = false; f.renderOrder = 6; }   // rota aérea: aparece por cima de prédio e pedra (na abertura não: de perto ficaria por cima de tudo)
       }
       const oposta = J.caminhos.some(o => o.de === c.para && o.para === c.de && o.dono !== c.dono);
       const meta = oposta ? 0.5 : 1; f.userData.cresce += (meta - f.userData.cresce) * Math.min(1, dt * 6);
@@ -1171,8 +1229,8 @@
           if (agoraS - somTanque > 0.3) { somTanque = agoraS; som.canhao(); } break;
         case 'repasse': if (v && agoraS - (v.ultRepasse || 0) > 0.18) { v.ultRepasse = agoraS; confete(p.x, 1.8, p.z, 0xffd84d, 2, 1.6); } break;
         case 'cresce': if (v) v.pop = Math.max(v.pop, 0.25); break;
-        case 'golpe': if (v) { v.treme = 1; som.golpe(); } break;
-        case 'briga': fumaca(e.x, e.z, 2); confete(e.x, 0.2, e.z, COR[e.donos[0]], 2, 1.5); som.golpe(); break;
+        case 'golpe': if (v) { v.treme = 1; som.golpe(); if (AB) espada(p.x, p.z); } break;
+        case 'briga': if (AB) espada(e.x, e.z); fumaca(e.x, e.z, 2); confete(e.x, 0.2, e.z, COR[e.donos[0]], 2, 1.5); som.golpe(); break;
         case 'acerto': fumaca(e.x, e.z, 1); break;
         case 'morre': break;
         case 'tiro': if (v) { confete(p.x, 1.45, p.z, 0xffd166, 3, 1.2); som.tiro(); } break;
@@ -1376,7 +1434,7 @@
       `<button data-f="${i}" class="${i < s || zerou ? 'feita' : ''}" ${i > s || travada(i) ? 'disabled' : ''} title="${F.nome}">${travada(i) ? '🔒' : i + 1}</button>`).join('');
     $('bJogar').textContent = s ? `Jogar fase ${s + 1}` : 'Jogar';
     $('bJogar').classList.toggle('cinza', emJogo());                 // com partida pausada, o destaque é o "Continuar"
-    if (Loja) $('bLibera').hidden = Loja.liberado();
+    if (Loja) $('bLibera').hidden = Loja.liberado() || !cartaoLoja().compra;   // edição de teste do app: não tem compra
     const atual = $('fases').querySelector(`button[data-f="${s}"]`); if (atual) $('fases').scrollTop = atual.offsetTop - $('fases').offsetTop - 70;
   }
   $('fases').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) comeca(+b.dataset.f); });
@@ -1407,16 +1465,21 @@
     pedida = f; $('fim').hidden = true; $('menu').hidden = true; $('hud').hidden = true; rodando = false;
     $('lojaMsg').textContent = ''; rotLoja(); $('loja').hidden = false;
   }
+  // texto do cartão vem da loja do app (edição da loja ou de teste); loja antiga sem cartao() fica com o texto padrão
+  function cartaoLoja() { return Loja && Loja.cartao ? Loja.cartao() : { titulo: 'A aventura continua!', texto: 'Uma cobrança única libera o jogo todo, até a fase 100. Sem anúncios.', compra: true }; }
   function rotLoja() {
     if (!Loja) return;
-    const p = Loja.preco();
+    const c = cartaoLoja(), p = Loja.preco();
+    $('lojaTitulo').textContent = c.titulo; $('lojaTexto').textContent = c.texto;
+    $('bCompra').hidden = $('bRestaura').hidden = !c.compra;
+    $('bLojaVolta').textContent = c.compra ? 'Agora não' : 'Voltar';
     $('bCompra').textContent = p ? `Liberar tudo por ${p}` : 'Liberar tudo';
   }
   if (Loja) {
     const div = document.createElement('div');
     div.className = 'tela'; div.id = 'loja'; div.hidden = true;
-    div.innerHTML = `<div class="cartao"><h2>A aventura continua!</h2>
-      <p class="sub">Libere as outras 89 fases, das Terras Geladas à Cidadela nas Nuvens. Pagamento único, sem anúncios.</p>
+    div.innerHTML = `<div class="cartao"><h2 id="lojaTitulo"></h2>
+      <p class="sub" id="lojaTexto"></p>
       <button class="btn" id="bCompra">Liberar tudo</button>
       <button class="btn cinza" id="bRestaura">Já comprei</button>
       <button class="btn cinza" id="bLojaVolta">Agora não</button>

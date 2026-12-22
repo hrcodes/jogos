@@ -8,6 +8,7 @@
   const $ = id => document.getElementById(id);
   const aberta = id => $(id) && !$(id).hidden;
   App.addListener('backButton', () => {
+    if ($('atualizar')) { App.exitApp(); return; }   // edição de teste travada pedindo atualização: voltar só sai
     if (aberta('virada')) return;                    // transição de mundo: dura 3 s, deixa terminar
     if (aberta('abertura') && !$('abertura').classList.contains('sai')) { $('abertura').dispatchEvent(new Event('pointerdown')); return; }   // pula a abertura (já saindo: o voltar vale para o menu)
     if (aberta('portao')) { $('portao').remove(); return; }                                    // fecha a trava para adultos

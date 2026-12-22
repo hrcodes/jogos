@@ -7,27 +7,27 @@
   const ANTES = 2.5;                    // segundos de batalha simulados antes do primeiro quadro (já começa com tropa na estrada)
   const ORBITA = { r: 18, y: 16, ang: 0.62, alvo: [0, -1, 0] };   // vista do menu (main.js gira a partir daqui)
 
-  // batalha de mentira: azul embaixo, vermelho em cima, as duas IAs jogando sozinhas no Jardim
+  // batalha de mentira: azul embaixo, vermelho em cima, tropas marchando por poucas estradas fixas no Jardim
   // p: [tipo, x, z, dono, nível, tropa]  tropa 2 = tanques, 4 = aviões
   const FASE = {
     nome: 'Abertura',
     p: [
       ['c', 0, 5.4, 1, 44], ['c', -3.3, 4.6, 1, 34, 2], ['c', 3.3, 4.8, 1, 34, 4], ['t', -1.7, 2.5, 1, 36],
       ['c', 0, -5.4, 2, 44], ['c', 3.3, -4.6, 2, 34, 2], ['c', -3.3, -4.8, 2, 30], ['t', 1.7, -2.5, 2, 36],
-      ['c', -3.2, 0.1, 0, 6], ['c', 3.2, 0.3, 0, 6], ['c', 0, -0.1, 0, 9],
+      ['c', -3.4, -1.3, 0, 6], ['c', 3.2, 0.3, 0, 6], ['c', 1.5, 0.5, 0, 9],
     ],
-    ia: { 1: [0.2, 0.6, 1.2], 2: [0.2, 0.6, 1.2] },
+    ia: {},                                       // sem IA: só as estradas de ESTRADAS (tela limpa, nada abarrotado)
     pedras: [],
   };
   // estradas abertas antes do primeiro quadro: [de, para, dono]
-  const ESTRADAS = [[0, 10, 1], [1, 8, 1], [2, 4, 1], [4, 10, 2], [5, 9, 2], [6, 8, 2]];
+  const ESTRADAS = [[0, 4, 1], [4, 0, 2], [1, 8, 1], [5, 9, 2], [2, 4, 1]];   // castelos azul e vermelho frente a frente: os exércitos se chocam no meio
 
   // chaves da câmera: [segundo, posição, para onde olha]
   const orbita = a => [Math.sin(a) * ORBITA.r, ORBITA.y, Math.cos(a) * ORBITA.r];
   const CHAVES = [
     [0.0, [0, 75, 62], [0, 0, 0]],                // bem alto, acima das nuvens: a ilha é um pontinho no mar
-    [2.4, [-4.5, 7, 11], [-1.7, 1.5, 2.5]],       // mergulho por trás do exército azul, mirando a torre
-    [3.8, [-4.9, 3.6, 2.6], [-1.7, 1.6, 2.5]],    // passa ao lado da torre azul, na altura das ameias
+    [2.4, [-7.6, 6.6, 8.2], [-1.7, 1.5, 2.5]],       // mergulho por trás do exército azul, mirando a torre
+    [3.8, [-5.6, 3.6, 1.0], [-1.7, 1.6, 2.5]],    // passa ao lado da torre azul, na altura das ameias
     [5.2, [-1.5, 3.3, 0.8], [0.6, 0.2, -3.2]],    // voo baixo no meio da batalha: soldados e tanques embaixo
     [6.6, [4.0, 5.2, 1.2], [1.2, 0.8, -3.0]],     // vira para a torre vermelha, aviões passando
     [DURACAO, orbita(ORBITA.ang), ORBITA.alvo],   // sobe até a vista do menu
@@ -65,10 +65,16 @@
   const veu = t => Math.max(0, Math.min(1, (t - (DURACAO - VEU)) / VEU));
   const pula = t => Math.max(t, DURACAO - VEU);                                  // tocar na tela: vai direto para o final suave
 
+  // som do vento: acompanha a velocidade da câmera (forte no mergulho, some no véu do final)
+  const velocidade = t => { const a = curva(t, 1), b = curva(t + 0.05, 1); return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.05; };
+  const vento = t => { const v = velocidade(t); return { vol: Math.min(0.32, 0.04 + v * 0.012) * (1 - veu(t)), freq: 260 + Math.min(v, 30) * 40 }; };
+  // espada: mais alto quando a briga é perto da câmera
+  const espada = dist => 0.16 * Math.max(0, 1 - dist / 16);
+
   // com "reduzir movimento" ligado no sistema, vai direto para o menu
   const toca = reduzMovimento => !reduzMovimento;
 
-  const api = { DURACAO, ANTES, ORBITA, LENTE, FASE, ESTRADAS, CHAVES, pose, nuvens, apresenta, titulo, veu, pula, toca, orbita };
+  const api = { DURACAO, ANTES, ORBITA, LENTE, vento, espada, FASE, ESTRADAS, CHAVES, pose, nuvens, apresenta, titulo, veu, pula, toca, orbita };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Abertura = api;
 })(typeof window !== 'undefined' ? window : globalThis);
