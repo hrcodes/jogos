@@ -1,6 +1,6 @@
-# Jogos
+# HRO Games
 
-Espaço global de jogos do Helder. Cada jogo tem a sua pasta na raiz; jogos de um tema
+Espaço global de jogos do Helder, com a marca **HRO Games** (desde 2026-12-22; antes "Jogos do Helder"). Cada jogo tem a sua pasta na raiz; jogos de um tema
 específico ficam numa subpasta do tema (`<tema>/<jogo>/`).
 
 ```
@@ -61,6 +61,28 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
   botão "▶ Ver vídeo" que abre o vídeo completo com som numa janela — só baixa no clique; em pé no
   celular, deitado no PC. Os arquivos ficam na pasta do jogo (`<jogo>/video/saida/`). Um só player
   (`<dialog id="video">`) para todos os cards: cada card diz a pasta em `data-video`.
+
+## HRO Games: app pelo navegador e venda no site (2026-12-22)
+
+- **Marca:** o site se chama HRO Games. Instagram [@hrogamesx](https://www.instagram.com/hrogamesx/), YouTube
+  [@HROGAMESX](https://www.youtube.com/@HROGAMESX) e e-mail hrogamesx@gmail.com na janela da encomenda; WhatsApp e LinkedIn
+  continuam os do Helder. As fotos do cartão do link (`img/compartilhar*.jpg`) ainda mostram o nome antigo: refaça a captura
+  de `img/compartilhar.html` e `img/compartilhar-jogo.html#<pasta>` e aumente o `?v=`.
+- **Instalar como app (PWA):** `manifest.webmanifest` (site HRO Games) e `batalha-das-torres/manifest.webmanifest` (o jogo
+  sozinho, com o ícone do app Android). `comum/instalar.js` registra o `sw.js` e liga o botão "📲 Instalar no celular":
+  no Android abre o pedido do Chrome; no iPhone mostra os passos (Compartilhar > Adicionar à Tela de Início); aberto como app,
+  some. O `sw.js` busca na rede primeiro e guarda cópia de tudo (menos vídeo e APK), então o jogo abre sem internet.
+  Ícones: `python3 ferramentas/icones.py Fredoka-Bold.ttf`.
+- **Desbloqueio pago no site (Batalha das Torres):** `batalha-das-torres/src/loja-site.js`, mesma regra do app (fases 1 a 11
+  grátis; da 12 em diante, R$ 4,90 uma vez só). A pessoa paga pelo link do Mercado Pago (atrás da trava para adultos), manda o
+  comprovante no WhatsApp e recebe um código `HRO-XXXX-XXXX`. O jogo confere o resumo SHA-256 do código com a lista de
+  `batalha-das-torres/codigos.js`. **Fica desligado** enquanto `PAGAMENTO` estiver vazio no `loja-site.js` ou a lista de
+  códigos estiver vazia: aí o site segue todo grátis, como antes.
+  - Gerar códigos: `node ferramentas/codigos.mjs 50`. Os resumos vão para o `codigos.js` (commit e push); os códigos em si
+    ficam fora do repositório, em `~/hro-games/codigos-batalha.txt`. Nunca ponha um código em si no repositório.
+  - É burlável por quem entende de navegador (o jogo completo está no repositório público). Proteção de verdade exige o jogo
+    completo fora do GitHub, num servidor que só entrega para quem entrou com o Google e pagou.
+  - No app Android nada disso entra: o `monta-www.js` tira o PWA, a loja do site e os códigos.
 
 ## Jogos
 

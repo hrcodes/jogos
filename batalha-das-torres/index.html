@@ -5,20 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#7fd6e0">
 <title>Batalha das Torres</title>
-<meta name="description" content="Ligue seus castelos e conquiste a ilha! 100 fases em 10 mundos, do jardim às nuvens. 💛 Por Helder Oliveira">
+<meta name="description" content="Ligue seus castelos e conquiste a ilha! 100 fases em 10 mundos, do jardim às nuvens. 💛 Por HRO Games">
 <!-- cartão do link no WhatsApp e nas redes; mudou a imagem? aumente o ?v= -->
 <meta property="og:type" content="website">
 <meta property="og:locale" content="pt_BR">
-<meta property="og:site_name" content="Jogos do Helder">
+<meta property="og:site_name" content="HRO Games">
 <meta property="og:url" content="https://hrcodes.github.io/jogos/batalha-das-torres/">
-<meta property="og:title" content="🎮 Batalha das Torres | Jogos do Helder">
-<meta property="og:description" content="Ligue seus castelos e conquiste a ilha! 100 fases em 10 mundos, do jardim às nuvens. 💛 Por Helder Oliveira">
+<meta property="og:title" content="🎮 Batalha das Torres | HRO Games">
+<meta property="og:description" content="Ligue seus castelos e conquiste a ilha! 100 fases em 10 mundos, do jardim às nuvens. 💛 Por HRO Games">
 <meta property="og:image" content="https://hrcodes.github.io/jogos/img/compartilhar-batalha-das-torres.jpg?v=1">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Uma ilha com castelos azuis e vermelhos e tropas marchando pelos caminhos">
 <meta name="twitter:card" content="summary_large_image">
+<!-- app (PWA): instala pelo navegador; o service worker do site (../sw.js) deixa jogar sem internet -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Batalha">
 <style>
 :root{--azul:#3d8bfd;--coral:#ff5a5f;--roxo:#a855f7;--amarelo:#f5b301;--neutro:#9aa3ad;--tinta:#22304a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -137,6 +143,7 @@ h2{margin:0 0 10px;font-size:36px;font-weight:900}
     <button class="btn" id="bContinua" hidden>Continuar partida</button>
     <button class="btn" id="bJogar">Jogar</button>
     <div id="fases"></div>
+    <button class="btn cinza" id="bInstala" hidden>📲 Instalar no celular</button>
     <button class="btn cinza" id="bSom">Som: ligado</button>
   </div>
 </div>
@@ -158,7 +165,10 @@ h2{margin:0 0 10px;font-size:36px;font-weight:900}
 <script src="src/tutorial.js?v=1"></script>
 <script src="src/final.js?v=3"></script>
 <script src="src/abertura.js?v=2"></script>
-<script src="../comum/convite.js?v=1"></script>
-<script src="src/main.js?v=10"></script>
+<script src="../comum/convite.js?v=2"></script>
+<script src="../comum/instalar.js?v=1"></script>
+<script src="codigos.js"></script>
+<script src="src/loja-site.js?v=1"></script>
+<script src="src/main.js?v=11"></script>
 </body>
 </html>
