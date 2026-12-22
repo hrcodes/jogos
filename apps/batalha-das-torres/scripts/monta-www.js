@@ -1,7 +1,7 @@
 /* Monta a pasta www/ do app a partir do jogo do site (../../batalha-das-torres), sem mexer nele:
    - tira o Umami (o app não manda dados para fora; a ficha "Segurança dos dados" fica simples)
    - tira o convite do site (link para encomendar jogo pelo WhatsApp)
-   - tira o que é só do site: instalar como app (PWA), loja do site e códigos de desbloqueio
+   - tira o que é só do site: instalar como app (PWA), loja do site e a biblioteca do Supabase; usa o logica.js completo
    - põe edicao.js (qual edição é), loja.js (fases grátis + compra única), atualiza.js (atualização obrigatória
      da edição de teste) e nativo.js (botão voltar) antes do main.js
    Edições: loja (padrão: 11 fases grátis e compra única) e teste (até a fase 90, sem compra, trava se houver
@@ -23,7 +23,9 @@ function adapta(html) {
   let h = html.replace(/<script[^>]*cloud\.umami\.is[^>]*><\/script>\s*/g, '');
   h = h.replace(/<script src="\.\.\/comum\/convite\.js[^"]*"><\/script>\s*/g, '');
   // coisas só do site: instalar como app (PWA), códigos e loja do site (no app quem cobra é a Play)
-  h = h.replace(/<script src="(?:\.\.\/comum\/instalar\.js|codigos\.js|src\/loja-site\.js)[^"]*"><\/script>\s*/g, '');
+  h = h.replace(/<script src="(?:\.\.\/comum\/instalar\.js|lib\/supabase-[^"]*|src\/loja-site\.js)[^"]*"><\/script>\s*/g, '');
+  // o site carrega só as fases grátis (logica-site.js); o app leva o jogo inteiro e roda sem internet
+  h = h.replace(/<script src="src\/logica-site\.js[^"]*"><\/script>/, '<script src="src/logica.js"></script>');
   h = h.replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>\s*|<meta name="(?:apple-mobile-web-app-[\w-]+|mobile-web-app-capable)"[^>]*>\s*|<!-- app \(PWA\)[^>]*-->\s*/g, '');
   h = h.replace(/<meta property="og:[^>]*>\s*|<meta name="twitter:[^>]*>\s*|<!-- cartão do link[^>]*-->\s*/g, '');
   const main = h.search(/<script src="src\/main\.js/);

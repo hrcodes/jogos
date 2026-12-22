@@ -1464,7 +1464,7 @@
   let pedida = null;
   function mostraLoja(f) {
     pedida = f; $('fim').hidden = true; $('menu').hidden = true; $('hud').hidden = true; rodando = false;
-    $('lojaMsg').textContent = ''; if ($('lojaCodigo')) $('lojaCodigo').hidden = true; rotLoja(); $('loja').hidden = false;
+    $('lojaMsg').textContent = ''; if ($('lojaEntrar')) $('lojaEntrar').hidden = true; rotLoja(); $('loja').hidden = false;
   }
   // texto do cartão vem da loja do app (edição da loja ou de teste); loja antiga sem cartao() fica com o texto padrão
   function cartaoLoja() { return Loja && Loja.cartao ? Loja.cartao() : { titulo: 'A aventura continua!', texto: 'Uma cobrança única libera o jogo todo, até a fase 100. Sem anúncios.', compra: true }; }
@@ -1475,7 +1475,12 @@
     $('bCompra').hidden = $('bRestaura').hidden = !c.compra;
     $('bLojaVolta').textContent = c.compra ? 'Agora não' : 'Voltar';
     $('bCompra').textContent = Loja.web ? `Pagar ${p} (Pix ou cartão)` : p ? `Liberar tudo por ${p}` : 'Liberar tudo';
-    if (Loja.web) $('bRestaura').textContent = 'Já tenho o código';
+    if (Loja.web) {                                       // site: mostra com que e-mail entrou
+      const e = Loja.email();
+      $('bRestaura').textContent = 'Já comprei';
+      $('lojaQuem').hidden = !e; $('lojaQuem').textContent = e ? `Entrou como ${e}` : '';
+      if (e) $('lojaEntrar').hidden = true;
+    }
   }
   if (Loja) {
     const div = document.createElement('div');
@@ -1485,30 +1490,43 @@
       <button class="btn" id="bCompra">Liberar tudo</button>
       <button class="btn cinza" id="bRestaura">Já comprei</button>
       <button class="btn cinza" id="bLojaVolta">Agora não</button>
-      <div id="lojaCodigo" hidden>
-        <p class="sub" style="margin:12px 0 6px">Depois de pagar, mande o comprovante no WhatsApp e receba o seu código.</p>
-        <button class="btn cinza" id="bComprovante">Mandar comprovante</button>
-        <input id="codigo" placeholder="HRO-XXXX-XXXX" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código de desbloqueio">
-        <button class="btn" id="bCodigo">Liberar com o código</button></div>
+      <div id="lojaEntrar" hidden>
+        <p class="sub" style="margin:12px 0 6px">Entre para comprar. Já comprou? Entre com o mesmo e-mail e as fases voltam.</p>
+        <button class="btn" id="bGoogle">Entrar com o Google</button>
+        <input id="email" type="email" inputmode="email" placeholder="ou digite seu e-mail" autocomplete="email" autocapitalize="off" spellcheck="false" aria-label="Seu e-mail">
+        <button class="btn cinza" id="bEmail">Receber link no e-mail</button></div>
+      <p class="sub" id="lojaQuem" hidden style="margin:10px 0 0;font-size:13px"></p>
       <p class="sub" id="lojaMsg" style="margin:12px 0 0"></p></div>`;
     document.body.appendChild(div);
-    if (Loja.web) {                                    // site: paga pelo link (atrás da trava para adultos) e digita o código
+    if (Loja.web) {                                    // site: entra (Google ou link no e-mail), paga no Mercado Pago e as fases chegam do banco
       const css = document.createElement('style');
-      css.textContent = '#codigo{display:block;width:100%;margin-top:10px;padding:12px;border-radius:14px;border:2px solid #22304a33;font:800 20px ui-monospace,monospace;text-align:center;letter-spacing:1px;color:#22304a;user-select:text;-webkit-user-select:text;touch-action:auto}';
+      css.textContent = '#email{display:block;width:100%;margin-top:10px;padding:12px;border-radius:14px;border:2px solid #22304a33;font:700 17px system-ui,sans-serif;text-align:center;color:#22304a;user-select:text;-webkit-user-select:text;touch-action:auto}';
       document.head.appendChild(css);
-      const abre = url => (window.Final ? Final.portao(url, false) : window.open(url, '_blank', 'noopener'));
-      const mostraCodigo = () => { $('lojaCodigo').hidden = false; $('bRestaura').hidden = true; setTimeout(() => $('codigo').focus(), 50); };
-      $('bComprovante').onclick = () => abre(Loja.contato);
-      $('bCodigo').onclick = async () => {
-        $('bCodigo').disabled = true;
-        const ok = await Loja.usaCodigo($('codigo').value);
-        $('bCodigo').disabled = false;
-        if (ok) { $('codigo').value = ''; $('lojaCodigo').hidden = true; fecha(); }
-        else $('lojaMsg').textContent = 'Código não encontrado. Confira as letras e tente de novo.';
+      const msg = t => { $('lojaMsg').textContent = t; };
+      Loja.mostraEntrar = () => { $('lojaEntrar').hidden = false; $('bRestaura').hidden = true; };
+      $('bGoogle').onclick = async () => { msg('Abrindo o Google…'); try { await Loja.entraGoogle(); } catch (e) { msg('Não deu certo agora. Tente de novo.'); } };
+      $('bEmail').onclick = async () => {
+        $('bEmail').disabled = true;
+        const r = await Loja.entraEmail($('email').value);
+        $('bEmail').disabled = false;
+        msg(r === 'enviado' ? 'Mandamos um link para o seu e-mail. Abra o link neste aparelho.' : r === 'email' ? 'Confira o e-mail digitado.' : 'Não deu certo agora. Tente de novo.');
       };
-      $('codigo').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('bCodigo').click(); });
-      Loja.abrePagamento = () => { abre(Loja.pagamento); mostraCodigo(); };
-      Loja.mostraCodigo = mostraCodigo;
+      $('email').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('bEmail').click(); });
+      // pagar: o link do Mercado Pago abre atrás da trava para adultos; ao voltar, o jogo confere sozinho
+      Loja.pagaSite = async () => {
+        if (!Loja.email()) { Loja.mostraEntrar(); return; }
+        $('bCompra').disabled = true; msg('Preparando o pagamento…');
+        const r = await Loja.linkPagamento();
+        $('bCompra').disabled = false;
+        if (r.ja) { msg(''); fecha(); return; }
+        if (r.link) {
+          msg('Depois de pagar, volte para o jogo. As fases abrem sozinhas.');
+          Final.portao(r.link, false);
+          if (await Loja.esperaPagamento()) { msg(''); fecha(); }
+          return;
+        }
+        msg(r.erro === 'venda_fechada' ? 'A venda abre em breve!' : 'Não deu certo agora. Tente de novo.');
+      };
     }
     const menuLibera = document.createElement('button');
     menuLibera.className = 'btn'; menuLibera.id = 'bLibera'; menuLibera.textContent = '🔓 Liberar todas as fases';
@@ -1517,7 +1535,7 @@
     const fecha = () => { $('loja').hidden = true; if (pedida !== null && !travada(pedida)) comeca(pedida); else menu(); };
     $('bLojaVolta').onclick = () => { pedida = null; fecha(); };
     $('bCompra').onclick = async () => {
-      if (Loja.web) { Loja.abrePagamento(); return; }
+      if (Loja.web) { Loja.pagaSite(); return; }
       $('bCompra').disabled = true; $('lojaMsg').textContent = 'Abrindo o Google Play…';
       try {
         const r = await Loja.compra();
@@ -1528,7 +1546,7 @@
       $('bCompra').disabled = false;
     };
     $('bRestaura').onclick = async () => {
-      if (Loja.web) { Loja.mostraCodigo(); return; }
+      if (Loja.web) { if (await Loja.restaura()) fecha(); else Loja.mostraEntrar(); return; }
       $('lojaMsg').textContent = 'Procurando sua compra…';
       $('lojaMsg').textContent = (await Loja.restaura()) ? '' : 'Não achei compra nesta conta do Google.';
       if (Loja.liberado()) fecha();
