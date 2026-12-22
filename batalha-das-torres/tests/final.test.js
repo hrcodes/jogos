@@ -41,3 +41,9 @@ test('links do final são da HRO Games', () => {
 test('YouTube, quando preenchido, é um endereço do youtube.com', () => {
   if (F.YOUTUBE) assert.match(F.YOUTUBE, /^https:\/\/(www\.)?youtube\.com\//);
 });
+
+test('trava: depois de errar, só tenta de novo quando a espera acabar', () => {
+  assert.strictEqual(F.podeTentar(1000, 0), true);
+  assert.strictEqual(F.podeTentar(1000, 1000 + F.ESPERA), false);
+  assert.strictEqual(F.podeTentar(1000 + F.ESPERA, 1000 + F.ESPERA), true);
+});

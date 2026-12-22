@@ -713,6 +713,7 @@
   addEventListener('pointerdown', acordaAudio, true);
   // nota suave: entra devagar (ataque), some devagar; tipo seno ou triângulo, nada de quadrada/serrote
   function tom(f, d = 0.3, tipo = 'sine', vol = 0.05, quando = 0, f2, ataque = 0.02) {
+    if (AB) return;                                   // a abertura é muda: os tiros da batalha de mentira não vazam para o menu
     if (!somLigado) return;
     try {
       if (!audio || audio.state !== 'running' || !saida) return;
@@ -750,13 +751,27 @@
     if (travada(f)) { mostraLoja(f); return; }        // app: da fase 12 em diante só depois da compra
     // primeira fase de um mundo novo: o cenário do mundo anterior vira o novo antes de começar
     if (!direto && Biomas.abreMundo(f, blocoVisto)) { atravessa(f); return; }
+    if (AB) { AB = null; $('abertura').hidden = true; cam.fov = Abertura.LENTE.jogo; }    // jogar antes da abertura terminar
     TR = null; $('virada').hidden = true;
     faseAtual = f; J = L.nova(f, (Math.random() * 1e6) | 0, undefined, L.FASES[f].tutorial ? undefined : sobram(f));
     tut = J.fase.tutorial ? Tutorial.novo() : null; mostraTut();
     conta('começou');
     limpaTimers(); dedo = null; requestAnimationFrame(ajustaCamera);
+    montaMundo(f);
+    $('nome').textContent = `${f + 1}. ${J.fase.nome}`;
+    $('hud').hidden = false; $('menu').hidden = true; $('fim').hidden = true;
+    dica('');
+    rodando = true; ajustaCamera();
+    if (Biomas.bloco(f) !== blocoVisto) { blocoVisto = Biomas.bloco(f); if (!direto && !tut) mostraBloco(f); }   // no tutorial o cartão já fala   // só quando muda de bloco (recomeçar não repete)
+    preparaProximo(f);
+  }
+  function limpaParts() {
     for (const q of parts) { cena.remove(q.m); if (q.m.material.map && !q.m.material.map.userData.fixa) q.m.material.map.dispose(); q.m.material.dispose(); }
     parts.length = 0;
+  }
+  // monta a ilha e os prédios da partida J (fase f dá o mundo: cores, clima e materiais)
+  function montaMundo(f) {
+    limpaParts();
     if (mundo) { cena.remove(mundo); libera(mundo); }
     aplicaBioma(Biomas.bioma(f)); raioT = 0;
     mundo = new T.Group(); cena.add(mundo); ilha(mundo, J);
@@ -780,13 +795,42 @@
     }
     V.previa = faixa(0xffffff, 0.3); V.previa.visible = false; mundo.add(V.previa);
     V.rastro = new T.Line(new T.BufferGeometry(), new T.LineBasicMaterial({ color: 0xffffff, transparent: true })); V.rastro.renderOrder = 5; mundo.add(V.rastro);
-    $('nome').textContent = `${f + 1}. ${J.fase.nome}`;
-    $('hud').hidden = false; $('menu').hidden = true; $('fim').hidden = true;
-    dica('');
-    rodando = true; ajustaCamera();
-    if (Biomas.bloco(f) !== blocoVisto) { blocoVisto = Biomas.bloco(f); if (!direto && !tut) mostraBloco(f); }   // no tutorial o cartão já fala   // só quando muda de bloco (recomeçar não repete)
-    preparaProximo(f);
   }
+
+  // ---------- abertura: a câmera mergulha numa batalha de verdade (roteiro em abertura.js) e para na vista do menu ----------
+  let AB = null, orbita0 = 0;                          // orbita0: de onde o giro do menu parte (continua o fim da abertura)
+  function abertura() {
+    J = L.nova(0, 7, Abertura.FASE, { bomba: false, reforco: false, congela: false });
+    tut = null; montaMundo(0);
+    for (const v of V.predios) { v.sp.visible = false; if (v.anelR) v.anelR.visible = false; if (v.dentro) v.dentro.visible = false; }   // sem plaquinhas e anéis: de perto ficariam enormes
+    for (const [de, para, dono] of Abertura.ESTRADAS) L.cria(J, de, para, dono);
+    for (let i = 0; i < Abertura.ANTES * 60; i++) L.passo(J, 1 / 60);   // já começa com tropa na estrada
+    J.eventos.length = 0;
+    AB = { t: 0 }; rodando = true;
+    $('hud').hidden = true; $('menu').hidden = true; $('fim').hidden = true;
+    const el = $('abertura'); el.hidden = false; el.classList.remove('sai'); animaAbertura();
+  }
+  function animaAbertura() {
+    const t = AB.t, q = Abertura.pose(t);
+    cam.position.set(...q.pos); cam.lookAt(...q.alvo);
+    if (cam.fov !== q.fov) { cam.fov = q.fov; cam.updateProjectionMatrix(); }
+    const nv = Abertura.nuvens(t); $('abNuvens').style.opacity = nv; $('abNuvens').style.setProperty('--o', nv);
+    $('abApresenta').style.opacity = Abertura.apresenta(t);
+    $('abTitulo').style.opacity = Abertura.titulo(t);
+    $('abVeu').style.opacity = Abertura.veu(t);
+  }
+  function fimAbertura() {
+    AB = null; rodando = false; J = null; V = null; limpaParts(); dica('');   // confete e fumaça da batalha de mentira não ficam por cima do menu
+    cam.fov = Abertura.LENTE.jogo; cam.updateProjectionMatrix();
+    for (const k in I) I[k].count = 0;                  // sem partida, as tropas da abertura não ficam paradas na ilha do menu
+    balas.count = balasT.count = misseis.count = 0;
+    cenario(0);
+    orbita0 = Abertura.ORBITA.ang - performance.now() / 1000 * 0.2;
+    const el = $('abertura'); el.classList.add('sai');   // o véu claro some devagar por cima do menu
+    setTimeout(() => { if (!AB) el.hidden = true; }, 700);
+    menu();
+  }
+  $('abertura').addEventListener('pointerdown', () => { if (AB) AB.t = Abertura.pula(AB.t); });
   let blocoVisto = -1;
   // gera com folga as texturas do próximo bloco, para a troca não travar
   function preparaProximo(f) {
@@ -831,8 +875,8 @@
   const VIRADA = { cores: 2.6, clarao: 3.0, fim: 3.6 };            // segundos
   function atravessa(f) {
     limpaTimers(); dedo = null; tut = null; mostraTut();
-    for (const q of parts) { cena.remove(q.m); if (q.m.material.map && !q.m.material.map.userData.fixa) q.m.material.map.dispose(); q.m.material.dispose(); }
-    parts.length = 0;
+    if (AB) { AB = null; $('abertura').hidden = true; cam.fov = Abertura.LENTE.jogo; cam.updateProjectionMatrix(); }
+    limpaParts();
     J = null; V = null; rodando = false; dica('');
     $('hud').hidden = true; $('menu').hidden = true; $('fim').hidden = true; $('geada').classList.remove('on');
     const de = Biomas.bioma(f - 1), para = Biomas.bioma(f);
@@ -1097,6 +1141,7 @@
   }
 
   function trataEventos() {
+    const JOG = AB ? -1 : L.JOGADOR;                    // na abertura as duas IAs jogam: ninguém é "você"
     const agoraS = performance.now() / 1000;
     for (const e of J.eventos) {
       const v = e.id != null ? V.predios[e.id] : null, p = e.id != null ? J.predios[e.id] : null;
@@ -1104,13 +1149,13 @@
         case 'captura':
           if (!p) break;
           v.pop = 1; confete(p.x, 1, p.z, COR[e.dono], 22, 4); anel(p.x, p.z, COR[e.dono], 2);
-          som.captura(e.dono === L.JOGADOR);
-          if (p.tipo === 'canhao' && e.dono === L.JOGADOR && !V.dicaCanhao) { V.dicaCanhao = true; dica('Arraste da artilharia até um prédio inimigo para mirar', 4); }
+          som.captura(e.dono === JOG);
+          if (p.tipo === 'canhao' && e.dono === JOG && !V.dicaCanhao) { V.dicaCanhao = true; dica('Arraste da artilharia até um prédio inimigo para mirar', 4); }
           break;
         case 'estagio': if (v) { v.pop = 1; confete(p.x, 1.4, p.z, e.sobe ? 0xffe066 : 0x999999, e.sobe ? 16 : 6, 3); }
           break;
-        case 'vaga': if (v && e.dono === L.JOGADOR) evolui(p, v); break;
-        case 'alcance': if (v && e.dono === L.JOGADOR) evolui(p, v, e.estagio >= 3 ? 'MAX!' : '+alcance'); else if (v) v.pop = 1; break;
+        case 'vaga': if (v && e.dono === JOG) evolui(p, v); break;
+        case 'alcance': if (v && e.dono === JOG) evolui(p, v, e.estagio >= 3 ? 'MAX!' : '+alcance'); else if (v) v.pop = 1; break;
         case 'missil': if (v) { confete(p.x, 0.9, p.z, 0xffb347, 4, 1.5); fumaca(p.x, p.z, 2, 0.8, 0xcfcfcf); som.canhao(); } break;
         case 'bombardeio': bombardeiro(J.predios[e.alvo]); dica(''); break;
         case 'bomba': if (e.perdida) { fumaca(e.x, e.z, 4, 0.4, 0xcfcfcf); dica('O alvo já não era inimigo: a ajuda voltou', 3); break; }
@@ -1119,9 +1164,9 @@
         case 'reforco': for (const [id, ganho] of e.ids) evolui(J.predios[id], V.predios[id], '+' + ganho); break;
         case 'congela': dica('Inimigos congelados!', 2); sino(1047, 1.2, 0.035); sino(1319, 1.2, 0.03, 0.1); sino(1568, 1.4, 0.025, 0.2); break;
         case 'explode': confete(e.x, 0.4, e.z, 0xff8a3d, 10, 3); fumaca(e.x, e.z, 4, 0.3, 0x9a9a9a); anel(e.x, e.z, 0xff8a3d, 1.2); som.explode(); break;
-        case 'mira': if (e.alvo != null && J.predios[e.id].dono === L.JOGADOR) som.liga(); break;
+        case 'mira': if (e.alvo != null && J.predios[e.id].dono === JOG) som.liga(); break;
         case 'tiroPredio': if (v) { confete(p.x, 1.6, p.z, 0xffb347, 3, 1.3); som.tiro(); } break;
-        case 'maximo': if (v && e.dono === L.JOGADOR && p.tipo === 'casa') evolui(p, v, 'MAX!'); else if (v && p.tipo === 'casa') { v.pop = 1; confete(p.x, 2, p.z, 0xffd84d, 14, 3); } break;
+        case 'maximo': if (v && e.dono === JOG && p.tipo === 'casa') evolui(p, v, 'MAX!'); else if (v && p.tipo === 'casa') { v.pop = 1; confete(p.x, 2, p.z, 0xffd84d, 14, 3); } break;
         case 'tiroTanque': confete(e.x, 0.42, e.z, 0xffb347, 2, 0.9); fumaca(e.x, e.z, 1, 0.38, 0xb8b8b8);
           if (agoraS - somTanque > 0.3) { somTanque = agoraS; som.canhao(); } break;
         case 'repasse': if (v && agoraS - (v.ultRepasse || 0) > 0.18) { v.ultRepasse = agoraS; confete(p.x, 1.8, p.z, 0xffd84d, 2, 1.6); } break;
@@ -1132,8 +1177,8 @@
         case 'morre': break;
         case 'tiro': if (v) { confete(p.x, 1.45, p.z, 0xffd166, 3, 1.2); som.tiro(); } break;
         case 'corte': confete(e.x, 0.15, e.z, COR[e.dono], e.f > 0 ? 10 : 0, 2); if (e.f > 0) som.corta(); break;
-        case 'caminho': if (e.dono === L.JOGADOR) som.liga(); break;
-        case 'fim': termina(e.estado); break;
+        case 'caminho': if (e.dono === JOG) som.liga(); break;
+        case 'fim': if (!AB) termina(e.estado); break;
       }
     }
     J.eventos.length = 0;
@@ -1345,6 +1390,16 @@
   $('bProxima').onclick = () => comeca(Math.min(faseAtual + 1, L.FASES.length - 1));
   $('bDeNovo').onclick = () => comeca(faseAtual);
   $('bVoltaMenu').onclick = menu;
+  // Instagram e YouTube da HRO Games no alto do menu; abrem só depois da trava para adultos (Final.portao)
+  if (window.Final) {
+    const ICONE = {
+      insta: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="#fff" stroke="none"/></svg>',
+      youtube: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M9.5 7.5v9l7.5-4.5z"/></svg>',
+    };
+    const redes = [['rInsta', 'Instagram da HRO Games', ICONE.insta, Final.INSTAGRAM], ['rYoutube', 'YouTube da HRO Games', ICONE.youtube, Final.YOUTUBE]].filter(r => r[3]);
+    $('redes').innerHTML = redes.map(([id, nome, svg]) => `<button id="${id}" aria-label="${nome}" title="${nome}">${svg}</button>`).join('');
+    for (const [id, , , url] of redes) $(id).onclick = () => Final.portao(url, !!Loja);
+  }
 
   // ---------- loja (só no app Android) ----------
   let pedida = null;
@@ -1415,21 +1470,27 @@
         trataEventos(); hud();
       }
       sincroniza(dt, agora); desenhaToque(dt); voaAviao(dt);
-      // câmera: entra de cima e respira de leve
-      V.intro = Math.min(1, V.intro + dt * 0.9);
-      const k = 1 - Math.pow(1 - V.intro, 3), f = cam.userData.final;
-      cam.position.set(f.x + Math.sin(agora * 0.3) * 0.08, f.y + (1 - k) * 8, f.z + (1 - k) * -3);
-      cam.lookAt(cam.userData.alvo);
+      if (AB) { AB.t += dt; animaAbertura(); }
+      else {
+        // câmera: entra de cima e respira de leve
+        V.intro = Math.min(1, V.intro + dt * 0.9);
+        const k = 1 - Math.pow(1 - V.intro, 3), f = cam.userData.final;
+        cam.position.set(f.x + Math.sin(agora * 0.3) * 0.08, f.y + (1 - k) * 8, f.z + (1 - k) * -3);
+        cam.lookAt(cam.userData.alvo);
+      }
     } else {
-      cam.position.set(Math.sin(agora * 0.2) * 18, 16, Math.cos(agora * 0.2) * 18); cam.lookAt(0, -1, 0);
+      cam.position.set(...Abertura.orbita(orbita0 + agora * 0.2)); cam.lookAt(...Abertura.ORBITA.alvo);   // menu: a ilha girando devagar
     }
     if (TR) animaVirada(dt);
     efeitos(dt); desenhaFoco(agora);
     renderer.render(cena, cam);
+    if (AB && AB.t >= Abertura.DURACAO) fimAbertura();
   }
-  ajustaCamera(); menu();
-  // fundo do menu: a ilha da fase 1 girando devagar
-  cenario(0);
+  ajustaCamera();
+  if (Abertura.toca(matchMedia('(prefers-reduced-motion: reduce)').matches)) abertura();
+  else { menu(); cenario(0); }                         // fundo do menu: a ilha da fase 1 girando devagar
   requestAnimationFrame(quadro);
-  window.__torrinhas = { get J() { return J; }, get V() { return V; }, comeca, L, tela: (x, z) => { const v = new T.Vector3(x, 0, z).project(cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; } };
+  // modelos para o ícone do app (video/scripts/icone.mjs) e para a captura do vídeo
+  const modelo = (tipo, dono, e, wt = 1) => modeloDe({ tipo, dono, wt }, e);
+  window.__torrinhas = { get J() { return J; }, get V() { return V; }, comeca, L, T, M, modelo, ESC, tela: (x, z) => { const v = new T.Vector3(x, 0, z).project(cam); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; } };
 })();

@@ -3,7 +3,8 @@
 O mesmo jogo do site (`../../batalha-das-torres`), empacotado com [Capacitor](https://capacitorjs.com) para a Play Store.
 
 - **Grátis até a fase 11** (o Jardim e a entrada das Terras Geladas, com a transição de mundo). Da fase 12 em diante, uma **compra única** (`jogo_completo`, R$ 4,99) libera as 89 fases restantes.
-- Tudo vai dentro do app e funciona sem internet. Sem Umami, sem anúncios e sem link para fora.
+- Tudo vai dentro do app e funciona sem internet. Sem Umami e sem anúncios. Os únicos links para fora são o Instagram e o YouTube da HRO Games (no menu e no final), sempre atrás da trava para adultos; o Android abre o app deles fora do jogo.
+- Ícone, ícone redondo, splash e `loja/icone-512.png` saem de `bash scripts/icone-android.sh` (o desenho vem do `video/scripts/icone.mjs` do jogo).
 - A compra usa o Google Play Billing via `@capgo/native-purchases`, que já confirma a compra. Reinstalou ou trocou de celular: a compra volta sozinha ou pelo botão "Já comprei".
 - O botão voltar do Android abre o menu na partida e sai do app no menu.
 - No site nada muda: sem `window.Loja`, o jogo continua todo liberado.

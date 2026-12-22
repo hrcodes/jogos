@@ -10,9 +10,11 @@ Jogo de estratégia rápida em 3D: ligue seus castelos aos prédios vizinhos e a
 - **Prédios especiais:** torre (atira nas tropas e prédios inimigos e evolui em 10, 30 e 64), fábrica de tanques, artilharia (arraste dela até um inimigo para mirar) e base aérea (aviões voam por cima de tudo).
 - **Ajudas, cada uma uma vez por mundo:** 💣 bombardeio (metade do nível de um prédio inimigo), 💪 +10 em todos os seus castelos e ❄️ congelar os inimigos por 8 s. A ajuda só conta como gasta se você vencer a fase em que usou; perdeu ou recomeçou, ela volta. Fica guardada no aparelho (`torrinhas.ajudas`).
 - **Transição de mundo:** a primeira fase de cada mundo começa com a ilha anterior virando o mundo novo (cores, clima e "Bem-vindo às Terras Geladas"). Recomeçar a fase não repete.
+- **Abertura:** ao abrir, a câmera desce do céu, atravessa as nuvens e mergulha numa batalha de verdade (as duas IAs jogando no Jardim): passa pela torre azul, voa baixo sobre soldados, tanques e aviões e sobe até a vista do menu. Dura 8,5 s, um toque pula para o final suave e quem usa "reduzir movimento" vai direto ao menu. É o motor do jogo ao vivo, sem vídeo; o roteiro da câmera fica em `src/abertura.js`.
+- **Instagram e YouTube da HRO Games** no alto do menu e na comemoração da fase 100. Todo link para fora passa pela trava para adultos (uma conta de vezes), em `src/final.js`.
 - **100 fases em 10 mundos**, um a cada 10 fases: Jardim, Terras Geladas, Dunas do Sol, Noite de Lua, Mar de Coral, Bosque de Outono, Pântano Sombrio, Terra do Fogo, Tempestade e Cidadela nas Nuvens.
 
-Tudo é desenhado no código (Three.js r170 em `lib/`): sem imagens nem servidor. A lógica fica em `src/logica.js`, os mundos em `src/biomas.js`, as lições do tutorial em `src/tutorial.js` e o desenho em `src/main.js`. Vídeo de propaganda em `video/` (ver o README de lá).
+Tudo é desenhado no código (Three.js r170 em `lib/`): sem imagens nem servidor. A lógica fica em `src/logica.js`, os mundos em `src/biomas.js`, as lições do tutorial em `src/tutorial.js` e o desenho em `src/main.js`. Vídeo de propaganda e ícone do app em `video/` (ver o README de lá).
 
 ## Testes
 

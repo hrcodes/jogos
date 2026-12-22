@@ -14,7 +14,7 @@ test('index do app: sem Umami, sem convite, loja antes do main', () => {
   assert.ok(!h.includes('convite.js'), 'sobrou o convite do site');
   const loja = h.indexOf('loja.js'), main = h.indexOf('src/main.js');
   assert.ok(loja > 0 && loja < main, 'loja.js precisa vir antes do main.js');
-  for (const f of ['loja.js', 'nativo.js', 'src/main.js', 'src/logica.js', 'src/biomas.js', 'src/tutorial.js', 'lib/three-0.170.0.min.js'])
+  for (const f of ['loja.js', 'nativo.js', 'src/main.js', 'src/logica.js', 'src/biomas.js', 'src/tutorial.js', 'src/final.js', 'src/abertura.js', 'lib/three-0.170.0.min.js'])
     assert.ok(fs.existsSync(path.join(www, f)), `faltou ${f}`);
 });
 
