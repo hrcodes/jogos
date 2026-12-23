@@ -55,6 +55,11 @@ h1,h2,h3,.preco,.cta,.comprar,.play,.card-video b,.quem b{font-family:Fredoka,sy
 header{display:flex;align-items:center;gap:.46em;font-size:clamp(22px,5.4vw,44px)}
 header .logo{flex:none;width:clamp(64px,13vw,104px);height:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
 header h1{font:400 clamp(22px,5.4vw,44px)/1.25 "Press Start 2P",Fredoka,system-ui,sans-serif;color:var(--accent);text-transform:uppercase;letter-spacing:0;word-spacing:-.62em;text-shadow:.08em .08em 0 var(--sombra)}
+/* Instagram e YouTube ao lado do nome */
+.redes{display:flex;gap:8px;margin-left:auto;padding-left:4px}
+.redes a{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--ink);background:rgba(255,255,255,.06);border:1px solid rgba(167,199,221,.35);transition:transform .2s,border-color .2s,background .2s}
+.redes a:hover,.redes a:focus-visible{transform:translateY(-2px);border-color:var(--accent);background:rgba(79,209,255,.12)}
+.redes svg{width:20px;height:20px}
 p.m{color:var(--muted);margin-top:var(--s2);font-size:18px;line-height:1.55;max-width:520px}
 p.m b{color:var(--coral);font-family:Fredoka,system-ui,sans-serif;font-weight:700}
 /* instalar como app: só aparece quando o navegador deixa (ou no iPhone, com os passos) */
@@ -254,7 +259,8 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 @media (max-width:560px){
   /* tudo mais justo, para os jogos aparecerem já na primeira tela: o novo grande e os outros lado a lado */
   body{padding:20px 16px var(--s5)}
-  header{font-size:clamp(19px,6.2vw,26px)}header h1{font-size:clamp(19px,6.2vw,26px)}
+  header{font-size:clamp(16px,4.9vw,26px)}header h1{font-size:clamp(16px,4.9vw,26px);white-space:nowrap}
+  .redes{gap:6px}.redes a{width:34px;height:34px}.redes svg{width:17px;height:17px}
   p.m{font-size:15px;margin-top:4px}
   .contato{gap:12px;margin-top:12px;padding:9px 12px;border-radius:18px}
   .contato>img{width:42px;height:42px;border-width:2px;box-shadow:none}
@@ -334,6 +340,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   <header>
     <img class="logo" src="img/marca/logo.svg" alt="" width="104" height="106">
     <h1>HRO Games</h1>
+    <nav class="redes" aria-label="HRO Games nas redes"><a href="https://www.instagram.com/hrogamesx/" data-umami-event="Instagram (topo)" aria-label="Instagram" title="Instagram" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.youtube.com/@HROGAMESX" data-umami-event="YouTube (topo)" aria-label="YouTube" title="YouTube" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8zM10 15V9l5.2 3z"/></svg></a></nav>
   </header>
   <p class="m"><b>Abriu, jogou.</b> Sem baixar nada e sem anúncios!</p>
   <button class="instalar" type="button" id="instalar" hidden data-umami-event="Instalar: HRO Games">📲 Instalar no celular</button>

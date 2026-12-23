@@ -242,3 +242,10 @@ test('marca: o logo de botões aparece no topo e serve de favicon', () => {
   assert.ok(svg.length < 20000, 'o logo do topo tem de ser leve');
   for (const cor of ['#ffd166', '#4fd1ff', '#ff6b57', '#3be27a']) assert.ok(svg.includes(cor), cor);
 });
+
+test('topo: Instagram e YouTube ao lado do nome', () => {
+  const t = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+  const topo = t.slice(t.indexOf('<header>'), t.indexOf('</header>'));
+  assert.ok(topo.includes('href="https://www.instagram.com/hrogamesx/"'), 'falta o Instagram no topo');
+  assert.ok(topo.includes('href="https://www.youtube.com/@HROGAMESX"'), 'falta o YouTube no topo');
+});
