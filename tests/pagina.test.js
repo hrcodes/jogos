@@ -41,7 +41,7 @@ test('janela da encomenda: preço, passos, temas, quem criou e contatos', () => 
   assert.ok(dlg.length > 0, 'sem <dialog class="encomenda">');
   for (const t of ['a partir de</span>', '79,90', '3 fases e um chefão garantidos', 'Consulte os preços', 'Você manda a foto pelo WhatsApp', 'Olá, meu nome é Helder!', 'Sou especialista e líder em desenvolvimento de sistemas há mais de 20 anos',
     'Aniversário', 'Namoro', 'Família', 'Time do trabalho', 'Escola', 'Empresa', 'Clientes',
-    'wa.me/5515991641573', 'instagram.com/hrogamesx', 'youtube.com/@HROGAMESX', 'mailto:hrogamesx@gmail.com', 'linkedin.com/in/helder-ramos', 'class="fechar"'])
+    'wa.me/5515991641573', 'instagram.com/hrogamesx', 'youtube.com/@HROGAMESX', 'tiktok.com/@hrogamesx', 'mailto:hrogamesx@gmail.com', 'linkedin.com/in/helder-ramos', 'class="fechar"'])
     assert.ok(dlg.includes(t), `janela sem "${t}"`);
   assert.ok(dlg.indexOf('Olá, meu nome') < dlg.indexOf('Transformo você'), 'quem cria vem antes da oferta');
   assert.ok(/getElementById\('abre-encomenda'\)[\s\S]*showModal/.test(html), 'o botão precisa abrir a janela');
@@ -248,6 +248,7 @@ test('topo: Instagram e YouTube ao lado do nome', () => {
   const topo = t.slice(t.indexOf('<header>'), t.indexOf('</header>'));
   assert.ok(topo.includes('href="https://www.instagram.com/hrogamesx/"'), 'falta o Instagram no topo');
   assert.ok(topo.includes('href="https://www.youtube.com/@HROGAMESX"'), 'falta o YouTube no topo');
+  assert.ok(topo.includes('href="https://www.tiktok.com/@hrogamesx"'), 'falta o TikTok no topo');
 });
 
 test('a marca é sempre "HRO Games X", nunca só "HRO Games"', () => {

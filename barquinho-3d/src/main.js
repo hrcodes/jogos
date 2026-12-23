@@ -149,10 +149,10 @@ function avisa(t) { $('aviso').textContent = t; $('aviso').animate([{ opacity: 0
 function tela(titulo, texto, botao, faz, { placar, menu = true, escolhas = false } = {}) {
   $('titulo').textContent = titulo; $('texto').replaceChildren(...texto); $('texto').hidden = !texto.length; $('ir').textContent = botao; acao = faz;
   $('placar').hidden = !placar; if (placar) $('placar').replaceChildren(...placar.map(l => { const d = document.createElement('div'); d.append(...l.map(t => { const s = document.createElement('span'); s.textContent = t; return s; })); return d; }));
-  $('escolhas').hidden = !escolhas; $('menu').hidden = !menu; if ($('conta')) marca(); $('tela').hidden = $('ir').hidden = false; $('hud').hidden = $('poderes').hidden = $('fogo').hidden = true; atira = false; if (stick) stick.setActive(false);
+  $('escolhas').hidden = !escolhas; $('menu').hidden = !menu; if ($('conta')) marca(); if ($('siga')) $('siga').hidden = !escolhas; $('tela').hidden = $('ir').hidden = false; $('hud').hidden = $('poderes').hidden = $('fogo').hidden = true; atira = false; if (stick) stick.setActive(false);
 }
 const forte = t => { const b = document.createElement('b'); b.textContent = t; return b; };
-function joga() { $('tela').hidden = true; $('hud').hidden = $('poderes').hidden = false; modo = 'jogo'; if (stick) stick.setActive(true); if (document.activeElement) document.activeElement.blur(); mostraHud(); }
+function joga() { if ($('siga')) $('siga').hidden = true; $('tela').hidden = true; $('hud').hidden = $('poderes').hidden = false; modo = 'jogo'; if (stick) stick.setActive(true); if (document.activeElement) document.activeElement.blur(); mostraHud(); }
 function limpaCena() { cena_t = 0; treme = 0; combo = 0; golfinhos.forEach(g => { g.m.visible = false; }); for (const v of coisas) { v.sobe = 0; v.caindo = false; } }
 /* ---------- loja do site: o 7º mar (Kraken) e os modos Médio e Impossível são pagos; loja-site.js e loja-tela.js só existem no site ---------- */
 const Loja = window.Loja, travada = (f, m = dados.modo) => !!(Loja && Loja.travada(f, m));
@@ -181,6 +181,18 @@ function marca() {
 }
 for (const m in MODOS) { const b = document.createElement('button'); b.dataset.v = m; b.textContent = MODOS[m].nome; b.onclick = e => { if (e.detail) b.blur(); const vai = () => { dados.modo = m; guarda(); menu(); }; if (travada(0, m)) { abreLoja(null, vai); return; } vai(); }; $('modos').append(b); }
 FASES.forEach((F, i) => { const b = document.createElement('button'); b.dataset.v = i; b.textContent = i + 1; b.setAttribute('aria-label', `Fase ${i + 1}: ${F.nome}`); b.onclick = e => { if (e.detail) b.blur(); if (travada(i)) { abreLoja(i); return; } dados.fase = i; guarda(); menu(); }; $('fases').append(b); });
+// "Siga a gente": Instagram, YouTube e TikTok da HRO Games X, pequeno no canto do menu; abre só depois da trava para adultos
+if (window.LojaTela) {
+  const REDES = [
+    ['Instagram', 'https://www.instagram.com/hrogamesx/', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>'],
+    ['YouTube', 'https://www.youtube.com/@HROGAMESX', '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9.5 7.5v9l7.5-4.5z"/></svg>'],
+    ['TikTok', 'https://www.tiktok.com/@hrogamesx', '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 3c.4 2 1.7 3.4 3.9 3.6v3a7 7 0 0 1-3.9-1.2v6.3a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.1a2.6 2.6 0 1 0 1.8 2.5V3z"/></svg>'],
+  ];
+  const s = document.createElement('div'); s.id = 'siga'; s.hidden = true;
+  s.innerHTML = '<span>Siga a gente</span>' + REDES.map(([nome, , svg]) => `<button aria-label="${nome} da HRO Games X" title="${nome}">${svg}</button>`).join('');
+  s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => window.LojaTela.portao(REDES[i][1]); });
+  document.body.append(s);
+}
 if (Loja && window.LojaTela) {                     // site: botão da loja no menu e a tela volta sozinha depois do Google
   const b = document.createElement('button'); b.id = 'conta'; b.onclick = () => abreLoja(null); $('menu').after(b);
   window.LojaTela.aoVoltar = liberou => { if (liberou) menu(); };
