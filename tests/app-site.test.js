@@ -94,6 +94,12 @@ test('jogo: no site, links para fora abrem em aba nova e a loja do site tem entr
   const m = ler('batalha-das-torres/src/main.js');
   assert.match(m, /const ehApp = !!\(Loja && !Loja\.web\);/);
   assert.ok(!m.includes('portao(url, !!Loja)') && !m.includes('app: !!Loja'), 'site não pode se passar por app');
-  for (const id of ['lojaEntrar', 'bGoogle', 'email', 'bEmail', 'lojaQuem']) assert.ok(m.includes(`id="${id}"`), `falta #${id}`);
+  for (const id of ['lojaEntrar', 'bGoogle', 'lojaQuem']) assert.ok(m.includes(`id="${id}"`), `falta #${id}`);
   assert.match(m, /Final\.portao\(r\.link, false\)/, 'pagamento passa pela trava para adultos');
+});
+
+test('site: só entra com o Google (sem link por e-mail, que precisaria de um servidor de e-mail)', () => {
+  const m = fs.readFileSync(path.join(raiz, 'batalha-das-torres/src/main.js'), 'utf8');
+  const l = fs.readFileSync(path.join(raiz, 'batalha-das-torres/src/loja-site.js'), 'utf8');
+  assert.ok(!m.includes('id="bEmail"') && !l.includes('signInWithOtp'));
 });

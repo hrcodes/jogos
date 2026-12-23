@@ -79,12 +79,6 @@
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volta() } });
       if (error) throw error;
     },
-    async entraEmail(e) {
-      const limpo = String(e || '').trim().toLowerCase();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(limpo)) return 'email';
-      const { error } = await sb.auth.signInWithOtp({ email: limpo, options: { emailRedirectTo: volta(), shouldCreateUser: true } });
-      return error ? 'erro' : 'enviado';
-    },
     async sai() { await sb.auth.signOut(); email = ''; avisa(); },
     // cria a cobrança e devolve o link do Mercado Pago (o jogo abre atrás da trava para adultos)
     async linkPagamento() {

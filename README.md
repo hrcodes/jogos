@@ -76,7 +76,7 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
 - **Venda protegida no site (Batalha das Torres):** a página carrega `src/logica-site.js` (gerado por
   `node ferramentas/monta-logica-site.mjs`), que só tem as fases 1 a 11 e não tem o gerador. As fases 12 a 100 ficam no
   Supabase (projeto **hro-games**, tabela `batalha_fases`) e o próprio banco só entrega para quem está em
-  `batalha_compradores`. `src/loja-site.js` faz a entrada (Google ou link no e-mail), pede o link de pagamento à função
+  `batalha_compradores`. `src/loja-site.js` faz a entrada com o Google, pede o link de pagamento à função
   `pagamento-criar` e espera o aviso do Mercado Pago (`pagamento-aviso`) liberar. Código das funções e do banco em
   `servidor/supabase/`. A compra só aparece com `jogos.venda_aberta = true`.
   - Limite: o `src/logica.js` completo ainda está neste repositório público (o app Android usa). Proteção total exige
