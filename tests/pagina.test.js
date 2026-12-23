@@ -233,3 +233,19 @@ test('cartão do link: cada jogo da vitrine tem título, descrição com o autor
     assert.ok(foto.size < 300_000, `${j}: foto pesada demais para o WhatsApp`);
   }
 });
+
+test('marca: o logo de botões aparece no topo e serve de favicon', () => {
+  const t = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+  assert.match(t, /<header>\s*<img class="logo" src="img\/marca\/logo.svg"/);
+  assert.ok(t.includes('<link rel="icon" type="image/svg+xml" href="img/marca/logo.svg">'));
+  const svg = fs.readFileSync(path.join(raiz, 'img/marca/logo.svg'), 'utf8');
+  assert.ok(svg.length < 20000, 'o logo do topo tem de ser leve');
+  for (const cor of ['#ffd166', '#4fd1ff', '#ff6b57', '#3be27a']) assert.ok(svg.includes(cor), cor);
+});
+
+test('topo: Instagram e YouTube ao lado do nome', () => {
+  const t = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8');
+  const topo = t.slice(t.indexOf('<header>'), t.indexOf('</header>'));
+  assert.ok(topo.includes('href="https://www.instagram.com/hrogamesx/"'), 'falta o Instagram no topo');
+  assert.ok(topo.includes('href="https://www.youtube.com/@HROGAMESX"'), 'falta o YouTube no topo');
+});
