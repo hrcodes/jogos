@@ -438,6 +438,12 @@
     g.userData.topo = 0.6 + h;
     return g;
   }
+  // píer do porto: tábuas da borda da grama até a água, em estacas (lado = +1 embaixo, -1 em cima)
+  function pier(g, lado) {
+    const ini = 0.55, fim = L.PORTO.praiaZ - L.PORTO.borda + 0.15, alt = d => Math.max(0.12 - Math.max(0, d - (8.2 - L.PORTO.borda)) * 0.55, -0.68);
+    for (let d = ini; d < fim; d += 0.22) peca(g, geo.caixa, M.madeira, 0, alt(d), lado * d, 0.55, 0.04, 0.2);
+    for (let d = ini + 0.1; d < fim; d += 0.6) for (const x of [-0.24, 0.24]) peca(g, geo.cil, M.madeira, x, (alt(d) - 1.0) / 2, lado * d, 0.04, (alt(d) + 1.0) / 2, 0.04);
+  }
   // artilharia: plataforma redonda com ameias, carreta que gira para o alvo e um tubo grosso inclinado para cima
   function modeloCanhao(dono, e = 0) {
     const g = new T.Group(), D = M.dono[dono], C = M.donoClaro[dono];
@@ -456,6 +462,7 @@
   }
   function modeloDe(p, e) {
     const g = p.tipo === 'torre' ? modeloTorre(p.dono, e) : p.tipo === 'canhao' ? modeloCanhao(p.dono, e) : modeloCasa(e, p.wt, p.dono);
+    if (p.wt === 5) pier(g, Math.sign(p.z || 1));       // porto: píer de madeira da beira da ilha até a água
     if (biomaAtual.neveTeto) neva(g);
     return g;
   }
@@ -610,17 +617,16 @@
     me.rotation.y = Math.atan2(dx, dz) + Math.PI; me.material.uniforms.uLen.value = len;
   }
 
-  // rota do navio: pedaços de faixa seguindo a curva do mar, cada um na altura do chão ou da água
-  const ROTA_MAR = 18;
+  // rota do navio: um pedaço de faixa por trecho (mar em volta da ilha, depois a pé da praia até o alvo)
   function poeRotaMar(g, c, k, a, agora) {
-    for (let i = 0; i < ROTA_MAR; i++) {
-      const s = g.children[i], u0 = i / ROTA_MAR, u1 = (i + 1) / ROTA_MAR;
-      s.visible = u0 < k;
-      if (!s.visible) continue;
-      const p0 = L.pontoMar(c, u0), p1 = L.pontoMar(c, Math.min(u1, k));
-      poeFaixa(s, p0.x, p0.z, p1.x, p1.z, alturaMar((p0.x + p1.x) / 2, (p0.z + p1.z) / 2) + 0.04);
+    const ate = c.len * k;
+    g.children.forEach((s, i) => {
+      const s0 = c.cum[i], s1 = Math.min(c.cum[i + 1], ate);
+      s.visible = s0 < ate; if (!s.visible) return;
+      const p0 = L.pontoRota(c, s0), p1 = L.pontoRota(c, s1), naAgua = s0 < c.sMar - 1e-6;
+      poeFaixa(s, p0.x, p0.z, p1.x, p1.z, naAgua ? -0.82 : 0.03);
       s.material.uniforms.uA.value = a; s.material.uniforms.uT.value = agora;
-    }
+    });
   }
 
   // ---------- tropas (instanciadas) ----------
@@ -1133,9 +1139,9 @@
     const vivos = new Set();
     for (const c of J.caminhos) {
       vivos.add(c.id); let f = V.caminhos.get(c.id);
-      if (!f && c.mar != null) {                                  // rota do navio: curva pelo mar, feita de pedaços
+      if (!f && c.pts) {                                          // rota do navio: pelo mar em volta da ilha, depois a pé
         f = new T.Group(); f.userData.mar = true; f.userData.cresce = 0; f.userData.a = 1;
-        for (let i = 0; i < ROTA_MAR; i++) { const s = faixa(COR[c.dono], 0.26); f.add(s); }
+        for (let i = 1; i < c.pts.length; i++) f.add(faixa(COR[c.dono], 0.26));
         mundo.add(f); V.caminhos.set(c.id, f);
       }
       if (!f) {
@@ -1168,10 +1174,10 @@
       const p = L.posTropa(J, t), ang = Math.atan2(t.bx - t.ax, t.bz - t.az) + (t.volta ? Math.PI : 0);
       q.setFromAxisAngle(up, ang); cor.setHex(COR[t.dono]);
       if (congelado && t.dono !== L.JOGADOR) cor.lerp(COR_GELO, 0.65);             // congelados ficam azulados
-      if (t.tipo === 4) {
-        const e4 = t.turbo ? escNavioT : escNavio, u = t.s / t.len, d = 0.01, a = L.pontoMar(t, Math.max(0, u - d)), b = L.pontoMar(t, Math.min(1, u + d));
-        const angN = Math.atan2(b.x - a.x, b.z - a.z) + (t.volta ? Math.PI : 0); q.setFromAxisAngle(up, angN);
-        pos.set(p.x, alturaMar(p.x, p.z) + Math.sin(agora * 2.5 + t.id) * 0.015, p.z); mx.compose(pos, q, e4);
+      if (t.pts) q.setFromAxisAngle(up, L.pontoRota(t, t.s).ang + (t.volta ? Math.PI : 0));   // segue o trecho da rota
+      if (t.tipo === 4 && L.noMar(t)) {
+        const e4 = t.turbo ? escNavioT : escNavio;
+        pos.set(p.x, -0.84 + Math.sin(agora * 2.5 + t.id) * 0.015, p.z); mx.compose(pos, q, e4);
         I.navio.setMatrixAt(nn, mx); I.navio.setColorAt(nn, cor); I.espuma.setMatrixAt(nn, mx); nn++;
         continue;
       }
@@ -1196,10 +1202,11 @@
         I.cano.setMatrixAt(nt, mx); nt++;
       } else {
         const pulo = Math.abs(Math.sin(agora * 14 + t.id * 1.7)) * 0.07;
-        pos.set(p.x, pulo, p.z); mx.compose(pos, q, t.turbo ? escTurbo : escT);
+        const fuzileiro = !!t.pts;                                // desembarcou do navio: soldado com armadura, subindo da praia
+        pos.set(p.x, (fuzileiro ? alturaMar(p.x, p.z) : 0) + pulo, p.z); mx.compose(pos, q, t.turbo || fuzileiro ? escTurbo : escT);
         I.corpo.setMatrixAt(ns, mx); I.cab.setMatrixAt(ns, mx); I.rosto.setMatrixAt(ns, mx); I.elmo.setMatrixAt(ns, mx);
         I.corpo.setColorAt(ns, cor); I.elmo.setColorAt(ns, t.turbo ? corOuro : cor.clone().multiplyScalar(0.8)); ns++;
-        if (t.turbo) { I.peito.setMatrixAt(na, mx); I.ombro.setMatrixAt(na, mx); I.pluma.setMatrixAt(na, mx); I.pluma.setColorAt(na, cor); na++; }
+        if (t.turbo || fuzileiro) { I.peito.setMatrixAt(na, mx); I.ombro.setMatrixAt(na, mx); I.pluma.setMatrixAt(na, mx); I.pluma.setColorAt(na, cor); na++; }
       }
     }
     for (const [k, n] of [['corpo', ns], ['cab', ns], ['rosto', ns], ['elmo', ns], ['tanque', nt], ['esteira', nt], ['torreT', nt], ['cano', nt], ['peito', na], ['ombro', na], ['pluma', na], ['aviao', nv], ['helice', nv], ['sombra', nv], ['navio', nn], ['espuma', nn]]) {
