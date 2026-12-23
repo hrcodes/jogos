@@ -749,7 +749,7 @@
     try { if (window.umami) window.umami.track(`Batalha das Torres F${fase}: ${acao}`, { fase, mundo: Biomas.bioma(faseAtual).nome }); } catch (_) { /* sem analytics, o jogo segue */ }
   }
   function comeca(f, direto = false) {
-    if (travada(f)) { mostraLoja(f); return; }        // app: da fase 12 em diante só depois da compra
+    if (travada(f)) { mostraLoja(f); return; }        // loja: das fases pagas em diante só depois da compra (site: 21; app: 12)
     // primeira fase de um mundo novo: o cenário do mundo anterior vira o novo antes de começar
     if (!direto && Biomas.abreMundo(f, blocoVisto)) { atravessa(f); return; }
     if (AB) { somAberturaDesliga(); AB = null; $('abertura').hidden = true; cam.fov = Abertura.LENTE.jogo; }    // jogar antes da abertura terminar
@@ -1540,7 +1540,7 @@
         if (!Loja.email()) return;
         if (quer === 'restaura') {
           msg('Procurando sua compra…');
-          if (await Loja.restaura()) { msg('Compra encontrada! As fases 12 a 100 estão liberadas.'); setTimeout(fecha, 1800); return; }
+          if (await Loja.restaura()) { msg('Compra encontrada! As fases 21 a 100 estão liberadas.'); setTimeout(fecha, 1800); return; }
           msg(`Não achamos compra no e-mail ${Loja.email()}. Se você pagou com outro e-mail, toque em Sair e entre com ele.`);
         } else if (!Loja.liberado()) msg('Pronto! Agora é só pagar.');
         rotLoja();
@@ -1632,7 +1632,7 @@
       const v = document.createElement('div');
       v.setAttribute('role', 'status');
       v.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;max-width:90vw;padding:14px 20px;border-radius:18px;background:#3d8bfd;color:#fff;font:800 18px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px #0005';
-      v.textContent = '🎉 Compra confirmada! As fases 12 a 100 estão liberadas.';
+      v.textContent = '🎉 Compra confirmada! As fases 21 a 100 estão liberadas.';
       document.body.appendChild(v); setTimeout(() => v.remove(), 6000);
     };
     Loja.aoMudar(() => {

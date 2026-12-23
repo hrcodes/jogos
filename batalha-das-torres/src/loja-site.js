@@ -11,7 +11,7 @@
   const SUPABASE = 'https://iotgzveeenssugtpuftq.supabase.co';
   const CHAVE_PUBLICA = 'sb_publishable_KZzz3kE0qZ1Ar025V0-Dvg_qnzT78Dc';   // chave pública (feita para ficar no navegador)
   const JOGO = 'batalha';
-  const GRATIS = 11;
+  const GRATIS = 20;                        // mundos 1 e 2 grátis (tanque, catapulta e avião); paga do mundo 3 em diante
   const PRECO_PADRAO = 'R$ 4,90';
   const CHAVE = 'torrinhas.liberado';            // a mesma do app: lembra que já liberou
   const GUARDADAS = 'batalha.fases';             // fases pagas que o banco mandou para este aparelho
@@ -74,7 +74,7 @@
     email: () => email,
     cartao: () => (aberta || email
       ? { titulo: 'A aventura continua!', texto: `Você jogou as ${GRATIS} primeiras fases de graça. Para liberar o jogo todo, até a fase 100, é um pagamento só de ${preco || PRECO_PADRAO}, por Pix ou cartão. Sem anúncios.`, compra: true }
-      : { titulo: 'Em breve!', texto: `As fases 12 a 100 chegam logo, com um pagamento único de ${preco || PRECO_PADRAO}. Enquanto isso, que tal bater o recorde de estrelas nas ${GRATIS} primeiras?`, compra: false }),
+      : { titulo: 'Em breve!', texto: `As fases 21 a 100 chegam logo, com um pagamento único de ${preco || PRECO_PADRAO}. Enquanto isso, que tal bater o recorde de estrelas nas ${GRATIS} primeiras?`, compra: false }),
     aoMudar: f => ouvintes.push(f),
     async entraGoogle() {
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volta() } });

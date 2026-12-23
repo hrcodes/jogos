@@ -80,7 +80,7 @@
     zonas.forEach((zona, k) => {
       const dono = 2 + k, nCasas = 1 + ent(0, 1 + Math.round(d * 1.4));
       for (let i = 0; i < nCasas; i++) {
-        const sorte = r(), tipo = n >= 25 && sorte < 0.06 + 0.1 * d ? 4 : n >= 12 && sorte < 0.16 + 0.3 * d ? 2 : 1;   // 4 base aérea, 2 tanques
+        const sorte = r(), tipo = n >= 18 && sorte < 0.06 + 0.1 * d ? 4 : n >= 12 && sorte < 0.16 + 0.3 * d ? 2 : 1;   // 4 base aérea, 2 tanques
         poe(zona, ['c', dono, Math.round((8 + 14 * d + entre(0, 6)) / (nIA > 1 ? 1.25 : 1)), ...(tipo > 1 ? [tipo] : [])]);
       }
       if (r() < 0.15 + 0.45 * d) poe({ x: zona.x, z: [zona.z[0], Math.min(1, zona.z[1] + 2)] }, ['t', dono, Math.round(5 + 4 * d)]);
@@ -96,11 +96,14 @@
     for (let i = ent(3, 6); i > 0; i--) poe(meio, ['c', 0, ent(3, 8 + Math.round(10 * d)), ...(n >= 12 && r() < 0.12 ? [2] : [])]);
     for (let i = ent(0, 2); i > 0; i--) poe(meio, ['t', 0, ent(4, 8)]);
     if (n >= 14 && r() < 0.35 + 0.15 * d) poe(meio, ['k', 0, ent(5, 9)]);                    // artilharia neutra para capturar
+    if ((n === 16 || n === 18) && !poe(meio, ['c', 0, ent(4, 9), 4])) {                 // avião no mundo 2: base aérea neutra para capturar
+      const q = p.find(q => q[0] === 'c' && q[3] === 0 && !q[5]); if (q) q[5] = 4;          // sem espaço: uma casa neutra vira base aérea
+    }
     if (n >= 20 && r() < 0.15) poe(meio, ['c', 0, ent(4, 9), 4]);                             // base aérea neutra
     return { nome: NOME_A[ent(0, NOME_A.length - 1)] + ' ' + NOME_B[ent(0, NOME_B.length - 1)], ia, pedras, p, gerada: true, d };
   }
   // variante escolhida para cada fase gerada (índice 0 = fase 9); preenchida por tools/escolhe-fases.js
-  const VARIANTES = [1,0,0,2,0,0,1,0,0,0,0,2,0,3,1,0,4,0,0,0,3,0,0,0,0,0,2,3,2,1,3,0,0,0,0,0,0,0,0,2,1,6,2,0,3,0,3,4,1,6,0,2,2,0,1,4,7,3,10,1,1,4,7,5,7,5,4,4,2,6,1,12,5,15,7,8,4,12,14,11,11,12,11,17,8,13,16,4,16,18,9,13];
+  const VARIANTES = [1,0,0,2,0,0,1,0,0,1,0,2,0,3,1,0,4,0,0,0,3,0,0,0,0,0,2,3,2,1,3,0,0,0,0,0,0,0,0,2,1,6,2,0,3,0,3,4,1,6,0,2,2,0,1,4,7,3,10,1,1,4,7,5,7,5,4,4,2,6,1,12,5,15,7,8,4,12,14,11,11,12,11,17,8,13,16,4,16,18,9,13];
   const FEITAS = FASES.length;
   for (let n = FEITAS + 1; n <= TOTAL; n++) FASES.push(gera(n, VARIANTES[n - FEITAS - 1]));
 
