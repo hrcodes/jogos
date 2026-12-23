@@ -206,5 +206,5 @@
     if (quer && Loja.email()) { abre(root.LojaTela.aoVoltar); depoisDeEntrar(quer); }
   });
 
-  root.LojaTela = { abre, aoVoltar: null };
+  root.LojaTela = { abre, portao, aoVoltar: null };
 })(window);

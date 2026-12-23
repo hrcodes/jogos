@@ -8,6 +8,7 @@
   const INSTAGRAM = 'https://www.instagram.com/hrogamesx/';
   const PLAY = 'https://play.google.com/store/apps/developer?id=HRO+Games';   // usar quando o primeiro jogo estiver publicado
   const SITE = 'https://hrcodes.github.io/jogos/';
+  const TIKTOK = 'https://www.tiktok.com/@hrogamesx';
   const YOUTUBE = 'https://www.youtube.com/@HROGAMESX';                            // endereço do canal da HRO Games X (preencher quando o canal existir)
 
   // melhores estrelas por fase: { "12": 3, "13": 2, ... } (só guarda se melhorou)
@@ -124,17 +125,19 @@
       <div class="breve">Em breve: Batalha das Torres 2<small>Siga a HRO Games X para saber primeiro</small></div>
       <button class="btn" id="fInsta">Seguir no Instagram</button>
       ${YOUTUBE ? '<button class="btn" id="fYoutube">Ver no YouTube</button>' : ''}
+      ${TIKTOK ? '<button class="btn" id="fTiktok">Seguir no TikTok</button>' : ''}
       <button class="btn cinza" id="fFecha">Continuar</button></div>`;
     d.body.appendChild(tela);
     fogos(tela.querySelector('.fogos'), rnd);
 
     const trava = url => portao(url, opts.app);
     if (YOUTUBE) tela.querySelector('#fYoutube').onclick = () => trava(YOUTUBE);
+    if (TIKTOK) tela.querySelector('#fTiktok').onclick = () => trava(TIKTOK);
     tela.querySelector('#fInsta').onclick = () => trava(INSTAGRAM);
     tela.querySelector('#fFecha').onclick = () => { tela.remove(); if (opts.aoFechar) opts.aoFechar(); };
   }
 
-  const api = { anotaEstrela, totalEstrelas, pergunta, podeTentar, ESPERA, mostra, portao, INSTAGRAM, YOUTUBE, PLAY, SITE };
+  const api = { anotaEstrela, totalEstrelas, pergunta, podeTentar, ESPERA, mostra, portao, INSTAGRAM, YOUTUBE, TIKTOK, PLAY, SITE };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Final = api;
 })(typeof window !== 'undefined' ? window : globalThis);

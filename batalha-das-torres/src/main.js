@@ -1530,14 +1530,15 @@
   $('bProxima').onclick = () => comeca(Math.min(faseAtual + 1, L.FASES.length - 1));
   $('bDeNovo').onclick = () => comeca(faseAtual);
   $('bVoltaMenu').onclick = menu;
-  // Instagram e YouTube da HRO Games X no alto do menu; abrem só depois da trava para adultos (Final.portao)
+  // "Siga a gente": Instagram, YouTube e TikTok da HRO Games X no alto do menu; abrem só depois da trava para adultos (Final.portao)
   if (window.Final) {
     const ICONE = {
       insta: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="#fff" stroke="none"/></svg>',
       youtube: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M9.5 7.5v9l7.5-4.5z"/></svg>',
+      tiktok: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M16.6 3c.4 2 1.7 3.4 3.9 3.6v3a7 7 0 0 1-3.9-1.2v6.3a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.1a2.6 2.6 0 1 0 1.8 2.5V3z"/></svg>',
     };
-    const redes = [['rInsta', 'Instagram da HRO Games X', ICONE.insta, Final.INSTAGRAM], ['rYoutube', 'YouTube da HRO Games X', ICONE.youtube, Final.YOUTUBE]].filter(r => r[3]);
-    $('redes').innerHTML = redes.map(([id, nome, svg]) => `<button id="${id}" aria-label="${nome}" title="${nome}">${svg}</button>`).join('');
+    const redes = [['rInsta', 'Instagram da HRO Games X', ICONE.insta, Final.INSTAGRAM], ['rYoutube', 'YouTube da HRO Games X', ICONE.youtube, Final.YOUTUBE], ['rTiktok', 'TikTok da HRO Games X', ICONE.tiktok, Final.TIKTOK]].filter(r => r[3]);
+    $('redes').innerHTML = '<span class="siga">Siga a gente</span>' + redes.map(([id, nome, svg]) => `<button id="${id}" aria-label="${nome}" title="${nome}">${svg}</button>`).join('');
     for (const [id, , , url] of redes) $(id).onclick = () => Final.portao(url, ehApp);
   }
 
