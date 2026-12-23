@@ -1,4 +1,4 @@
-"""Ícones do app (PWA) da HRO Games e do Batalha das Torres.
+"""Ícones do app (PWA) da HRO Games X e do Batalha das Torres.
 Uso: python3 ferramentas/icones.py CAMINHO/Fredoka-Bold.ttf
 (a fonte é a Fredoka Bold do Google Fonts, a mesma do site; não fica no repositório)."""
 import sys, os

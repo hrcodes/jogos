@@ -1,4 +1,4 @@
--- Base única da HRO Games (projeto Supabase "hro-games", região São Paulo). Já aplicada em 2026-12-22.
+-- Base única da HRO Games X (projeto Supabase "hro-games", região São Paulo). Já aplicada em 2026-12-22.
 -- Uma linha por jogo em "jogos" e, para cada jogo, as tabelas <jogo>_compradores e <jogo>_fases.
 -- Jogo novo: copie o bloco do Batalha trocando o prefixo, insira a linha em "jogos" e ponha o nome da tabela
 -- de compradores no mapa COMPRADORES das duas funções (pagamento-criar e pagamento-aviso).
