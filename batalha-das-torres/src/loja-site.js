@@ -1,7 +1,7 @@
 /* Loja do site (versão protegida): fases 1 a 11 grátis; da 12 à 100, compra única pelo Mercado Pago (Pix ou cartão).
    - O arquivo do site (logica-site.js) nem tem as fases pagas: elas ficam no Supabase (projeto hro-games, tabela
      batalha_fases) e o banco só entrega para quem está em batalha_compradores (regra de acesso no próprio banco).
-   - A pessoa entra com o Google ou com um link mandado ao e-mail dela; o pagamento é criado pela função
+   - A pessoa entra com o Google ou com qualquer e-mail e senha (esqueci a senha manda um código); o pagamento é criado pela função
      pagamento-criar e confirmado pela pagamento-aviso (aviso do Mercado Pago). Reinstalou ou trocou de celular:
      é só entrar com o mesmo e-mail.
    - A compra só aparece quando jogos.venda_aberta = true no banco. Antes disso, o cartão diz que vem em breve.
@@ -137,6 +137,7 @@
     email = (sessao && sessao.user && sessao.user.email) || '';
     if (email && !liberado) buscaFases(); else avisa();
   });
-  carregaConfig(); confere();
+  carregaConfig();
+  root.Loja.pronto = confere();                     // termina quando o login (inclusive a volta do Google) já foi lido
   if (/[?&](status|collection_status)=approved/.test(root.location.search)) esperaPagamento();
 })(window);

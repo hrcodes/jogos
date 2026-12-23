@@ -1464,7 +1464,7 @@
   let pedida = null;
   function mostraLoja(f) {
     pedida = f; $('fim').hidden = true; $('menu').hidden = true; $('hud').hidden = true; rodando = false;
-    $('lojaMsg').textContent = ''; if ($('lojaEntrar')) $('lojaEntrar').hidden = true; rotLoja(); $('loja').hidden = false;
+    $('lojaMsg').textContent = ''; for (const id of ['lojaEntrar', 'lojaEmail', 'lojaCodigo']) if ($(id)) $(id).hidden = true; rotLoja(); $('loja').hidden = false;
   }
   // texto do cartão vem da loja do app (edição da loja ou de teste); loja antiga sem cartao() fica com o texto padrão
   function cartaoLoja() { return Loja && Loja.cartao ? Loja.cartao() : { titulo: 'A aventura continua!', texto: 'Uma cobrança única libera o jogo todo, até a fase 100. Sem anúncios.', compra: true }; }
@@ -1479,7 +1479,9 @@
       const e = Loja.email();
       $('bRestaura').textContent = 'Já comprei';
       $('lojaQuem').hidden = !e; $('lojaQuem').textContent = e ? `Entrou como ${e}` : '';
-      if (e && $('lojaNova').hidden) { $('lojaEntrar').hidden = true; $('lojaCodigo').hidden = true; }
+      $('bSair').hidden = !e || Loja.liberado();
+      if (e && $('lojaNova').hidden) { $('lojaEntrar').hidden = true; $('lojaEmail').hidden = true; $('lojaCodigo').hidden = true; }
+      if (['lojaEntrar', 'lojaEmail', 'lojaCodigo', 'lojaNova'].some(id => !$(id).hidden)) $('bCompra').hidden = $('bRestaura').hidden = true;
     }
   }
   if (Loja) {
@@ -1489,16 +1491,17 @@
       <p class="sub" id="lojaTexto"></p>
       <button class="btn" id="bCompra">Liberar tudo</button>
       <button class="btn cinza" id="bRestaura">Já comprei</button>
-      <button class="btn cinza" id="bLojaVolta">Agora não</button>
       <div id="lojaEntrar" hidden>
         <p class="sub" style="margin:12px 0 6px">Entre para comprar. Já comprou? Entre do mesmo jeito e as fases voltam.</p>
         <button class="btn" id="bGoogle">Entrar com o Google</button>
-        <p class="sub" style="margin:10px 0 4px">ou com qualquer e-mail</p>
+        <button class="btn cinza" id="bComEmail">Entrar com e-mail e senha</button></div>
+      <div id="lojaEmail" hidden>
+        <p class="sub" style="margin:12px 0 2px">Entre com qualquer e-mail.</p>
         <input class="campo" id="lEmail" type="email" inputmode="email" placeholder="Seu e-mail" autocomplete="email" autocapitalize="off" spellcheck="false" aria-label="Seu e-mail">
         <input class="campo" id="lSenha" type="password" placeholder="Senha (6 ou mais)" autocomplete="current-password" aria-label="Senha">
         <button class="btn" id="bEntrar">Entrar</button>
-        <button class="btn cinza" id="bCriar">Criar conta</button>
-        <button class="link" id="bEsqueci" type="button">Esqueci a senha</button></div>
+        <p class="sub" style="margin:8px 0 0"><button class="link" id="bCriar" type="button">Criar conta</button> · <button class="link" id="bEsqueci" type="button">Esqueci a senha</button></p>
+        <button class="link" id="bEmailVolta" type="button">Entrar com o Google</button></div>
       <div id="lojaCodigo" hidden>
         <p class="sub" id="lojaCodigoTexto" style="margin:12px 0 6px"></p>
         <input class="campo" id="lCodigo" inputmode="numeric" autocomplete="one-time-code" placeholder="Código" aria-label="Código do e-mail" maxlength="10">
@@ -1507,7 +1510,9 @@
         <p class="sub" style="margin:12px 0 6px">Escolha uma senha nova.</p>
         <input class="campo" id="lNova" type="password" placeholder="Senha nova (6 ou mais)" autocomplete="new-password" aria-label="Senha nova">
         <button class="btn" id="bNova">Salvar senha</button></div>
+      <button class="btn cinza" id="bLojaVolta">Agora não</button>
       <p class="sub" id="lojaQuem" hidden style="margin:10px 0 0;font-size:13px"></p>
+      <button class="link" id="bSair" type="button" hidden>Sair e entrar com outro e-mail</button>
       <p class="sub" id="lojaMsg" style="margin:12px 0 0"></p></div>`;
     document.body.appendChild(div);
     if (Loja.web) {                                    // site: entra (Google ou qualquer e-mail), paga no Mercado Pago e as fases chegam do banco
@@ -1515,23 +1520,41 @@
       css.textContent = '#loja .campo{display:block;width:100%;margin-top:8px;padding:12px;border-radius:14px;border:2px solid #22304a33;font:700 17px system-ui,sans-serif;text-align:center;color:#22304a;background:#fff;user-select:text;-webkit-user-select:text;touch-action:auto}#loja .link{margin-top:8px;border:0;background:none;color:#22304a;font:700 15px system-ui,sans-serif;text-decoration:underline;cursor:pointer;padding:8px}';
       document.head.appendChild(css);
       const msg = t => { $('lojaMsg').textContent = t; };
-      const so = id => { for (const p of ['lojaEntrar', 'lojaCodigo', 'lojaNova']) $(p).hidden = p !== id; };
+      const so = id => { for (const p of ['lojaEntrar', 'lojaEmail', 'lojaCodigo', 'lojaNova']) $(p).hidden = p !== id; rotLoja(); };
       let tipoCodigo = 'login';
-      Loja.mostraEntrar = () => { so('lojaEntrar'); $('bRestaura').hidden = true; };
+      // o que a pessoa queria ao entrar (comprar ou "já comprei"): guardado porque o Google recarrega a página
+      const INTENCAO = 'batalha.lojaIntencao';
+      const intencao = { poe: v => { try { sessionStorage.setItem(INTENCAO, v); } catch (e) { /* sem storage */ } },
+        tira: () => { let v = null; try { v = sessionStorage.getItem(INTENCAO); sessionStorage.removeItem(INTENCAO); } catch (e) { /* sem storage */ } return v; } };
+      Loja.mostraEntrar = quer => { intencao.poe(quer || 'compra'); so('lojaEntrar'); };
+      // depois de entrar: diz claramente se achou a compra ou não
+      const depoisDeEntrar = async quer => {
+        if (!Loja.email()) return;
+        if (quer === 'restaura') {
+          msg('Procurando sua compra…');
+          if (await Loja.restaura()) { msg('Compra encontrada! As fases 12 a 100 estão liberadas.'); setTimeout(fecha, 1800); return; }
+          msg(`Não achamos compra no e-mail ${Loja.email()}. Se você pagou com outro e-mail, saia e entre com ele.`);
+        } else if (!Loja.liberado()) msg('Pronto! Agora é só pagar.');
+        rotLoja();
+      };
+      Loja.depoisDeEntrar = quer => { intencao.tira(); return depoisDeEntrar(quer); };
       const pedeCodigo = (tipo, texto) => { tipoCodigo = tipo; so('lojaCodigo'); $('lojaCodigoTexto').textContent = texto; $('lCodigo').value = ''; $('lCodigo').focus(); };
       const ERROS = { email: 'Confira o e-mail digitado.', curta: 'A senha precisa ter 6 ou mais letras ou números.', senha: 'E-mail ou senha não conferem.',
         existe: 'Esse e-mail já tem conta. Clique em Entrar.', naoexiste: 'Não achei conta com esse e-mail. Clique em Criar conta.', codigo: 'Código errado ou vencido. Confira o e-mail.', erro: 'Não deu certo agora. Tente de novo.' };
       const ocupado = async (botao, f) => { botao.disabled = true; try { return await f(); } finally { botao.disabled = false; } };
       $('bGoogle').onclick = async () => { msg('Abrindo o Google…'); try { await Loja.entraGoogle(); } catch (e) { msg(ERROS.erro); } };
+      $('bComEmail').onclick = () => { so('lojaEmail'); msg(''); $('lEmail').focus(); };
+      $('bEmailVolta').onclick = () => { so('lojaEntrar'); msg(''); };
+      $('bSair').onclick = async () => { await Loja.sai(); msg(''); Loja.mostraEntrar('restaura'); };
       $('bEntrar').onclick = () => ocupado($('bEntrar'), async () => {
         const r = await Loja.entraSenha($('lEmail').value, $('lSenha').value);
-        if (r === 'ok') { msg(''); return; }
+        if (r === 'ok') { msg(''); so(null); await depoisDeEntrar(intencao.tira()); return; }
         if (r === 'confirmar') { pedeCodigo('cadastro', `Falta confirmar o e-mail. Mandamos um código para ${$('lEmail').value.trim()}.`); msg(''); return; }
         msg(ERROS[r] || ERROS.erro);
       });
       $('bCriar').onclick = () => ocupado($('bCriar'), async () => {
         const r = await Loja.criaConta($('lEmail').value, $('lSenha').value);
-        if (r === 'ok') { msg(''); return; }
+        if (r === 'ok') { msg(''); so(null); await depoisDeEntrar(intencao.tira()); return; }
         if (r === 'codigo') { pedeCodigo('cadastro', `Mandamos um código para ${$('lEmail').value.trim()}. Digite aqui para confirmar.`); msg('Não achou? Olhe também no spam.'); return; }
         msg(ERROS[r] || ERROS.erro);
       });
@@ -1543,17 +1566,17 @@
       $('bCodigo').onclick = () => ocupado($('bCodigo'), async () => {
         const r = await Loja.confirmaCodigo($('lEmail').value, $('lCodigo').value, tipoCodigo);
         if (r !== 'ok') { msg(ERROS.codigo); return; }
-        if (tipoCodigo === 'senha') { so('lojaNova'); $('lNova').focus(); msg(''); } else { so(null); msg(''); }
+        if (tipoCodigo === 'senha') { so('lojaNova'); $('lNova').focus(); msg(''); } else { so(null); msg(''); await depoisDeEntrar(intencao.tira()); }
       });
       $('bNova').onclick = () => ocupado($('bNova'), async () => {
         const r = await Loja.novaSenha($('lNova').value);
-        if (r === 'ok') { so(null); msg('Senha nova salva.'); } else msg(ERROS[r] || ERROS.erro);
+        if (r === 'ok') { so(null); msg('Senha nova salva.'); await depoisDeEntrar(intencao.tira()); } else msg(ERROS[r] || ERROS.erro);
       });
       for (const id of ['lEmail', 'lSenha', 'lCodigo', 'lNova'])                     // tecla no campo não vira comando do jogo
         $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ({ lEmail: $('bEntrar'), lSenha: $('bEntrar'), lCodigo: $('bCodigo'), lNova: $('bNova') })[id].click(); });
       // pagar: o link do Mercado Pago abre atrás da trava para adultos; ao voltar, o jogo confere sozinho
       Loja.pagaSite = async () => {
-        if (!Loja.email()) { Loja.mostraEntrar(); return; }
+        if (!Loja.email()) { Loja.mostraEntrar('compra'); return; }
         $('bCompra').disabled = true; msg('Preparando o pagamento…');
         const r = await Loja.linkPagamento();
         $('bCompra').disabled = false;
@@ -1585,12 +1608,26 @@
       $('bCompra').disabled = false;
     };
     $('bRestaura').onclick = async () => {
-      if (Loja.web) { if (await Loja.restaura()) fecha(); else Loja.mostraEntrar(); return; }
+      if (Loja.web) {
+        if (!Loja.email()) { $('lojaMsg').textContent = ''; Loja.mostraEntrar('restaura'); return; }
+        $('lojaMsg').textContent = 'Procurando sua compra…';
+        if (await Loja.restaura()) { fecha(); return; }
+        $('lojaMsg').textContent = `Não achamos compra no e-mail ${Loja.email()}. Se você pagou com outro e-mail, saia e entre com ele.`;
+        rotLoja(); return;
+      }
       $('lojaMsg').textContent = 'Procurando sua compra…';
       $('lojaMsg').textContent = (await Loja.restaura()) ? '' : 'Não achei compra nesta conta do Google.';
       if (Loja.liberado()) fecha();
     };
     Loja.aoMudar(() => { rotLoja(); if (!$('menu').hidden) menu(); });
+    if (Loja.web && Loja.pronto) Loja.pronto.then(() => {        // voltou do Google: abre a loja e diz o que aconteceu
+      let quer = null; try { quer = sessionStorage.getItem('batalha.lojaIntencao'); } catch (e) { /* sem storage */ }
+      if (!quer) return;
+      mostraLoja(null);
+      if (!Loja.email()) { try { sessionStorage.removeItem('batalha.lojaIntencao'); } catch (e) { /* sem storage */ }
+        $('lojaMsg').textContent = 'Não deu para entrar. Tente de novo.'; Loja.mostraEntrar(quer); return; }
+      Loja.depoisDeEntrar(quer);
+    });
   }
   const rotSom = () => {
     $('bSom').textContent = 'Som: ' + (somLigado ? 'ligado' : 'desligado');
