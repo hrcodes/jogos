@@ -116,7 +116,13 @@
       const { error } = await sb.auth.updateUser({ password: String(senha) });
       return error ? 'erro' : 'ok';
     },
-    async sai() { await sb.auth.signOut(); email = ''; avisa(); },
+    // sair: tira a conta e as fases pagas deste aparelho (outra pessoa pode usar o mesmo celular)
+    async sai() {
+      await sb.auth.signOut();
+      email = ''; liberado = false;
+      try { localStorage.removeItem(CHAVE); localStorage.removeItem(GUARDADAS); } catch (e) { /* sem storage */ }
+      avisa();
+    },
     // cria a cobrança e devolve o link do Mercado Pago (o jogo abre atrás da trava para adultos)
     async linkPagamento() {
       const { data, error } = await sb.functions.invoke('pagamento-criar', { body: { jogo: JOGO } });

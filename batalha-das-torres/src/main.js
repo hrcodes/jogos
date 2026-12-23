@@ -1435,7 +1435,11 @@
       `<button data-f="${i}" class="${i < s || zerou ? 'feita' : ''}" ${i > s || travada(i) ? 'disabled' : ''} title="${F.nome}">${travada(i) ? '🔒' : i + 1}</button>`).join('');
     $('bJogar').textContent = s ? `Jogar fase ${s + 1}` : 'Jogar';
     $('bJogar').classList.toggle('cinza', emJogo());                 // com partida pausada, o destaque é o "Continuar"
-    if (Loja) $('bLibera').hidden = Loja.liberado() || !cartaoLoja().compra;   // edição de teste do app: não tem compra
+    if (Loja) {
+      const conta = Loja.web && Loja.email();                    // site: quem entrou acha a conta (e o Sair) no menu
+      $('bLibera').hidden = conta ? false : Loja.liberado() || !cartaoLoja().compra;   // edição de teste do app: não tem compra
+      $('bLibera').textContent = conta && Loja.liberado() ? '👤 Minha conta' : '🔓 Liberar todas as fases';
+    }
     const atual = $('fases').querySelector(`button[data-f="${s}"]`); if (atual) $('fases').scrollTop = atual.offsetTop - $('fases').offsetTop - 70;
   }
   $('fases').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) comeca(+b.dataset.f); });
@@ -1477,9 +1481,13 @@
     $('bCompra').textContent = Loja.web ? `Pagar ${p} (Pix ou cartão)` : p ? `Liberar tudo por ${p}` : 'Liberar tudo';
     if (Loja.web) {                                       // site: mostra com que e-mail entrou
       const e = Loja.email();
+      if (Loja.liberado()) {                                 // já comprou: a loja vira "minha conta"
+        $('lojaTitulo').textContent = 'Jogo completo!'; $('lojaTexto').textContent = 'As 100 fases estão liberadas nesta conta.';
+        $('bCompra').hidden = $('bRestaura').hidden = true; $('bLojaVolta').textContent = 'Voltar';
+      }
       $('bRestaura').textContent = 'Já comprei';
       $('lojaQuem').hidden = !e; $('lojaQuem').textContent = e ? `Entrou como ${e}` : '';
-      $('bSair').hidden = !e || Loja.liberado();
+      $('bSair').hidden = !e;
       if (e && $('lojaNova').hidden) { $('lojaEntrar').hidden = true; $('lojaEmail').hidden = true; $('lojaCodigo').hidden = true; }
       if (['lojaEntrar', 'lojaEmail', 'lojaCodigo', 'lojaNova'].some(id => !$(id).hidden)) $('bCompra').hidden = $('bRestaura').hidden = true;
     }
@@ -1512,7 +1520,7 @@
         <button class="btn" id="bNova">Salvar senha</button></div>
       <button class="btn cinza" id="bLojaVolta">Agora não</button>
       <p class="sub" id="lojaQuem" hidden style="margin:10px 0 0;font-size:13px"></p>
-      <button class="link" id="bSair" type="button" hidden>Sair e entrar com outro e-mail</button>
+      <button class="link" id="bSair" type="button" hidden>Sair</button>
       <p class="sub" id="lojaMsg" style="margin:12px 0 0"></p></div>`;
     document.body.appendChild(div);
     if (Loja.web) {                                    // site: entra (Google ou qualquer e-mail), paga no Mercado Pago e as fases chegam do banco
@@ -1533,7 +1541,7 @@
         if (quer === 'restaura') {
           msg('Procurando sua compra…');
           if (await Loja.restaura()) { msg('Compra encontrada! As fases 12 a 100 estão liberadas.'); setTimeout(fecha, 1800); return; }
-          msg(`Não achamos compra no e-mail ${Loja.email()}. Se você pagou com outro e-mail, saia e entre com ele.`);
+          msg(`Não achamos compra no e-mail ${Loja.email()}. Se você pagou com outro e-mail, toque em Sair e entre com ele.`);
         } else if (!Loja.liberado()) msg('Pronto! Agora é só pagar.');
         rotLoja();
       };
@@ -1545,7 +1553,7 @@
       $('bGoogle').onclick = async () => { msg('Abrindo o Google…'); try { await Loja.entraGoogle(); } catch (e) { msg(ERROS.erro); } };
       $('bComEmail').onclick = () => { so('lojaEmail'); msg(''); $('lEmail').focus(); };
       $('bEmailVolta').onclick = () => { so('lojaEntrar'); msg(''); };
-      $('bSair').onclick = async () => { await Loja.sai(); msg(''); Loja.mostraEntrar('restaura'); };
+      $('bSair').onclick = async () => { await Loja.sai(); window.location.reload(); };   // recarrega para tirar as fases pagas da memória
       $('bEntrar').onclick = () => ocupado($('bEntrar'), async () => {
         const r = await Loja.entraSenha($('lEmail').value, $('lSenha').value);
         if (r === 'ok') { msg(''); so(null); await depoisDeEntrar(intencao.tira()); return; }
@@ -1612,7 +1620,7 @@
         if (!Loja.email()) { $('lojaMsg').textContent = ''; Loja.mostraEntrar('restaura'); return; }
         $('lojaMsg').textContent = 'Procurando sua compra…';
         if (await Loja.restaura()) { fecha(); return; }
-        $('lojaMsg').textContent = `Não achamos compra no e-mail ${Loja.email()}. Se você pagou com outro e-mail, saia e entre com ele.`;
+        $('lojaMsg').textContent = `Não achamos compra no e-mail ${Loja.email()}. Se você pagou com outro e-mail, toque em Sair e entre com ele.`;
         rotLoja(); return;
       }
       $('lojaMsg').textContent = 'Procurando sua compra…';
