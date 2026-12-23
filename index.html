@@ -12,7 +12,7 @@
 <meta property="og:site_name" content="HRO Games">
 <meta property="og:title" content="🎮 HRO Games">
 <meta property="og:description" content="Jogue online, sem baixar nada e sem anúncios. E crie um jogo com a sua cara ou com a cara de quem você ama! 💛">
-<meta property="og:image" content="https://hrcodes.github.io/jogos/img/compartilhar.jpg?v=1">
+<meta property="og:image" content="https://hrcodes.github.io/jogos/img/compartilhar.jpg?v=2">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -20,13 +20,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <!-- app (PWA): o site instala como app pelo navegador; o service worker (sw.js) deixa jogar sem internet -->
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#06263d">
+<meta name="theme-color" content="#041a2b">
 <link rel="apple-touch-icon" href="img/app/hro-apple-180.png">
+<link rel="icon" type="image/svg+xml" href="img/marca/logo.svg">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="HRO Games">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Inter:wght@400;600&family=Press+Start+2P&display=swap" rel="stylesheet">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="561af630-d906-4919-968e-3b5ab3d055a1" data-domains="hrcodes.github.io" data-exclude-search="true" data-exclude-hash="true"></script>
 <script>
 // abertura animada: toca ao entrar ou recarregar; não toca para quem volta de um jogo nem para quem pede menos movimento
@@ -39,19 +40,23 @@
 </script>
 <style>
 /* ===== base: cores da marca, uma escala de espaço e entrelinha folgada ===== */
-:root{--bg:#06263d;--panel:#0d3a5a;--panel-2:#0a3150;--ink:#eef8ff;--muted:#b3cfe2;--accent:#4fd1ff;--sun:#ffd166;--wpp:#25d366;
+:root{--px:polygon(0 6px,3px 6px,3px 3px,6px 3px,6px 0,calc(100% - 6px) 0,calc(100% - 6px) 3px,calc(100% - 3px) 3px,calc(100% - 3px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 3px) calc(100% - 6px),calc(100% - 3px) calc(100% - 3px),calc(100% - 6px) calc(100% - 3px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 3px),3px calc(100% - 3px),3px calc(100% - 6px),0 calc(100% - 6px));--bg:#041a2b;--coral:#ff6b57;--verde:#3be27a;--sombra:#021019;--panel:#0d3a5a;--panel-2:#0a3150;--ink:#eef8ff;--muted:#b3cfe2;--accent:#4fd1ff;--sun:#ffd166;--wpp:#25d366;
   --linha:rgba(167,199,221,.18);--r:18px;--s1:8px;--s2:12px;--s3:16px;--s4:24px;--s5:32px;--s6:48px;--s7:64px;
   interpolate-size:allow-keywords}
 *{box-sizing:border-box;margin:0;padding:0}
 body{min-height:100vh;color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.6;
-  background:radial-gradient(ellipse 70% 45% at 50% -8%,rgba(79,209,255,.16),transparent 70%),radial-gradient(ellipse 50% 35% at 100% 40%,rgba(255,209,102,.05),transparent 70%),var(--bg);
+  background:url(img/marca/confete.svg) 0 0/420px repeat,radial-gradient(ellipse 90% 55% at 50% -10%,rgba(255,107,87,.3),transparent 70%),radial-gradient(ellipse 60% 40% at 100% 45%,rgba(79,209,255,.07),transparent 70%),linear-gradient(#041a2b,#06263d 60%);background-color:var(--bg);
   padding:var(--s7) 20px var(--s5)}
 main{max-width:900px;margin:0 auto}
 h1,h2,h3,.preco,.cta,.comprar,.play,.card-video b,.quem b{font-family:Fredoka,system-ui,sans-serif}
 
 /* ===== topo ===== */
-header h1{font-size:clamp(44px,8vw,68px);color:var(--sun);line-height:1;letter-spacing:-.01em}
+/* o logo (os quatro botões H R O X) e o nome em letra de fliperama, como no Instagram e no YouTube */
+header{display:flex;align-items:center;gap:.46em;font-size:clamp(22px,5.4vw,44px)}
+header .logo{flex:none;width:clamp(64px,13vw,104px);height:auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+header h1{font:400 clamp(22px,5.4vw,44px)/1.25 "Press Start 2P",Fredoka,system-ui,sans-serif;color:var(--accent);text-transform:uppercase;letter-spacing:0;word-spacing:-.62em;text-shadow:.08em .08em 0 var(--sombra)}
 p.m{color:var(--muted);margin-top:var(--s2);font-size:18px;line-height:1.55;max-width:520px}
+p.m b{color:var(--coral);font-family:Fredoka,system-ui,sans-serif;font-weight:700}
 /* instalar como app: só aparece quando o navegador deixa (ou no iPhone, com os passos) */
 .instalar{display:inline-flex;align-items:center;gap:8px;margin-top:var(--s2);margin-right:var(--s2);padding:8px 16px;border-radius:999px;border:1px solid rgba(79,209,255,.5);background:rgba(79,209,255,.12);color:var(--ink);font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
 .instalar:hover{background:rgba(79,209,255,.22)}
@@ -116,9 +121,9 @@ dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2)
 
 /* ===== jogos ===== */
 /* duas vitrines: personalizados (o que se vende, em destaque) e jogos para jogar à vontade; todos os cards do mesmo tamanho */
-.novidade{display:inline-flex;align-items:center;gap:8px;margin-top:var(--s2);padding:6px 14px 6px 6px;border-radius:999px;text-decoration:none;color:var(--ink);font-size:15px;font-weight:600;background:rgba(255,90,70,.14);border:1px solid rgba(255,90,70,.5);transition:transform .2s}
+.novidade{display:inline-flex;align-items:center;gap:8px;margin-top:var(--s2);padding:6px 14px 6px 6px;border-radius:999px;text-decoration:none;color:var(--ink);font-size:15px;font-weight:600;background:rgba(255,107,87,.14);border:1px solid rgba(255,107,87,.5);transition:transform .2s}
 .novidade:hover{transform:translateY(-2px)}
-.novidade b{padding:2px 10px;border-radius:999px;background:#ff5a46;color:#fff;font:700 13px/1.4 Fredoka,system-ui,sans-serif;letter-spacing:.05em}
+.novidade b{padding:5px 9px 4px;background:var(--coral);color:#fff;font:400 10px/1.4 "Press Start 2P",Fredoka,system-ui,sans-serif;clip-path:var(--px);text-shadow:1px 1px 0 #021019}
 .vitrines{display:grid;gap:var(--s5);margin-top:var(--s5)}
 .vitrine h2{font:700 clamp(23px,4vw,28px)/1.2 Fredoka,system-ui,sans-serif}
 .vitrine .sub{color:var(--muted);font-size:15.5px;line-height:1.5;margin-top:4px}
@@ -136,7 +141,7 @@ dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2)
 .play{z-index:2;position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;border:2px solid rgba(255,255,255,.85);cursor:pointer;font-weight:700;font-size:16px;color:#fff;background:rgba(6,38,61,.82);padding:9px 18px;border-radius:999px;box-shadow:0 4px 18px rgba(0,0,0,.35);transition:transform .2s}
 .play:hover,.play:focus-visible{transform:scale(1.06)}
 .card-video .play span{font-size:12px;color:inherit}
-.card-video .new{position:absolute;z-index:1;bottom:14px;right:14px;padding:3px 13px;border-radius:999px;background:#ff5a46;color:#fff;font:700 16px/1.4 Fredoka,system-ui,sans-serif;letter-spacing:.05em;transform:rotate(5deg);box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.card-video .new{position:absolute;z-index:1;bottom:14px;right:14px;padding:7px 11px 6px;background:var(--coral);color:#fff;font:400 13px/1.3 "Press Start 2P",Fredoka,system-ui,sans-serif;transform:rotate(5deg);clip-path:var(--px);text-shadow:2px 2px 0 #021019;box-shadow:inset 0 -4px 0 rgba(2,16,25,.3)}
 .play:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .card-video a{flex:1;display:flex;flex-direction:column;gap:var(--s1);text-decoration:none;color:inherit;padding:var(--s4) var(--s4) 26px}
 .card-video b{font-size:26px;line-height:1.2}
@@ -155,6 +160,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 @media (min-width:1360px){dialog.video .fechar{top:-14px;right:-14px}}
 
 .rodape{text-align:center;color:var(--muted);font-size:13px;line-height:1.5;margin-top:var(--s6);padding:0 16px}
+.rodape .logo{display:block;width:40px;height:auto;margin:0 auto var(--s2);opacity:.85}
 
 /* ===== abertura: o bonequinho aperta o controle e o site abre em círculo =====
    Uma linha do tempo só: 5 s (1% = 50 ms). 67% (3,35 s) = o site abre e já dá para usar. */
@@ -205,14 +211,23 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 @keyframes ab-susto{0%,66%{opacity:0;transform:scale(0)}69%{opacity:1;transform:scale(1.3)}71%,77%{opacity:1;transform:none}81%,100%{opacity:0;transform:none}}
 .ab-clique{animation-name:ab-clique;transform-origin:200px 258px}
 @keyframes ab-clique{0%,51%{opacity:0;transform:scale(.5)}52%{opacity:1}56%,100%{opacity:0;transform:scale(1.4)}}
-.ab-luz{animation-name:ab-luz}
-@keyframes ab-luz{0%,50%{fill:#ffd166}52%,100%{fill:#5dff9b}}
+/* o controle na mão dele: os quatro botões acendem (amarelo, azul, coral, verde), o controle brilha e o site abre */
+.ab-bt{opacity:0}
+.ab-brilho{opacity:0;animation-name:ab-brilho;transform-origin:200px 260px}
+@keyframes ab-brilho{0%,51%{opacity:0;transform:scale(.8)}53%{opacity:.8;transform:scale(1.1)}62%,100%{opacity:0;transform:scale(1.6)}}
+.ab-corpo{animation-name:ab-corpo}
+@keyframes ab-corpo{0%,51%{fill:#fff}53%,58%{fill:#fff3cf}64%,100%{fill:#fff}}
+.ab-b1{animation-name:ab-b1}.ab-b2{animation-name:ab-b2}.ab-b3{animation-name:ab-b3}.ab-b4{animation-name:ab-b4}
+@keyframes ab-b1{0%,40%{opacity:0}41%,100%{opacity:1}}
+@keyframes ab-b2{0%,44%{opacity:0}45%,100%{opacity:1}}
+@keyframes ab-b3{0%,48%{opacity:0}49%,100%{opacity:1}}
+@keyframes ab-b4{0%,51%{opacity:0}52%,100%{opacity:1}}
 
 /* ===== computador: o jogo novo grande e os outros empilhados ao lado; o recado fica ao lado do título ===== */
 @media (min-width:1000px){
   body{padding-top:var(--s5)}
   main{max-width:clamp(900px,266vh - 860px,1200px);display:grid;grid-template-columns:auto 1fr;column-gap:var(--s4)} /* a largura segue a altura da tela, para caber tudo */
-  header{align-self:end}header h1{font-size:44px}
+  header{align-self:end;font-size:34px}header .logo{width:88px}header h1{font-size:34px}
   p.m{grid-column:1;margin-top:6px}
   .contato{grid-area:1/2/3/3;margin:0;padding:14px 20px}
   .contato>img{width:56px;height:56px}
@@ -225,7 +240,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   .card-video a{padding:12px 14px 14px;gap:4px}
   .card-video b{font-size:20px}
   .card-video a>span:not(.jogar){font-size:14px;line-height:1.45}
-  .card-video .jogar{margin-top:8px;min-height:44px}
+  .card-video .jogar{margin-top:auto;min-height:44px}
 }
 
 @media (min-width:1000px) and (max-height:800px){ /* notebook: os botões cabem sem rolar */
@@ -239,7 +254,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 @media (max-width:560px){
   /* tudo mais justo, para os jogos aparecerem já na primeira tela: o novo grande e os outros lado a lado */
   body{padding:20px 16px var(--s5)}
-  header h1{font-size:clamp(34px,10.5vw,46px)}
+  header{font-size:clamp(19px,6.2vw,26px)}header h1{font-size:clamp(19px,6.2vw,26px)}
   p.m{font-size:15px;margin-top:4px}
   .contato{gap:12px;margin-top:12px;padding:9px 12px;border-radius:18px}
   .contato>img{width:42px;height:42px;border-width:2px;box-shadow:none}
@@ -252,7 +267,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   .card-video a>span:not(.jogar){display:none}
   .card-video b{font-size:16px}
   .card-video .play{left:8px;bottom:8px;font-size:13px;padding:6px 11px;gap:5px}
-  .card-video .new{bottom:auto;top:8px;right:8px;font-size:13px;padding:2px 9px}
+  .card-video .new{bottom:auto;top:8px;right:8px;font-size:10px;padding:6px 8px 5px}
   /* janela da encomenda mais justa, para o botão do WhatsApp aparecer sem rolar */
   dialog.encomenda{padding:18px 16px 16px}
   .criador{gap:12px}.criador img{width:60px;height:60px}.criador p{font-size:14px;line-height:1.35;margin-top:2px}
@@ -263,9 +278,9 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   .passos{gap:6px;margin-top:12px}.passos li{padding:7px 12px;font-size:14px;line-height:1.3}.passos li::before{width:26px;height:26px}
   .ocasioes{gap:6px;margin-top:12px}.ocasioes span{font-size:13px;padding:4px 10px}
   .acao{gap:10px;margin-top:12px;padding-top:12px}
-  .card-video a{padding:10px 12px 12px;gap:2px}
+  .card-video a{padding:10px 12px 12px;gap:8px}
   .card-video span{font-size:14px;line-height:1.4}
-  .card-video .jogar{margin-top:6px;font-size:16px;min-height:44px;padding:6px 8px}
+  .card-video .jogar{margin-top:auto;font-size:16px;min-height:44px;padding:6px 8px}
   .cta{font-size:16px;padding:8px 18px}
   .contato .cta{min-height:44px;padding:8px 16px}
   .comprar{font-size:17px;padding:11px 18px;gap:8px}.links{gap:8px}.links a{width:44px;height:44px}
@@ -300,9 +315,15 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
       </g>
     </g>
     <g class="ab-controle">
-      <path d="M176 238h48q20 0 25 22 5 20-7 22-8 1-18-13h-48q-10 14-18 13-12-2-7-22 5-22 25-22z" fill="#fff" stroke="#06263d" stroke-width="4"/>
-      <path d="M176 246v14M169 253h14" stroke="#06263d" stroke-width="5"/><circle class="ab-luz" cx="200" cy="252" r="6" stroke="#06263d" stroke-width="2"/>
-      <circle cx="219" cy="257" r="4.5" fill="#4fd1ff"/><circle cx="229" cy="249" r="4.5" fill="#ff6b57"/>
+      <g transform="translate(200 258) scale(1.75) translate(-200 -258)">
+        <ellipse class="ab-brilho" cx="200" cy="260" rx="54" ry="30" fill="#fff3cf"/>
+        <path class="ab-corpo" d="M176 238h48q20 0 25 22 5 20-7 22-8 1-18-13h-48q-10 14-18 13-12-2-7-22 5-22 25-22z" fill="#fff" stroke="#06263d" stroke-width="3"/>
+        <path d="M172 248v14M165 255h14" stroke="#06263d" stroke-width="4.5"/>
+        <circle cx="225" cy="248.4" r="6.6" fill="#d5dde3" stroke="#06263d" stroke-width="1.6"/><circle class="ab-bt ab-b1" cx="225" cy="248.4" r="6.6" fill="#ffd166" stroke="#06263d" stroke-width="1.6"/><text x="225" y="251.5" text-anchor="middle" font-family="'Press Start 2P',monospace" font-weight="700" font-size="6.2" fill="#06263d">H</text>
+        <circle cx="215.4" cy="258" r="6.6" fill="#d5dde3" stroke="#06263d" stroke-width="1.6"/><circle class="ab-bt ab-b2" cx="215.4" cy="258" r="6.6" fill="#4fd1ff" stroke="#06263d" stroke-width="1.6"/><text x="215.4" y="261.1" text-anchor="middle" font-family="'Press Start 2P',monospace" font-weight="700" font-size="6.2" fill="#06263d">R</text>
+        <circle cx="234.6" cy="258" r="6.6" fill="#d5dde3" stroke="#06263d" stroke-width="1.6"/><circle class="ab-bt ab-b3" cx="234.6" cy="258" r="6.6" fill="#ff6b57" stroke="#06263d" stroke-width="1.6"/><text x="234.6" y="261.1" text-anchor="middle" font-family="'Press Start 2P',monospace" font-weight="700" font-size="6.2" fill="#06263d">O</text>
+        <circle cx="225" cy="267.6" r="6.6" fill="#d5dde3" stroke="#06263d" stroke-width="1.6"/><circle class="ab-bt ab-b4" cx="225" cy="267.6" r="6.6" fill="#3be27a" stroke="#06263d" stroke-width="1.6"/><text x="225" y="270.7" text-anchor="middle" font-family="'Press Start 2P',monospace" font-weight="700" font-size="6.2" fill="#06263d">X</text>
+      </g>
     </g>
     <path class="ab-clique" d="M250 236l16-13M150 236l-16-13M258 258h20M142 258h-20" stroke="#fff" stroke-width="7"/>
     <text class="ab-sinal ab-duvida" x="280" y="136" fill="#06263d">?</text>
@@ -311,9 +332,10 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
 </div>
 <main>
   <header>
+    <img class="logo" src="img/marca/logo.svg" alt="" width="104" height="106">
     <h1>HRO Games</h1>
   </header>
-  <p class="m">Abriu, jogou. Sem baixar nada e sem anúncios!</p>
+  <p class="m"><b>Abriu, jogou.</b> Sem baixar nada e sem anúncios!</p>
   <button class="instalar" type="button" id="instalar" hidden data-umami-event="Instalar: HRO Games">📲 Instalar no celular</button>
   <a class="novidade" href="#livres" data-umami-event="Novidade: Batalha das Torres"><b>NOVO</b>Batalha das Torres</a>
   <section class="contato" aria-label="Recado do criador">
@@ -323,7 +345,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   </section>
   <div class="vitrines">
     <section class="vitrine pers" aria-labelledby="t-pers">
-      <h2 id="t-pers">💛 Jogos personalizados</h2>
+      <h2 id="t-pers">Jogos personalizados</h2>
       <p class="sub">Gente de verdade virou personagem. <button type="button" data-abre-encomenda aria-haspopup="dialog">Quero o meu</button></p>
       <div class="grid">
       <div class="card-video" data-video="julia-naruta/video/saida/">
@@ -341,7 +363,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
       </div>      </div>
     </section>
     <section class="vitrine livres" id="livres" aria-labelledby="t-livres">
-      <h2 id="t-livres">🎮 Para jogar à vontade</h2>
+      <h2 id="t-livres">Para jogar à vontade</h2>
       <p class="sub">Grátis, sem cadastro.</p>
       <div class="grid">
       <div class="card-video" data-video="batalha-das-torres/video/saida/">
@@ -361,7 +383,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
     </section>
   </div>
 </main>
-<footer class="rodape">© 2026 HRO Games · Helder Oliveira. Todos os direitos reservados.</footer>
+<footer class="rodape"><img class="logo" src="img/marca/logo.svg" alt="" width="40" height="41" loading="lazy">© 2026 HRO Games · Helder Oliveira. Todos os direitos reservados.</footer>
 <dialog class="encomenda" id="encomenda" aria-labelledby="encomenda-titulo">
   <button class="fechar" type="button" aria-label="Fechar">✕</button>
   <div class="recado">
@@ -510,7 +532,9 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   const SONS = [
     [510, passo(.16, 330)], [770, passo(.24, 290)], [1030, passo(.34, 330)], [1290, passo(.45, 290)],   // toc, toc: chegando perto
     [1650, t => { tom(t, 280, 560, .08, .2, 'triangle'); tom(t + .09, 420, 840, .1, .2, 'triangle'); }],  // pegou o controle
-    [2600, t => { tom(t, 1319, 1318, .25, .2); tom(t + .08, 1976, 1975, .7, .26); }],                     // apertou: plim!
+    [2050, t => tom(t, 660, 659, .08, .12, 'square')], [2250, t => tom(t, 784, 783, .08, .12, 'square')],  // acendem H e R
+    [2450, t => tom(t, 988, 987, .08, .12, 'square')],                                                   // acende O
+    [2600, t => { tom(t, 1319, 1318, .25, .2); tom(t + .08, 1976, 1975, .7, .26); }],                     // X: plim! o site abre
     [2720, t => sopro(t, 1400, 300, .35, .16)],                                                         // o furo aparece
     [3300, t => sopro(t, 1800, 350, 1.5, .42, .18)],                                                     // fumaça: o site abre, sem susto
   ];
