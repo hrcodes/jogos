@@ -2,7 +2,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
@@ -35,8 +34,8 @@ test('vitrine e Batalha ligam o manifest, o ícone do iPhone e o instalar.js', (
 test('service worker: guarda o que o Batalha precisa e tudo o que ele lista existe', () => {
   const sw = ler('sw.js');
   const lista = sw.slice(sw.indexOf('const INSTALA'), sw.indexOf('];', sw.indexOf('const INSTALA')));
-  const arquivos = [...lista.matchAll(/'([^']+)'/g)].map(m => m[1]).filter(a => !['logica', 'biomas', 'tutorial', 'final', 'abertura', 'loja-site', 'main'].includes(a));
-  for (const n of ['logica', 'biomas', 'tutorial', 'final', 'abertura', 'loja-site', 'main']) arquivos.push(`batalha-das-torres/src/${n}.js`);
+  const arquivos = [...lista.matchAll(/'([^']+)'/g)].map(m => m[1]).filter(a => !['logica-site', 'biomas', 'tutorial', 'final', 'abertura', 'loja-site', 'main'].includes(a));
+  for (const n of ['logica-site', 'biomas', 'tutorial', 'final', 'abertura', 'loja-site', 'main']) arquivos.push(`batalha-das-torres/src/${n}.js`);
   for (const a of arquivos) assert.ok(fs.existsSync(path.join(raiz, a.endsWith('/') ? a + 'index.html' : a)), `sw.js lista ${a}, que não existe`);
   const html = ler('batalha-das-torres/index.html');
   for (const m of html.matchAll(/<script src="([^"?]+)/g)) {
@@ -46,61 +45,65 @@ test('service worker: guarda o que o Batalha precisa e tudo o que ele lista exis
   assert.match(sw, /\.\(mp4\|apk/, 'vídeo e apk não vão para o cache');
 });
 
-test('loja do site: confere código pelo resumo, ignora traço e minúscula', async () => {
-  const loja = require(path.join(raiz, 'batalha-das-torres/src/loja-site.js'));
-  const { createHash } = require('node:crypto');
-  const codigo = 'HRO-ABCD-2345';
-  globalThis.CODIGOS_BATALHA = [createHash('sha256').update('hro:HROABCD2345').digest('hex')];
-  try {
-    assert.equal(await loja.resumo(codigo), globalThis.CODIGOS_BATALHA[0]);
-    assert.ok(await loja.confere('hro abcd 2345'));
-    assert.ok(!(await loja.confere('HRO-ABCD-2346')));
-    assert.ok(!(await loja.confere('')));
-  } finally { delete globalThis.CODIGOS_BATALHA; }
-  assert.equal(loja.GRATIS, 11);
-  assert.equal(loja.PRECO, 'R$ 4,90');
-});
-
-test('loja do site fica desligada sem link de pagamento ou sem códigos (site segue todo grátis)', () => {
-  const t = ler('batalha-das-torres/src/loja-site.js');
-  assert.match(t, /const ligada = \(\) => !!PAGAMENTO && codigos\(\)\.length > 0;/);
-  assert.match(t, /if \(!ligada\(\)\) return;/);
-  assert.match(t, /if \(root\.Loja \|\| root\.Capacitor\) return;/, 'no app Android, quem cobra é a Play');
+test('site carrega só as fases grátis: logica-site.js sem gerador e igual ao logica.js até a fase 11', () => {
+  const site = require(path.join(raiz, 'batalha-das-torres/src/logica-site.js'));
+  const cheio = require(path.join(raiz, 'batalha-das-torres/src/logica.js'));
+  assert.equal(site.FASES.length, 100);
+  assert.deepStrictEqual(JSON.parse(JSON.stringify(site.FASES.slice(0, 11))), JSON.parse(JSON.stringify(cheio.FASES.slice(0, 11))));
+  for (let i = 11; i < 100; i++) assert.ok(site.FASES[i].bloqueada && !site.FASES[i].p.length, `fase ${i + 1} veio com mapa no site`);
+  const t = ler('batalha-das-torres/src/logica-site.js');
+  assert.ok(!/function gera/.test(t) && !t.includes(JSON.stringify(cheio.VARIANTES)), 'gerador de fases no arquivo do site');
+  for (let i = 11; i < 100; i++) assert.ok(!t.includes(JSON.stringify(cheio.FASES[i].p)), `mapa da fase ${i + 1} no arquivo do site`);
   const html = ler('batalha-das-torres/index.html');
-  assert.ok(html.indexOf('codigos.js') < html.indexOf('src/loja-site.js') && html.indexOf('src/loja-site.js') < html.indexOf('src/main.js'), 'ordem: codigos, loja-site, main');
+  assert.ok(html.includes('src/logica-site.js') && !/src\/logica\.js/.test(html), 'a página do site usa o logica-site.js');
 });
 
-test('codigos.js só tem resumos (64 hex), nunca o código em si', () => {
-  const t = ler('batalha-das-torres/codigos.js');
-  assert.ok(!/HRO-?[A-Z0-9]{4}-?[A-Z0-9]{4}/.test(t.replace(/\/\*[\s\S]*?\*\//, '')), 'tem código em claro no codigos.js');
-  for (const m of t.matchAll(/'([^']*)'/g)) assert.match(m[1], /^[0-9a-f]{64}$/);
+test('logica-site.js está em dia com o logica.js (rode node ferramentas/monta-logica-site.mjs)', () => {
+  const { execFileSync } = require('node:child_process');
+  const antes = ler('batalha-das-torres/src/logica-site.js');
+  execFileSync(process.execPath, [path.join(raiz, 'ferramentas/monta-logica-site.mjs')]);
+  assert.equal(ler('batalha-das-torres/src/logica-site.js'), antes);
 });
 
-test('gerador de códigos: acrescenta só resumos no repo e grava os códigos fora dele', () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hro-'));
-  fs.mkdirSync(path.join(tmp, 'batalha-das-torres')); fs.mkdirSync(path.join(tmp, 'ferramentas'));
-  fs.copyFileSync(path.join(raiz, 'batalha-das-torres/codigos.js'), path.join(tmp, 'batalha-das-torres/codigos.js'));
-  fs.copyFileSync(path.join(raiz, 'ferramentas/codigos.mjs'), path.join(tmp, 'ferramentas/codigos.mjs'));
-  const fora = path.join(tmp, 'fora', 'lista.txt');
-  execFileSync(process.execPath, ['ferramentas/codigos.mjs', '3'], { cwd: tmp, env: { ...process.env, CODIGOS_ARQUIVO: fora } });
-  execFileSync(process.execPath, ['ferramentas/codigos.mjs', '2'], { cwd: tmp, env: { ...process.env, CODIGOS_ARQUIVO: fora } });
-  const codigos = fs.readFileSync(fora, 'utf8').trim().split('\n').map(l => l.split(' ')[0]);
-  assert.equal(codigos.length, 5);
-  for (const c of codigos) assert.match(c, /^HRO-[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/);
-  const js = fs.readFileSync(path.join(tmp, 'batalha-das-torres/codigos.js'), 'utf8');
-  global.window = {}; new Function('window', js)(global.window);
-  const { createHash } = require('node:crypto');
-  const hashes = global.window.CODIGOS_BATALHA; delete global.window;
-  assert.equal(hashes.length, 5);
-  for (const c of codigos) assert.ok(hashes.includes(createHash('sha256').update('hro:' + c.replace(/-/g, '')).digest('hex')));
-  assert.ok(!codigos.some(c => js.includes(c)), 'código em claro foi parar no repositório');
-  fs.rmSync(tmp, { recursive: true, force: true });
+test('loja do site: protegida, chave pública só, fases vindas do banco, compra só com venda aberta', () => {
+  const t = ler('batalha-das-torres/src/loja-site.js');
+  assert.match(t, /from\('batalha_fases'\)/);
+  assert.match(t, /sb_publishable_/);
+  assert.ok(!/service_role|sb_secret_/.test(t), 'chave secreta no site');
+  assert.match(t, /venda_aberta/);
+  assert.match(t, /if \(root\.Loja \|\| root\.Capacitor/, 'no app Android, quem cobra é a Play');
+  const html = ler('batalha-das-torres/index.html');
+  const i = n => html.indexOf(n);
+  assert.ok(i('lib/supabase-') > 0 && i('lib/supabase-') < i('src/loja-site.js') && i('src/loja-site.js') < i('src/main.js'), 'ordem: supabase, loja-site, main');
+  assert.ok(i('src/logica-site.js') < i('src/loja-site.js'), 'a loja mexe nas fases do Logica');
+  assert.ok(!html.includes('https://'.concat('cdn.')), 'biblioteca guardada no repositório, sem CDN');
 });
 
-test('jogo: no site, links para fora abrem em aba nova e a loja do site tem o campo do código', () => {
+test('funções do pagamento: confere no Mercado Pago, valor e referência, e não guardam segredo', () => {
+  const criar = ler('servidor/supabase/functions/pagamento-criar/index.ts');
+  const aviso = ler('servidor/supabase/functions/pagamento-aviso/index.ts');
+  assert.match(criar, /venda_aberta/);
+  assert.match(criar, /external_reference: `\$\{jogo\}\|\$\{email\}`/);
+  assert.match(aviso, /api\.mercadopago\.com\/v1\/payments\/\$\{id\}/, 'busca o pagamento no Mercado Pago, não confia no aviso');
+  assert.match(aviso, /pg\.status !== "approved"/);
+  assert.match(aviso, /transaction_amount/);
+  for (const t of [criar, aviso]) assert.ok(!/APP_USR-|TEST-\d/.test(t), 'token no código');
+});
+
+test('jogo: no site, links para fora abrem em aba nova e a loja do site tem entrada por Google ou e-mail', () => {
   const m = ler('batalha-das-torres/src/main.js');
   assert.match(m, /const ehApp = !!\(Loja && !Loja\.web\);/);
   assert.ok(!m.includes('portao(url, !!Loja)') && !m.includes('app: !!Loja'), 'site não pode se passar por app');
-  for (const id of ['lojaCodigo', 'bComprovante', 'codigo', 'bCodigo']) assert.ok(m.includes(`id="${id}"`), `falta #${id}`);
-  assert.match(m, /Loja\.abrePagamento = \(\) => \{ abre\(Loja\.pagamento\)/, 'pagamento passa pela trava para adultos');
+  for (const id of ['lojaEntrar', 'bGoogle', 'lojaQuem']) assert.ok(m.includes(`id="${id}"`), `falta #${id}`);
+  assert.match(m, /Final\.portao\(r\.link, false\)/, 'pagamento passa pela trava para adultos');
+});
+
+test('site: entra com o Google ou com qualquer e-mail e senha; esqueci a senha manda código', () => {
+  const m = fs.readFileSync(path.join(raiz, 'batalha-das-torres/src/main.js'), 'utf8');
+  const l = fs.readFileSync(path.join(raiz, 'batalha-das-torres/src/loja-site.js'), 'utf8');
+  for (const id of ['lEmail', 'lSenha', 'bEntrar', 'bCriar', 'bEsqueci', 'lCodigo', 'bCodigo', 'lNova', 'bNova']) assert.ok(m.includes(`id="${id}"`), `falta #${id}`);
+  assert.match(l, /signInWithPassword/); assert.match(l, /signUp\(/);
+  assert.match(l, /signInWithOtp\(\{ email: limpo, options: \{ shouldCreateUser: false \} \}\)/, 'esqueci a senha não pode criar conta');
+  assert.match(l, /verifyOtp/); assert.match(l, /updateUser\(\{ password/);
+  assert.ok(!m.includes('id="lSenha" type="text"'), 'senha em campo de senha');
 });
