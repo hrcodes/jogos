@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
       back_urls: { success: cfg.url, pending: cfg.url, failure: cfg.url },
       auto_return: "approved",
       payment_methods: { installments: 1 },
-      statement_descriptor: "HRO GAMES",
+      statement_descriptor: "HRO GAMES X",
     }),
   });
   const p = await pref.json().catch(() => ({}));

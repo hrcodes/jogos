@@ -9,7 +9,7 @@ const raiz = path.join(__dirname, '..');
 const ler = f => fs.readFileSync(path.join(raiz, f), 'utf8');
 
 test('manifests: nome, início, modo app e ícones que existem (192, 512 e mascarável)', () => {
-  for (const [f, nome] of [['manifest.webmanifest', 'HRO Games'], ['batalha-das-torres/manifest.webmanifest', 'Batalha das Torres']]) {
+  for (const [f, nome] of [['manifest.webmanifest', 'HRO Games X'], ['batalha-das-torres/manifest.webmanifest', 'Batalha das Torres']]) {
     const m = JSON.parse(ler(f)), dir = path.dirname(f);
     assert.equal(m.name, nome);
     assert.equal(m.start_url, './'); assert.equal(m.scope, './');

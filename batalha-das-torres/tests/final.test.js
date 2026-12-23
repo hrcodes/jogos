@@ -33,7 +33,7 @@ test('pergunta da trava tem 3 opções diferentes e uma certa', () => {
   }
 });
 
-test('links do final são da HRO Games', () => {
+test('links do final são da HRO Games X', () => {
   assert.match(F.INSTAGRAM, /^https:\/\/www\.instagram\.com\/hrogamesx\/$/);
   assert.match(F.PLAY, /^https:\/\/play\.google\.com\/store\/apps\/developer\?id=HRO\+Games$/);
 });

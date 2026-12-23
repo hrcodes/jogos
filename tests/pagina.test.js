@@ -183,7 +183,7 @@ test('abertura: sem botão de som; com o áudio bloqueado a animação segue mud
 
 test('cartão do link (WhatsApp): título, descrição e foto que existe e é leve', () => {
   const og = n => (html.match(new RegExp(`<meta property="og:${n}" content="([^"]+)"`)) || [])[1];
-  assert.ok(og('title').includes('HRO Games') && og('description'));
+  assert.ok(og('title').includes('HRO Games X') && og('description'));
   const img = og('image'), base = 'https://hrcodes.github.io/jogos/'; assert.ok(img.startsWith(base), 'a foto precisa do endereço completo');
   assert.ok(fs.statSync(path.join(raiz, img.slice(base.length).split('?')[0])).size < 300 * 1024, 'foto pesada: o WhatsApp pode não mostrar');
 });
@@ -225,8 +225,8 @@ test('cartão do link: cada jogo da vitrine tem título, descrição com o autor
   assert.ok(jogos.length >= 3);
   for (const j of jogos) {
     const t = ler(`${j}/index.html`), og = p => (t.match(new RegExp(`<meta property="og:${p}" content="([^"]*)"`)) || [])[1] || '';
-    assert.match(og('title'), /\| HRO Games$/, j);
-    assert.match(og('description'), /Por HRO Games$/, j);
+    assert.match(og('title'), /\| HRO Games X$/, j);
+    assert.match(og('description'), /Por HRO Games X$/, j);
     assert.equal(og('url'), `https://hrcodes.github.io/jogos/${j}/`);
     assert.ok(og('image').startsWith(`https://hrcodes.github.io/jogos/img/compartilhar-${j}.jpg`), j);
     const foto = fs.statSync(path.join(raiz, `img/compartilhar-${j}.jpg`));
@@ -248,4 +248,11 @@ test('topo: Instagram e YouTube ao lado do nome', () => {
   const topo = t.slice(t.indexOf('<header>'), t.indexOf('</header>'));
   assert.ok(topo.includes('href="https://www.instagram.com/hrogamesx/"'), 'falta o Instagram no topo');
   assert.ok(topo.includes('href="https://www.youtube.com/@HROGAMESX"'), 'falta o YouTube no topo');
+});
+
+test('a marca é sempre "HRO Games X", nunca só "HRO Games"', () => {
+  const { execSync } = require('child_process');
+  const achados = execSync('git grep -n -I -E "HRO (Games|GAMES)" -- ":!*.test.js"', { cwd: require('node:path').join(__dirname, '..') }).toString()
+    .split('\n').filter(l => l && /HRO (Games|GAMES)(?! X)/.test(l));
+  assert.deepEqual(achados, []);
 });

@@ -80,7 +80,7 @@
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volta() } });
       if (error) throw error;
     },
-    // e-mail e senha (qualquer e-mail). O Supabase manda os códigos pelo Gmail do HRO Games.
+    // e-mail e senha (qualquer e-mail). O Supabase manda os códigos pelo Gmail do HRO Games X.
     async entraSenha(e, senha) {
       const limpo = limpaEmail(e);
       if (!limpo) return 'email';

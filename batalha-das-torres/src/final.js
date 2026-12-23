@@ -1,6 +1,6 @@
 /* Final do jogo: a comemoração de quem vence a fase 100.
  * Mostra "Você conquistou as 100 ilhas!", o total de estrelas, o "Em breve: Batalha das Torres 2"
- * e os botões do Instagram e do YouTube da HRO Games atrás de uma trava para adultos.
+ * e os botões do Instagram e do YouTube da HRO Games X atrás de uma trava para adultos.
  * A trava (portao) também é usada pelos ícones do menu: todo link para fora passa por ela.
  * As funções puras (estrelas e trava) rodam no Node para os testes; mostra() e portao() só rodam no navegador. */
 (function (root) {
@@ -8,7 +8,7 @@
   const INSTAGRAM = 'https://www.instagram.com/hrogamesx/';
   const PLAY = 'https://play.google.com/store/apps/developer?id=HRO+Games';   // usar quando o primeiro jogo estiver publicado
   const SITE = 'https://hrcodes.github.io/jogos/';
-  const YOUTUBE = 'https://www.youtube.com/@HROGAMESX';                            // endereço do canal da HRO Games (preencher quando o canal existir)
+  const YOUTUBE = 'https://www.youtube.com/@HROGAMESX';                            // endereço do canal da HRO Games X (preencher quando o canal existir)
 
   // melhores estrelas por fase: { "12": 3, "13": 2, ... } (só guarda se melhorou)
   const anotaEstrela = (tab, f, est) => {
@@ -102,7 +102,7 @@
       <h2>Você conquistou as 100 ilhas!</h2>
       <p class="sub">Do Jardim à Cidadela nas Nuvens, todas as torres são suas.</p>
       <p class="total">★ ${opts.estrelas} de ${opts.max} estrelas</p>
-      <div class="breve">Em breve: Batalha das Torres 2<small>Siga a HRO Games para saber primeiro</small></div>
+      <div class="breve">Em breve: Batalha das Torres 2<small>Siga a HRO Games X para saber primeiro</small></div>
       <button class="btn" id="fInsta">Seguir no Instagram</button>
       ${YOUTUBE ? '<button class="btn" id="fYoutube">Ver no YouTube</button>' : ''}
       <button class="btn cinza" id="fFecha">Continuar</button></div>`;

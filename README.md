@@ -1,6 +1,6 @@
-# HRO Games
+# HRO Games X
 
-Espaço global de jogos do Helder, com a marca **HRO Games** (desde 2026-12-22; antes "Jogos do Helder"). Cada jogo tem a sua pasta na raiz; jogos de um tema
+Espaço global de jogos do Helder, com a marca **HRO Games X** (desde 2026-12-22; antes "Jogos do Helder"). Cada jogo tem a sua pasta na raiz; jogos de um tema
 específico ficam numa subpasta do tema (`<tema>/<jogo>/`).
 
 ```
@@ -62,13 +62,13 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
   celular, deitado no PC. Os arquivos ficam na pasta do jogo (`<jogo>/video/saida/`). Um só player
   (`<dialog id="video">`) para todos os cards: cada card diz a pasta em `data-video`.
 
-## HRO Games: app pelo navegador e venda no site (2026-12-22)
+## HRO Games X: app pelo navegador e venda no site (2026-12-22)
 
-- **Marca:** o site se chama HRO Games. Instagram [@hrogamesx](https://www.instagram.com/hrogamesx/), YouTube
+- **Marca:** o site se chama HRO Games X. Instagram [@hrogamesx](https://www.instagram.com/hrogamesx/), YouTube
   [@HROGAMESX](https://www.youtube.com/@HROGAMESX) e e-mail hrogamesx@gmail.com na janela da encomenda; WhatsApp e LinkedIn
   continuam os do Helder. As fotos do cartão do link (`img/compartilhar*.jpg`) ainda mostram o nome antigo: refaça a captura
   de `img/compartilhar.html` e `img/compartilhar-jogo.html#<pasta>` e aumente o `?v=`.
-- **Instalar como app (PWA):** `manifest.webmanifest` (site HRO Games) e `batalha-das-torres/manifest.webmanifest` (o jogo
+- **Instalar como app (PWA):** `manifest.webmanifest` (site HRO Games X) e `batalha-das-torres/manifest.webmanifest` (o jogo
   sozinho, com o ícone do app Android). `comum/instalar.js` registra o `sw.js` e liga o botão "📲 Instalar no celular":
   no Android abre o pedido do Chrome; no iPhone mostra os passos (Compartilhar > Adicionar à Tela de Início); aberto como app,
   some. O `sw.js` busca na rede primeiro e guarda cópia de tudo (menos vídeo e APK), então o jogo abre sem internet.
@@ -76,7 +76,7 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
 - **Venda protegida no site (Batalha das Torres):** a página carrega `src/logica-site.js` (gerado por
   `node ferramentas/monta-logica-site.mjs`), que só tem as fases 1 a 11 e não tem o gerador. As fases 12 a 100 ficam no
   Supabase (projeto **hro-games**, tabela `batalha_fases`) e o próprio banco só entrega para quem está em
-  `batalha_compradores`. `src/loja-site.js` faz a entrada (Google ou qualquer e-mail com senha; esqueci a senha manda um código pelo Gmail do HRO Games), pede o link de pagamento à função
+  `batalha_compradores`. `src/loja-site.js` faz a entrada (Google ou qualquer e-mail com senha; esqueci a senha manda um código pelo Gmail do HRO Games X), pede o link de pagamento à função
   `pagamento-criar` e espera o aviso do Mercado Pago (`pagamento-aviso`) liberar. Código das funções e do banco em
   `servidor/supabase/`. A compra só aparece com `jogos.venda_aberta = true`.
   - Limite: o `src/logica.js` completo ainda está neste repositório público (o app Android usa). Proteção total exige

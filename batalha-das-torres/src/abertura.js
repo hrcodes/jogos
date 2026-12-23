@@ -59,7 +59,7 @@
   // opacidade dos letreiros e do véu (0 a 1)
   const sobeDesce = (t, a, b, c, d) => t <= a || t >= d ? 0 : t < b ? (t - a) / (b - a) : t <= c ? 1 : (d - t) / (d - c);
   const nuvens = t => Math.max(0, 1 - t / 1.8);                                  // atravessa as nuvens no começo do mergulho
-  const apresenta = t => sobeDesce(t, 0.3, 0.9, 1.9, 2.5);                       // "HRO Games apresenta"
+  const apresenta = t => sobeDesce(t, 0.3, 0.9, 1.9, 2.5);                       // "HRO Games X apresenta"
   const titulo = t => sobeDesce(t, 6.4, 7.1, DURACAO + 1, DURACAO + 2);          // "Batalha das Torres" fica até o fim
   const VEU = 0.5;                                                               // clareia nos últimos 0,5 s, troca para o menu e some
   const veu = t => Math.max(0, Math.min(1, (t - (DURACAO - VEU)) / VEU));
