@@ -33,7 +33,7 @@
     <button class="bt" id="bCompra"></button>
     <button class="bt cinza" id="bRestaura">Já comprei</button>
     <div id="lojaEntrar" hidden>
-      <p>Entre para comprar. Já comprou? Entre do mesmo jeito e o 7º mar volta.</p>
+      <p>Entre para comprar. Já comprou? Entre do mesmo jeito e o jogo completo volta.</p>
       <button class="bt" id="bGoogle">Entrar com o Google</button>
       <button class="bt cinza" id="bComEmail">Entrar com e-mail e senha</button></div>
     <div id="lojaEmail" hidden>
@@ -67,7 +67,7 @@
     $('bCompra').hidden = !c.compra; $('bRestaura').hidden = false;
     $('bLojaVolta').textContent = c.compra ? 'Agora não' : 'Voltar';
     if (Loja.liberado()) {                                   // já comprou: a loja vira "minha conta"
-      $('lojaTitulo').textContent = 'Jogo completo!'; $('lojaTexto').textContent = 'O 7º mar está liberado nesta conta. Bora derrotar o Kraken!';
+      $('lojaTitulo').textContent = 'Jogo completo!'; $('lojaTexto').textContent = 'O 7º mar e os modos Médio e Impossível estão liberados nesta conta. Bora derrotar o Kraken!';
       $('bCompra').hidden = $('bRestaura').hidden = true; $('bLojaVolta').textContent = 'Voltar';
     }
     $('lojaQuem').hidden = !e; $('lojaQuem').textContent = e ? `Entrou como ${e}` : ''; $('bSair').hidden = !e;
@@ -88,7 +88,7 @@
     if (!Loja.email()) return;
     if (quer === 'restaura') {
       msg('Procurando sua compra…');
-      if (await Loja.restaura()) { msg('Compra encontrada! O 7º mar está liberado.'); setTimeout(fecha, 1800); return; }
+      if (await Loja.restaura()) { msg('Compra encontrada! O jogo completo está liberado.'); setTimeout(fecha, 1800); return; }
       msg(naoAchou());
     } else if (!Loja.liberado()) msg('Pronto! Agora é só pagar.');
     pinta();
@@ -102,7 +102,7 @@
   $('bGoogle').onclick = async () => { msg('Abrindo o Google…'); try { await Loja.entraGoogle(); } catch (e) { msg(ERROS.erro); } };
   $('bComEmail').onclick = () => { so('lojaEmail'); msg(''); $('lEmail').focus(); };
   $('bEmailVolta').onclick = () => { so('lojaEntrar'); msg(''); };
-  $('bSair').onclick = async () => { await Loja.sai(); root.location.reload(); };   // recarrega para tirar o 7º mar da memória
+  $('bSair').onclick = async () => { await Loja.sai(); root.location.reload(); };   // recarrega para tirar a parte paga da memória
   $('bEntrar').onclick = () => ocupado($('bEntrar'), async () => {
     const r = await Loja.entraSenha($('lEmail').value, $('lSenha').value);
     if (r === 'ok') { msg(''); so(null); await depoisDeEntrar(intencao.tira()); return; }
@@ -140,7 +140,7 @@
     $('bCompra').disabled = false;
     if (r.ja) { msg(''); fecha(); return; }
     if (r.link) {
-      msg('Depois de pagar, volte para o jogo. O 7º mar abre sozinho.');
+      msg('Depois de pagar, volte para o jogo. Tudo abre sozinho.');
       portao(r.link);
       if (await Loja.esperaPagamento()) { msg(''); fecha(); }
       return;
@@ -195,7 +195,7 @@
     if (!tela.hidden) pinta();
     if (Loja.liberado() && !jaLiberado) {
       const v = d.createElement('div'); v.id = 'festa'; v.setAttribute('role', 'status');
-      v.textContent = '🎉 Compra confirmada! O 7º mar está liberado. Bora derrotar o Kraken!';
+      v.textContent = '🎉 Compra confirmada! O 7º mar e os modos Médio e Impossível estão liberados.';
       d.body.appendChild(v); setTimeout(() => v.remove(), 6000);
     }
     jaLiberado = Loja.liberado();
