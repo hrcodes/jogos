@@ -1627,7 +1627,19 @@
       $('lojaMsg').textContent = (await Loja.restaura()) ? '' : 'Não achei compra nesta conta do Google.';
       if (Loja.liberado()) fecha();
     };
-    Loja.aoMudar(() => { rotLoja(); if (!$('menu').hidden) menu(); });
+    let jaLiberado = Loja.liberado();
+    const comemora = () => {                                     // a compra caiu: avisa com festa, em qualquer tela
+      const v = document.createElement('div');
+      v.setAttribute('role', 'status');
+      v.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;max-width:90vw;padding:14px 20px;border-radius:18px;background:#3d8bfd;color:#fff;font:800 18px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px #0005';
+      v.textContent = '🎉 Compra confirmada! As fases 12 a 100 estão liberadas.';
+      document.body.appendChild(v); setTimeout(() => v.remove(), 6000);
+    };
+    Loja.aoMudar(() => {
+      rotLoja(); if (!$('menu').hidden) menu();
+      if (Loja.liberado() && !jaLiberado) comemora();
+      jaLiberado = Loja.liberado();
+    });
     if (Loja.web && Loja.pronto) Loja.pronto.then(() => {        // voltou do Google: abre a loja e diz o que aconteceu
       let quer = null; try { quer = sessionStorage.getItem('batalha.lojaIntencao'); } catch (e) { /* sem storage */ }
       if (!quer) return;
