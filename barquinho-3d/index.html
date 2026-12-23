@@ -45,7 +45,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .grupo button[aria-pressed=true]{background:var(--cream);color:var(--red)}
 #ir{min-height:58px;padding:8px 38px;border-radius:18px;background:var(--red);font-size:24px;box-shadow:0 6px 0 #8f1a1b,0 14px 28px #0b3a5066}
 #ir:active{transform:translateY(4px);box-shadow:0 2px 0 #8f1a1b}
-#menu{min-height:44px;padding:0 20px;border-radius:14px;background:#12344dd9}
+#menu,#conta{min-height:44px;padding:0 20px;border-radius:14px;background:#12344dd9}#conta{background:#6a2688e6}
 #hud{position:fixed;inset:var(--t) 14px auto;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;pointer-events:none}
 #moedas{display:flex;align-items:center;gap:6px;font-size:22px;line-height:1;text-shadow:0 2px 4px #0b3a50}
 #moedas i{width:24px;height:24px;border-radius:50%;background:#ffd84a;border:4px solid #ffad14}
@@ -100,11 +100,14 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 <script src="lib/three-0.170.0.min.js"></script>
 <script src="../comum/joystick.js?v=2026120211"></script>
 <script src="../comum/convite.js?v=4"></script>
-<script src="src/logica.js?v=2"></script>
+<script src="src/logica-site.js?v=1"></script>
 <script src="src/clima.js?v=2"></script>
 <script src="src/modelos.js?v=2"></script>
 <script src="src/mar.js?v=2"></script>
 <script src="src/kraken.js?v=2"></script>
-<script src="src/main.js?v=3"></script>
+<script src="../batalha-das-torres/lib/supabase-2.121.0.min.js"></script>
+<script src="src/loja-site.js?v=1"></script>
+<script src="src/loja-tela.js?v=1"></script>
+<script src="src/main.js?v=4"></script>
 </body>
 </html>

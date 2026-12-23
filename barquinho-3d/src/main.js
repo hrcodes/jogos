@@ -149,23 +149,41 @@ function avisa(t) { $('aviso').textContent = t; $('aviso').animate([{ opacity: 0
 function tela(titulo, texto, botao, faz, { placar, menu = true, escolhas = false } = {}) {
   $('titulo').textContent = titulo; $('texto').replaceChildren(...texto); $('texto').hidden = !texto.length; $('ir').textContent = botao; acao = faz;
   $('placar').hidden = !placar; if (placar) $('placar').replaceChildren(...placar.map(l => { const d = document.createElement('div'); d.append(...l.map(t => { const s = document.createElement('span'); s.textContent = t; return s; })); return d; }));
-  $('escolhas').hidden = !escolhas; $('menu').hidden = !menu; $('tela').hidden = $('ir').hidden = false; $('hud').hidden = $('poderes').hidden = $('fogo').hidden = true; atira = false; if (stick) stick.setActive(false);
+  $('escolhas').hidden = !escolhas; $('menu').hidden = !menu; if ($('conta')) marca(); $('tela').hidden = $('ir').hidden = false; $('hud').hidden = $('poderes').hidden = $('fogo').hidden = true; atira = false; if (stick) stick.setActive(false);
 }
 const forte = t => { const b = document.createElement('b'); b.textContent = t; return b; };
 function joga() { $('tela').hidden = true; $('hud').hidden = $('poderes').hidden = false; modo = 'jogo'; if (stick) stick.setActive(true); if (document.activeElement) document.activeElement.blur(); mostraHud(); }
 function limpaCena() { cena_t = 0; treme = 0; combo = 0; golfinhos.forEach(g => { g.m.visible = false; }); for (const v of coisas) { v.sobe = 0; v.caindo = false; } }
+/* ---------- loja do site: o 7º mar (Kraken) é pago; loja-site.js e loja-tela.js só existem no site ---------- */
+const Loja = window.Loja, travada = f => !!(Loja && Loja.travada(f));
+function abreLoja(f) {
+  if (!window.LojaTela) return;
+  modo = 'menu'; $('tela').hidden = true; if (stick) stick.setActive(false);
+  window.LojaTela.abre(liberou => { if (liberou && f !== null && !travada(f)) comeca(f); else menu(); });
+}
 function comeca(f) {
+  if (travada(f)) { abreLoja(f); return; }
   ligaSom(); dados.fase = f; guarda(); J = L.nova(f, dados.modo); trilha.fill(0); montaMundo(); limpaCena(); joga(); conta('começou');
   avisa(`${f + 1}. ${FASES[f].nome}`); nota(196, 0, .5, 'sawtooth', .08); nota(147, .05, .6, 'sawtooth', .08);
 }
 function denovo() { ligaSom(); L.volta(J); if (J.K) trilhaChefe(); trilha.fill(0); limpaCena(); joga(); }
 function menu() {
+  if (travada(dados.fase)) dados.fase = FASES.length - 2;   // sem a compra, o menu mostra o último mar grátis
   modo = 'menu'; canhao.visible = false; J = L.nova(dados.fase, dados.modo); J.vel = 0; trilha.fill(0); montaMundo(); limpaCena(); marca();
   tela('Barquinho', [toque ? 'Arraste o dedo para desviar' : 'Use as setas para desviar'], 'Zarpar', () => comeca(dados.fase), { menu: false, escolhas: true });
 }
-function marca() { for (const [g, v] of [['modos', dados.modo], ['fases', String(dados.fase)]]) for (const b of $(g).children) b.setAttribute('aria-pressed', b.dataset.v === v); }
+function marca() {
+  for (const [g, v] of [['modos', dados.modo], ['fases', String(dados.fase)]]) for (const b of $(g).children) b.setAttribute('aria-pressed', b.dataset.v === v);
+  for (const b of $('fases').children) b.textContent = travada(+b.dataset.v) ? '🔒' : +b.dataset.v + 1;
+  const conta = $('conta'); if (conta) { conta.hidden = $('escolhas').hidden || (Loja.liberado() && !Loja.email()); conta.textContent = Loja.liberado() ? '👤 Minha conta' : '🐙 Derrote o Kraken'; }
+}
 for (const m in MODOS) { const b = document.createElement('button'); b.dataset.v = m; b.textContent = MODOS[m].nome; b.onclick = e => { if (e.detail) b.blur(); dados.modo = m; guarda(); menu(); }; $('modos').append(b); }
-FASES.forEach((F, i) => { const b = document.createElement('button'); b.dataset.v = i; b.textContent = i + 1; b.setAttribute('aria-label', `Fase ${i + 1}: ${F.nome}`); b.onclick = e => { if (e.detail) b.blur(); dados.fase = i; guarda(); menu(); }; $('fases').append(b); });
+FASES.forEach((F, i) => { const b = document.createElement('button'); b.dataset.v = i; b.textContent = i + 1; b.setAttribute('aria-label', `Fase ${i + 1}: ${F.nome}`); b.onclick = e => { if (e.detail) b.blur(); if (travada(i)) { abreLoja(i); return; } dados.fase = i; guarda(); menu(); }; $('fases').append(b); });
+if (Loja && window.LojaTela) {                     // site: botão da loja no menu e a tela volta sozinha depois do Google
+  const b = document.createElement('button'); b.id = 'conta'; b.onclick = () => abreLoja(null); $('menu').after(b);
+  window.LojaTela.aoVoltar = liberou => { if (liberou) menu(); };
+  Loja.aoMudar(() => { if (modo === 'menu') marca(); });
+}
 function pausa() { if (modo !== 'jogo') return; modo = 'pausa'; if (ac) ac.suspend(); tela('Pausa', [], 'Continuar', () => { ligaSom(); joga(); }); }
 function totalDe(m) { return FASES.map((_, i) => L.gera(i, m).moedas.length); }
 function venceu() {
