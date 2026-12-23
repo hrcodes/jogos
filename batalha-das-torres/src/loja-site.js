@@ -60,6 +60,7 @@
   }
 
   const volta = () => root.location.href.split('#')[0].split('?')[0];
+  const limpaEmail = e => { const l = String(e || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(l) ? l : ''; };
   root.Loja = {
     GRATIS,
     web: true,
@@ -78,6 +79,42 @@
     async entraGoogle() {
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volta() } });
       if (error) throw error;
+    },
+    // e-mail e senha (qualquer e-mail). O Supabase manda os códigos pelo Gmail do HRO Games.
+    async entraSenha(e, senha) {
+      const limpo = limpaEmail(e);
+      if (!limpo) return 'email';
+      const { error } = await sb.auth.signInWithPassword({ email: limpo, password: String(senha || '') });
+      if (!error) return 'ok';
+      if (/confirm/i.test(error.message)) { await sb.auth.resend({ type: 'signup', email: limpo }); return 'confirmar'; }
+      return /invalid/i.test(error.message) ? 'senha' : 'erro';
+    },
+    async criaConta(e, senha) {
+      const limpo = limpaEmail(e);
+      if (!limpo) return 'email';
+      if (String(senha || '').length < 6) return 'curta';
+      const { data, error } = await sb.auth.signUp({ email: limpo, password: String(senha), options: { emailRedirectTo: volta() } });
+      if (error) return /registered|exists/i.test(error.message) ? 'existe' : 'erro';
+      if (data && data.user && Array.isArray(data.user.identities) && !data.user.identities.length) return 'existe';
+      return data && data.session ? 'ok' : 'codigo';
+    },
+    // esqueci a senha: manda um código para o e-mail; com ele a pessoa entra e escolhe uma senha nova
+    async esqueci(e) {
+      const limpo = limpaEmail(e);
+      if (!limpo) return 'email';
+      const { error } = await sb.auth.signInWithOtp({ email: limpo, options: { shouldCreateUser: false } });
+      return error ? (/not found|signups not allowed/i.test(error.message) ? 'naoexiste' : 'erro') : 'codigo';
+    },
+    async confirmaCodigo(e, codigo, tipo) {
+      const limpo = limpaEmail(e), token = String(codigo || '').replace(/\D/g, '');
+      if (!limpo || token.length < 6) return 'codigo';
+      const { error } = await sb.auth.verifyOtp({ email: limpo, token, type: tipo === 'cadastro' ? 'signup' : 'email' });
+      return error ? 'codigo' : 'ok';
+    },
+    async novaSenha(senha) {
+      if (String(senha || '').length < 6) return 'curta';
+      const { error } = await sb.auth.updateUser({ password: String(senha) });
+      return error ? 'erro' : 'ok';
     },
     async sai() { await sb.auth.signOut(); email = ''; avisa(); },
     // cria a cobrança e devolve o link do Mercado Pago (o jogo abre atrás da trava para adultos)

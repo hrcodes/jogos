@@ -98,8 +98,12 @@ test('jogo: no site, links para fora abrem em aba nova e a loja do site tem entr
   assert.match(m, /Final\.portao\(r\.link, false\)/, 'pagamento passa pela trava para adultos');
 });
 
-test('site: só entra com o Google (sem link por e-mail, que precisaria de um servidor de e-mail)', () => {
+test('site: entra com o Google ou com qualquer e-mail e senha; esqueci a senha manda código', () => {
   const m = fs.readFileSync(path.join(raiz, 'batalha-das-torres/src/main.js'), 'utf8');
   const l = fs.readFileSync(path.join(raiz, 'batalha-das-torres/src/loja-site.js'), 'utf8');
-  assert.ok(!m.includes('id="bEmail"') && !l.includes('signInWithOtp'));
+  for (const id of ['lEmail', 'lSenha', 'bEntrar', 'bCriar', 'bEsqueci', 'lCodigo', 'bCodigo', 'lNova', 'bNova']) assert.ok(m.includes(`id="${id}"`), `falta #${id}`);
+  assert.match(l, /signInWithPassword/); assert.match(l, /signUp\(/);
+  assert.match(l, /signInWithOtp\(\{ email: limpo, options: \{ shouldCreateUser: false \} \}\)/, 'esqueci a senha não pode criar conta');
+  assert.match(l, /verifyOtp/); assert.match(l, /updateUser\(\{ password/);
+  assert.ok(!m.includes('id="lSenha" type="text"'), 'senha em campo de senha');
 });
