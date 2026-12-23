@@ -22,8 +22,9 @@ Jogar: https://hrcodes.github.io/jogos/barquinho-3d/
 - Testes: `node --test barquinho-3d/tests/`. Um robô joga as 21 combinações e precisa vencer todas
   sem bater. Mudou a geração dos mapas? Rode `node barquinho-3d/scripts/sementes.js`.
 
-## Venda no site (7º mar, R$ 1,99)
-- Os mares 1 a 6 são grátis. O 7º (Kraken) chega do Supabase (`barquinho_fases`, número 7) só para quem está em `barquinho_compradores`.
-- O site carrega `src/logica-site.js`, gerado por `node ferramentas/monta-barquinho-site.mjs` (sem a fase 7 e sem a força do Kraken). Os testes usam o `logica.js` completo.
+## Venda no site (R$ 4,90: 7º mar + modos Médio e Impossível)
+- Os mares 1 a 6 do Fácil são grátis. O 7º (Kraken) e os modos Médio e Impossível chegam do Supabase (`barquinho_fases`, número 7) só para quem está em `barquinho_compradores`.
+- O site carrega `src/logica-site.js`, gerado por `node ferramentas/monta-barquinho-site.mjs` (sem a fase 7, sem os modos pagos, sem os sorteios deles e sem a força do Kraken). Os testes usam o `logica.js` completo.
+- Mudou o `logica.js`? Rode o monta e grave de novo a linha 7 do banco com `pago()` do mesmo arquivo.
 - Loja: `src/loja-site.js` (conta, banco e pagamento) e `src/loja-tela.js` (tela, trava para adultos). Banco: `servidor/supabase/migrations/20261223_barquinho.sql`.
 - A venda só aparece com `jogos.venda_aberta = true` (slug `barquinho`). Liberar de presente: linha em `barquinho_compradores` com o e-mail e origem "presente".

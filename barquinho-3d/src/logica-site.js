@@ -7,8 +7,8 @@
   const DUR = { estrela: 6, ima: 9 };
   const MODOS = {
     facil: { nome: 'Fácil', vel: 1, lat: 1.05, esp: 1, mov: 1 },
-    medio: { nome: 'Médio', vel: 1.6, lat: 1.5, esp: 1.02, mov: 1.45 },
-    impossivel: { nome: 'Impossível', vel: 1.95, lat: 1.85, esp: 1, mov: 1.8, duro: true },
+    medio: { nome: 'Médio', bloqueado: true },   // site: chega do banco para quem comprou
+    impossivel: { nome: 'Impossível', bloqueado: true },   // site: chega do banco para quem comprou
   };
   // vel: começo e fim da fase; esp: distância entre as fileiras; movel: parte das fileiras com algo que se mexe
   // duro: o que aparece no impossível, já desde a fase 1
@@ -22,7 +22,7 @@
     { nome: 'Mar do Kraken', bloqueada: true },   // site: o 7º mar chega do banco para quem comprou
   ];
   // sorteio de cada mapa, escolhido para o robô dos testes vencer sem bater (scripts/sementes.js)
-  const SEMENTES = { facil: [0, 0, 0, 0, 0, 0], medio: [0, 1, 2, 2, 6, 0], impossivel: [0, 2, 4, 4, 0, 0] };
+  const SEMENTES = { facil: [0, 0, 0, 0, 0, 0] };   // site: as outras chegam do banco
   // meia largura e raio de cada coisa que se move
   const CORPO = { tora: { l: 1.95, r: 0.65 }, tubarao: { l: 1.8, r: 0.75 }, gelo: { l: 1.8, r: 1.8 }, tentaculo: { l: 0.95, r: 0.95 }, geiser: { l: 0.95, r: 0.95 } };
   const BALA = { aviso: 1.25, fogo: 0.6, r: 1.9 };

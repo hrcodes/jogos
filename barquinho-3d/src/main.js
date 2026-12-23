@@ -154,12 +154,12 @@ function tela(titulo, texto, botao, faz, { placar, menu = true, escolhas = false
 const forte = t => { const b = document.createElement('b'); b.textContent = t; return b; };
 function joga() { $('tela').hidden = true; $('hud').hidden = $('poderes').hidden = false; modo = 'jogo'; if (stick) stick.setActive(true); if (document.activeElement) document.activeElement.blur(); mostraHud(); }
 function limpaCena() { cena_t = 0; treme = 0; combo = 0; golfinhos.forEach(g => { g.m.visible = false; }); for (const v of coisas) { v.sobe = 0; v.caindo = false; } }
-/* ---------- loja do site: o 7º mar (Kraken) é pago; loja-site.js e loja-tela.js só existem no site ---------- */
-const Loja = window.Loja, travada = f => !!(Loja && Loja.travada(f));
-function abreLoja(f) {
+/* ---------- loja do site: o 7º mar (Kraken) e os modos Médio e Impossível são pagos; loja-site.js e loja-tela.js só existem no site ---------- */
+const Loja = window.Loja, travada = (f, m = dados.modo) => !!(Loja && Loja.travada(f, m));
+function abreLoja(f, depois) {
   if (!window.LojaTela) return;
   modo = 'menu'; $('tela').hidden = true; if (stick) stick.setActive(false);
-  window.LojaTela.abre(liberou => { if (liberou && f !== null && !travada(f)) comeca(f); else menu(); });
+  window.LojaTela.abre(liberou => { if (liberou && depois) depois(); else if (liberou && f !== null && !travada(f)) comeca(f); else menu(); });
 }
 function comeca(f) {
   if (travada(f)) { abreLoja(f); return; }
@@ -168,16 +168,18 @@ function comeca(f) {
 }
 function denovo() { ligaSom(); L.volta(J); if (J.K) trilhaChefe(); trilha.fill(0); limpaCena(); joga(); }
 function menu() {
-  if (travada(dados.fase)) dados.fase = FASES.length - 2;   // sem a compra, o menu mostra o último mar grátis
+  if (travada(0)) dados.modo = 'facil';                   // sem a compra, o menu fica no Fácil
+  if (travada(dados.fase)) dados.fase = FASES.length - 2;   // e no último mar grátis
   modo = 'menu'; canhao.visible = false; J = L.nova(dados.fase, dados.modo); J.vel = 0; trilha.fill(0); montaMundo(); limpaCena(); marca();
   tela('Barquinho', [toque ? 'Arraste o dedo para desviar' : 'Use as setas para desviar'], 'Zarpar', () => comeca(dados.fase), { menu: false, escolhas: true });
 }
 function marca() {
   for (const [g, v] of [['modos', dados.modo], ['fases', String(dados.fase)]]) for (const b of $(g).children) b.setAttribute('aria-pressed', b.dataset.v === v);
   for (const b of $('fases').children) b.textContent = travada(+b.dataset.v) ? '🔒' : +b.dataset.v + 1;
+  for (const b of $('modos').children) b.textContent = (travada(0, b.dataset.v) ? '🔒 ' : '') + MODOS[b.dataset.v].nome;
   const conta = $('conta'); if (conta) { conta.hidden = $('escolhas').hidden || (Loja.liberado() && !Loja.email()); conta.textContent = Loja.liberado() ? '👤 Minha conta' : '🐙 Derrote o Kraken'; }
 }
-for (const m in MODOS) { const b = document.createElement('button'); b.dataset.v = m; b.textContent = MODOS[m].nome; b.onclick = e => { if (e.detail) b.blur(); dados.modo = m; guarda(); menu(); }; $('modos').append(b); }
+for (const m in MODOS) { const b = document.createElement('button'); b.dataset.v = m; b.textContent = MODOS[m].nome; b.onclick = e => { if (e.detail) b.blur(); const vai = () => { dados.modo = m; guarda(); menu(); }; if (travada(0, m)) { abreLoja(null, vai); return; } vai(); }; $('modos').append(b); }
 FASES.forEach((F, i) => { const b = document.createElement('button'); b.dataset.v = i; b.textContent = i + 1; b.setAttribute('aria-label', `Fase ${i + 1}: ${F.nome}`); b.onclick = e => { if (e.detail) b.blur(); if (travada(i)) { abreLoja(i); return; } dados.fase = i; guarda(); menu(); }; $('fases').append(b); });
 if (Loja && window.LojaTela) {                     // site: botão da loja no menu e a tela volta sozinha depois do Google
   const b = document.createElement('button'); b.id = 'conta'; b.onclick = () => abreLoja(null); $('menu').after(b);
