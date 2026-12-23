@@ -7,9 +7,9 @@
   const CASA = { max: 64, ws: 0.5, cwc: 0.3, sc: 1.7, gl: 1.7, raio: 0.8, maxRua: 30, maxRepasse: 40 };
   const TORRE = { ad: 2, supl: 1.75, bs: 12, raio: 0.65, max: 64 };   // alcance por estágio em raioTorre
   // 1 soldado, 2 tanque, 3 avião (nosso: voa por cima de prédios, pedras e tropas de chão; só torre e tanque derrubam)
-  // 4 navio (sai do porto, contorna a ilha pelo mar e desembarca no alvo; forte e lento, não briga com tropa de chão)
+  // 4 navio (sai do porto na beira da água, contorna a ilha pelo mar, desembarca na praia mais perto do alvo e segue a pé como soldado forte)
   const TROPA = { 1: { hp: 1, atk: 1, vel: 2.1 }, 2: { hp: 2, atk: 2, vel: 1.6 }, 3: { hp: 1, atk: 2, vel: 3.0 }, 4: { hp: 3, atk: 2, vel: 1.5 } };
-  const PORTO = { x: 9.4, z: 12.6, ilhaX: 5.7, ilhaZ: 8.2 };   // onde a rota do navio corre no mar (a ilha vai até 5,7 × 8,2)
+  const PORTO = { borda: 7.0, X: 7.4, Z: 9.9, praiaX: 6.7, praiaZ: 9.2 };   // porto na borda de cima ou de baixo (o mar que aparece na tela); navio corre no anel X × Z e desembarca na praia
   // artilharia: prédio que se captura e se aponta para um alvo; lança míssil em arco
   const ARTILHARIA = { alcance: 6.5, tiro: 3.2, voo: 1.3, dano: 2, raioDano: 0.7 };
   // ajudas: cada uma vale uma vez por mundo (o jogo guarda quais já foram gastas e passa as que sobram para nova())
@@ -118,7 +118,7 @@
     const c = { id: J.seq++, de: de.id, para: para.id, dono, timer: intervaloEnvio(de, 1) * 0.6,
       ax: de.x + ux * raio(de) * 0.8, az: de.z + uz * raio(de) * 0.8, bx: para.x - ux * raio(para) * 0.8, bz: para.z - uz * raio(para) * 0.8 };
     c.len = Math.hypot(c.bx - c.ax, c.bz - c.az);
-    if (de.wt === 5) { c.mar = ladoMar(de, para); c.len = compMar(c); }   // porto: rota pelo mar, pelo lado com menos terra no caminho
+    if (de.wt === 5) rotaMar(c, de, para);                 // porto: rota pelo mar até a praia mais perto do alvo, depois a pé
     J.caminhos.push(c); de.cresce = 0;
     ev(J, { tipo: 'caminho', id: c.id, dono });
     return c;
@@ -160,7 +160,7 @@
 
   function poeTropa(J, c, q) {
     const lado = (J.rnd() - 0.5) * 0.22, ux = (c.bx - c.ax) / c.len, uz = (c.bz - c.az) / c.len;
-    const t = { id: J.seq++, c: c.id, de: c.de, para: c.para, dono: c.dono, ax: c.ax, az: c.az, bx: c.bx, bz: c.bz, len: c.len, mar: c.mar, s: 0, volta: false,
+    const t = { id: J.seq++, c: c.id, de: c.de, para: c.para, dono: c.dono, ax: c.ax, az: c.az, bx: c.bx, bz: c.bz, len: c.len, pts: c.pts, cum: c.cum, sMar: c.sMar, s: 0, volta: false,
       ox: -uz * lado, oz: ux * lado, ...q };
     J.tropas.push(t); return t;
   }
@@ -169,9 +169,9 @@
   function repassa(J, casa, t) {
     // sem estrada (ou rua de repasse cheia): o castelo continua no máximo e a tropa some
     if (casa.wt === 4 && t.tipo !== 3) return false;      // pela pista só passa avião (senão o soldado andaria por cima de pedra)
-    if ((casa.wt === 5) !== (t.tipo === 4)) return false;  // pelo porto só passa navio, e navio não anda em estrada de terra
+    if (casa.wt === 5 && t.tipo !== 4) return false;      // pelo porto só passa navio (quem chega a pé não vira barco)
     if (!saindo(J, casa).length || J.tropas.filter(q => q.turbo && q.de === casa.id).length >= CASA.maxRepasse) return false;
-    soltaTurbo(J, casa, t.tipo || 1, t.hp || 1, t.atk);
+    soltaTurbo(J, casa, casa.wt !== 5 && t.tipo === 4 ? 1 : t.tipo || 1, t.hp || 1, t.atk);   // desembarcado segue a pé
     ev(J, { tipo: 'repasse', id: casa.id, dono: t.dono });
     return true;
   }
@@ -195,25 +195,43 @@
   }
 
   // rota do navio: curva que sai do porto para o mar, contorna pela lateral da ilha e volta para o alvo
-  // lado do mar: o que deixa menos terra para atravessar entre o porto, a costa e o alvo (em cima e embaixo aparecem mais na tela)
-  function ladoMar(a, b) {
-    const op = [{ z: -PORTO.z, terra: 2 * PORTO.ilhaZ + a.z + b.z }, { z: PORTO.z, terra: 2 * PORTO.ilhaZ - a.z - b.z },
-      { x: -PORTO.x, terra: 2 * PORTO.ilhaX + a.x + b.x + 2 }, { x: PORTO.x, terra: 2 * PORTO.ilhaX - a.x - b.x + 2 }];
-    const m = op.sort((p, q) => p.terra - q.terra)[0]; delete m.terra; return m;
+  // rota do navio: do porto direto para o mar, pelo anel de água em volta da ilha (pelo lado mais curto),
+  // até a praia mais perto do alvo; lá desembarca e segue a pé. pts = pontos da rota, cum = distância acumulada.
+  function rotaMar(c, de, para) {
+    const { X, Z, praiaX, praiaZ } = PORTO, P = 4 * X + 4 * Z, lim = (v, m) => Math.max(-m, Math.min(m, v));
+    const per = (x, z) => (Math.abs(z + Z) < 1e-6 ? x + X : Math.abs(x - X) < 1e-6 ? 2 * X + z + Z : Math.abs(z - Z) < 1e-6 ? 2 * X + 2 * Z + X - x : 4 * X + 2 * Z + Z - z);
+    const cantos = [[-X, -Z, 0], [X, -Z, 2 * X], [X, Z, 2 * X + 2 * Z], [-X, Z, 4 * X + 2 * Z]];
+    const zl = lim(para.z, 6.2), xl = lim(para.x, 3.8);    // longe das curvas da praia
+    const lados = [{ t: [xl, -praiaZ], r: [xl, -Z] }, { t: [xl, praiaZ], r: [xl, Z] }];   // desembarca em cima ou embaixo, onde o mar aparece
+    const lado = Math.sign(de.z || 1), sai = [lim(de.x, X), lado * Z], pa = per(...sai);
+    // desembarca na praia mais perto do alvo (o navio contorna a ilha pelo lado mais curto até lá)
+    const monta = praia => {
+    const pb = per(...praia.r);
+    const frente = ((pb - pa) % P + P) % P, pts = [[de.x, lado * praiaZ], sai];   // sai da ponta do píer, já na água
+    const passa = (pc, a, d) => { const k = ((pc - a) % P + P) % P; return k > 1e-6 && k < d - 1e-6; };
+    if (frente <= P / 2) { for (const [x, z, pc] of [...cantos].sort((u, v) => ((u[2] - pa) % P + P) % P - ((v[2] - pa) % P + P) % P)) if (passa(pc, pa, frente)) pts.push([x, z]); }
+    else { const tras = P - frente; for (const [x, z, pc] of [...cantos].sort((u, v) => ((pa - u[2]) % P + P) % P - ((pa - v[2]) % P + P) % P)) if (passa(pa, pc, tras) && ((pa - pc) % P + P) % P < tras) pts.push([x, z]); }
+    pts.push(praia.r, praia.t);
+    const [lx, lz] = praia.t, dx = para.x - lx, dz = para.z - lz, L = Math.hypot(dx, dz) || 1;
+    pts.push([para.x - dx / L * raio(para) * 0.8, para.z - dz / L * raio(para) * 0.8]);
+    const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    return { pts, cum, custo: (cum[cum.length - 1] - cum[cum.length - 2]) * 100 + cum[cum.length - 2] };
+    };
+    const { pts, cum } = lados.map(monta).sort((a, b) => a.custo - b.custo)[0];
+    c.pts = pts; c.cum = cum; c.len = cum[cum.length - 1]; c.sMar = cum[cum.length - 2];
+    c.ax = pts[0][0]; c.az = pts[0][1]; c.bx = pts[pts.length - 1][0]; c.bz = pts[pts.length - 1][1];
   }
-  function pontoMar(c, u) {
-    const v = 1 - u, a = v * v * v, b = 3 * v * v * u, d = 3 * v * u * u, e = u * u * u, M = c.mar;
-    const x1 = M.x ?? c.ax, z1 = M.z ?? c.az, x2 = M.x ?? c.bx, z2 = M.z ?? c.bz;
-    return { x: a * c.ax + b * x1 + d * x2 + e * c.bx, z: a * c.az + b * z1 + d * z2 + e * c.bz };
+  // ponto da rota do navio na distância s (e o ângulo do trecho)
+  function pontoRota(r, s) {
+    const { pts, cum } = r; let i = 1;
+    while (i < cum.length - 1 && cum[i] < s) i++;
+    const a = pts[i - 1], b = pts[i], f = Math.max(0, Math.min(1, (s - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1)));
+    return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, ang: Math.atan2(b[0] - a[0], b[1] - a[1]) };
   }
-  function compMar(c) {
-    let L = 0, q = pontoMar(c, 0);
-    for (let i = 1; i <= 24; i++) { const r = pontoMar(c, i / 24); L += Math.hypot(r.x - q.x, r.z - q.z); q = r; }
-    return L;
-  }
+  const noMar = t => !!t.pts && t.s < t.sMar;             // navio ainda na água (depois da praia vira soldado)
   function posTropa(J, t) {
     const u = t.s / t.len;
-    if (t.mar) { const q = pontoMar(t, u); return { x: q.x + t.ox, z: q.z + t.oz }; }
+    if (t.pts) { const q = pontoRota(t, t.s); return { x: q.x + t.ox, z: q.z + t.oz }; }
     return { x: t.ax + (t.bx - t.ax) * u + t.ox, z: t.az + (t.bz - t.az) * u + t.oz };
   }
 
@@ -270,7 +288,7 @@
       if (t.hp <= 0) continue;
       if (!temPredio.has(t.dono)) { t.hp = 0; continue; }
       if (frio(t.dono)) continue;
-      t.s += (t.volta ? -1 : 1) * t.vel * dt;
+      t.s += (t.volta ? -1 : 1) * t.vel * (noMar(t) ? 1.8 : 1) * dt;   // no mar o navio corre mais
       if (t.s >= t.len || t.s <= 0) { chega(J, t); t.hp = 0; t.chegou = true; }
     }
     // briga entre tropas de donos diferentes (grade espacial)
@@ -281,7 +299,7 @@
       const gx = Math.floor(t.px / K), gz = Math.floor(t.pz / K);
       for (let i = -1; i <= 1 && t.hp > 0; i++) for (let j = -1; j <= 1 && t.hp > 0; j++) {
         for (const o of grade.get((gx + i) + ',' + (gz + j)) || []) {
-          if (o === t || o.hp <= 0 || o.dono === t.dono || o.tipo >= 3 || t.tipo >= 3) continue;   // avião e navio não brigam com tropa de chão
+          if (o === t || o.hp <= 0 || o.dono === t.dono || o.tipo === 3 || t.tipo === 3 || noMar(o) || noMar(t)) continue;   // avião e navio na água não brigam no chão
           if (Math.hypot(o.px - t.px, o.pz - t.pz) > ENCOSTA) continue;
           const a = t.atk, b = o.atk; t.hp -= b; o.hp -= a;
           ev(J, { tipo: 'briga', x: (t.px + o.px) / 2, z: (t.pz + o.pz) / 2, donos: [t.dono, o.dono] });
@@ -327,7 +345,7 @@
       m.fim = true;
       const a = P[m.alvo];
       if (a.dono !== m.dono && a.dono !== NEUTRO && a.nivel > 0) { mudaNivel(J, a, Math.max(0, a.nivel - ARTILHARIA.dano)); ev(J, { tipo: 'golpe', id: a.id, dono: m.dono, tiro: true }); }
-      for (const t of J.tropas) if (t.hp > 0 && t.dono !== m.dono && t.tipo < 3 && t.px != null && Math.hypot(t.px - m.x1, t.pz - m.z1) < ARTILHARIA.raioDano + raio(a)) t.hp -= 1;
+      for (const t of J.tropas) if (t.hp > 0 && t.dono !== m.dono && t.tipo !== 3 && !noMar(t) && t.px != null && Math.hypot(t.px - m.x1, t.pz - m.z1) < ARTILHARIA.raioDano + raio(a)) t.hp -= 1;
       ev(J, { tipo: 'explode', x: m.x1, z: m.z1, dono: m.dono });
     }
     J.misseis = J.misseis.filter(m => !m.fim);
@@ -463,7 +481,7 @@
     return f;
   }
 
-  const L = { gera, PORTO, pontoMar, TOTAL, VARIANTES, FEITAS, REPASSE, TANQUE, NEUTRO, JOGADOR, CASA, TORRE, TROPA, FASES, nova, passo, cria, corta, podeCriar, livre, vagas, tempoCrescer, intervaloEnvio,
+  const L = { gera, PORTO, pontoRota, noMar, TOTAL, VARIANTES, FEITAS, REPASSE, TANQUE, NEUTRO, JOGADOR, CASA, TORRE, TROPA, FASES, nova, passo, cria, corta, podeCriar, livre, vagas, tempoCrescer, intervaloEnvio,
     ARTILHARIA, AJUDA, AJUDAS, ajuda, luta, sobram, anotaGastas, mira, raioTorre, estagioTorre, tempoTiro, estagio, saindo, posTropa, forcas, chegando, distSeg, raio, pensa, semVaga, __chega: chega };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else root.Logica = L;
 })(typeof window !== 'undefined' ? window : globalThis);
