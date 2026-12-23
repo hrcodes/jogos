@@ -5,7 +5,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const COMPRADORES: Record<string, string> = { batalha: "batalha_compradores" };
+const COMPRADORES: Record<string, string> = { batalha: "batalha_compradores", barquinho: "barquinho_compradores" };
 const ok = (msg = "ok", status = 200) => new Response(msg, { status });
 
 async function assinaturaValida(req: Request, id: string, segredo: string) {
