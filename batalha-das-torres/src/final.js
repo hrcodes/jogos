@@ -26,8 +26,8 @@
     return { texto: `${a} × ${b}`, certa, opcoes };
   };
 
-  // errou a conta: espera antes de tentar de novo (chutar até acertar fica chato para a criança)
-  const ESPERA = 8000;
+  // errou a conta: espera uns segundos e vem outra conta (chutar até acertar fica lento para a criança)
+  const ESPERA = 5000;
   const podeTentar = (agora, travadoAte) => agora >= travadoAte;
   let travadoAte = 0;
 
@@ -57,23 +57,42 @@
   // link para fora: só abre se um adulto acertar a conta (regra da Play Store para jogos infantis)
   // app: true no app Android (lá o Android abre o Instagram ou o YouTube fora do jogo)
   function portao(url, app) {
-    const d = root.document, q = pergunta(), livre = podeTentar(Date.now(), travadoAte);
+    const d = root.document;
     poeCss(d);
     const velho = d.getElementById('portao'); if (velho) velho.remove();
     const tela = d.createElement('div');
     tela.className = 'tela'; tela.id = 'portao';
-    tela.innerHTML = livre ? `<div class="cartao"><p>Para adultos: quanto é ${q.texto}?</p>
-      <div class="opcoes">${q.opcoes.map(n => `<button class="btn cinza" data-n="${n}">${n}</button>`).join('')}</div>
-      <button class="btn cinza" data-n="">Voltar</button></div>`
-      : `<div class="cartao"><p>Peça ajuda a um adulto.</p><button class="btn cinza" data-n="">Voltar</button></div>`;
     d.body.appendChild(tela);
-    tela.querySelectorAll('button').forEach(b => { b.onclick = e => {
-      e.stopPropagation(); tela.remove();
-      if (b.dataset.n === '') return;
-      if (+b.dataset.n === q.certa) { if (app) root.location.href = url; else root.open(url, '_blank', 'noopener'); }
-      else travadoAte = Date.now() + ESPERA;
-    }; });
-    tela.onclick = e => { if (e.target === tela) tela.remove(); };   // tocar fora fecha
+    let relogio = null;
+    const fecha = () => { clearInterval(relogio); tela.remove(); };
+    // errou: avisa, conta os segundos e traz outra conta sozinha (a espera evita chutar até acertar)
+    const espera = () => {
+      const fim = travadoAte;
+      const conta = () => {
+        const falta = Math.ceil((fim - Date.now()) / 1000);
+        if (falta <= 0) { clearInterval(relogio); mostra(); return; }
+        tela.innerHTML = `<div class="cartao"><p>Não é essa. Peça ajuda a um adulto.</p>
+      <p class="sub" style="font-weight:700;font-size:15px">Outra conta em ${falta}…</p>
+      <button class="btn cinza" data-n="">Voltar</button></div>`;
+        tela.querySelector('button').onclick = e => { e.stopPropagation(); fecha(); };
+      };
+      conta(); relogio = setInterval(conta, 250);
+    };
+    const mostra = () => {
+      if (!podeTentar(Date.now(), travadoAte)) { espera(); return; }
+      const q = pergunta();
+      tela.innerHTML = `<div class="cartao"><p>Para adultos: quanto é ${q.texto}?</p>
+      <div class="opcoes">${q.opcoes.map(n => `<button class="btn cinza" data-n="${n}">${n}</button>`).join('')}</div>
+      <button class="btn cinza" data-n="">Voltar</button></div>`;
+      tela.querySelectorAll('button').forEach(b => { b.onclick = e => {
+        e.stopPropagation();
+        if (b.dataset.n === '') { fecha(); return; }
+        if (+b.dataset.n === q.certa) { fecha(); if (app) root.location.href = url; else root.open(url, '_blank', 'noopener'); }
+        else { travadoAte = Date.now() + ESPERA; espera(); }
+      }; });
+    };
+    mostra();
+    tela.onclick = e => { if (e.target === tela) fecha(); };   // tocar fora fecha
   }
 
   function fogos(div, rnd) {
