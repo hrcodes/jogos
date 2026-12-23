@@ -1,5 +1,5 @@
-// Monta batalha-das-torres/src/logica-site.js: a mesma lógica do jogo, mas só com as fases grátis (1 a 11).
-// As fases 12 a 100 ficam no banco (Supabase, tabela batalha_fases) e só chegam para quem comprou (src/loja-site.js).
+// Monta batalha-das-torres/src/logica-site.js: a mesma lógica do jogo, mas só com as fases grátis (1 a 20).
+// As fases 21 a 100 ficam no banco (Supabase, tabela batalha_fases) e só chegam para quem comprou (src/loja-site.js).
 // O gerador de fases (gera e VARIANTES) sai do arquivo do site, para as fases pagas não poderem ser refeitas no navegador.
 // Rodar sempre que mudar src/logica.js:  node ferramentas/monta-logica-site.mjs
 // (o app Android continua usando o logica.js completo, que roda sem internet).
@@ -8,7 +8,7 @@ import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-export const GRATIS = 11;
+export const GRATIS = 20;
 const raiz = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const origem = path.join(raiz, 'batalha-das-torres/src/logica.js');
 const destino = path.join(raiz, 'batalha-das-torres/src/logica-site.js');

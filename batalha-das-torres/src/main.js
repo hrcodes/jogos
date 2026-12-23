@@ -415,6 +415,35 @@
     g.userData.topo = topo; g.userData.radar = radar;
     return g;
   }
+  // navio (enfeite e tropa): casco com proa, cabine, chaminé e canhãozinho
+  function navinho(pai, D, x, y, z, k = 1, ang = 0) {
+    const a = new T.Group(); a.position.set(x, y, z); a.rotation.y = ang; a.scale.setScalar(k); pai.add(a);
+    peca(a, geo.caixa, D, 0, 0.06, -0.02, 0.2, 0.09, 0.42, 'D');
+    peca(a, geo.cone4, D, 0, 0.06, 0.25, 0.14, 0.12, 0.09, 'D').rotation.x = Math.PI / 2;
+    peca(a, geo.caixa, M.parede, 0, 0.15, -0.06, 0.15, 0.09, 0.17);
+    peca(a, geo.cil, M.escuro, 0, 0.24, -0.08, 0.035, 0.12, 0.035);
+    return a;
+  }
+  // porto: cais de madeira saindo da base, farolzinho listrado com luz e um navio atracado
+  function modeloPorto(e, dono) {
+    const g = new T.Group(), D = M.dono[dono], C = M.donoClaro[dono];
+    peca(g, geo.base, M.pedra, 0, 0.12, 0, 1, 1, 1);
+    peca(g, geo.caixa, M.madeira, 0.2, 0.27, 0.1, 0.5, 0.05, 1.3);
+    for (const [x, z] of [[0, -0.45], [0.4, -0.45], [0, 0.7], [0.4, 0.7]]) peca(g, geo.cil, M.madeira, x, 0.2, z, 0.04, 0.2, 0.04);
+    navinho(g, D, -0.32, 0.27, 0.15, 1.4, 0);
+    const h = 0.6 + e * 0.15;
+    for (let i = 0; i < 3; i++) peca(g, geo.cil, i % 2 ? M.parede : C, 0.45, 0.24 + h * (i + 0.5) / 3, -0.45, 0.13, h / 3, 0.13, i % 2 ? null : 'C');
+    peca(g, geo.esfera, M.tinta, 0.45, 0.3 + h, -0.45, 0.1, 0.1, 0.1);
+    peca(g, geo.cone8, D, 0.45, 0.42 + h, -0.45, 0.14, 0.14, 0.14, 'D');
+    g.userData.topo = 0.6 + h;
+    return g;
+  }
+  // píer do porto: tábuas da borda da grama até a água, em estacas (lado = +1 embaixo, -1 em cima)
+  function pier(g, lado) {
+    const ini = 0.55, fim = L.PORTO.praiaZ - L.PORTO.borda + 0.15, alt = d => Math.max(0.12 - Math.max(0, d - (8.2 - L.PORTO.borda)) * 0.55, -0.68);
+    for (let d = ini; d < fim; d += 0.22) peca(g, geo.caixa, M.madeira, 0, alt(d), lado * d, 0.55, 0.04, 0.2);
+    for (let d = ini + 0.1; d < fim; d += 0.6) for (const x of [-0.24, 0.24]) peca(g, geo.cil, M.madeira, x, (alt(d) - 1.0) / 2, lado * d, 0.04, (alt(d) + 1.0) / 2, 0.04);
+  }
   // artilharia: plataforma redonda com ameias, carreta que gira para o alvo e um tubo grosso inclinado para cima
   function modeloCanhao(dono, e = 0) {
     const g = new T.Group(), D = M.dono[dono], C = M.donoClaro[dono];
@@ -433,12 +462,14 @@
   }
   function modeloDe(p, e) {
     const g = p.tipo === 'torre' ? modeloTorre(p.dono, e) : p.tipo === 'canhao' ? modeloCanhao(p.dono, e) : modeloCasa(e, p.wt, p.dono);
+    if (p.wt === 5) pier(g, Math.sign(p.z || 1));       // porto: píer de madeira da beira da ilha até a água
     if (biomaAtual.neveTeto) neva(g);
     return g;
   }
   function modeloCasa(e, wt, dono) {
     if (wt === 2) return modeloFabrica(e, dono);
     if (wt === 4) return modeloAeroporto(e, dono);
+    if (wt === 5) return modeloPorto(e, dono);
     const g = new T.Group(), D = M.dono[dono], C = M.donoClaro[dono];
     const em = (geom, m, ...a) => peca(g, geom, m === 'D' ? D : m === 'C' ? C : m, ...a.slice(0, 6), ...a.slice(6, 9), m === 'D' ? 'D' : m === 'C' ? 'C' : null);
     em(geo.base, M.pedra, 0, 0.12, 0, 1, 1, 1);
@@ -536,6 +567,11 @@
       const cx = l - 4, cy = t + h / 2 + 2; x.fillStyle = ESCURO[dono];
       rr(x, cx - 4, cy - 20, 8, 40, 4); x.fill(); rr(x, cx - 22, cy - 6, 44, 9, 4); x.fill(); rr(x, cx - 10, cy + 13, 20, 6, 3); x.fill();
     }
+    if (icone === 'navio') {
+      const cx = l - 4, cy = t + h / 2 + 2; x.fillStyle = ESCURO[dono];
+      x.beginPath(); x.moveTo(cx - 22, cy + 2); x.lineTo(cx + 22, cy + 2); x.lineTo(cx + 13, cy + 16); x.lineTo(cx - 15, cy + 16); x.closePath(); x.fill();
+      rr(x, cx - 9, cy - 10, 16, 12, 3); x.fill(); rr(x, cx - 2, cy - 20, 6, 12, 2); x.fill();
+    }
     if (icone === 'mira') {
       const cx = l - 4, cy = t + h / 2 + 2; x.strokeStyle = '#e8562a'; x.lineWidth = 5;
       x.beginPath(); x.arc(cx, cy, 16, 0, 7); x.stroke(); x.beginPath(); x.arc(cx, cy, 5, 0, 7); x.fillStyle = '#e8562a'; x.fill();
@@ -579,6 +615,18 @@
     const dx = bx - ax, dz = bz - az, len = Math.max(0.01, Math.hypot(dx, dz));
     me.position.set((ax + bx) / 2, y, (az + bz) / 2); me.scale.set(1, 1, len);
     me.rotation.y = Math.atan2(dx, dz) + Math.PI; me.material.uniforms.uLen.value = len;
+  }
+
+  // rota do navio: um pedaço de faixa por trecho (mar em volta da ilha, depois a pé da praia até o alvo)
+  function poeRotaMar(g, c, k, a, agora) {
+    const ate = c.len * k;
+    g.children.forEach((s, i) => {
+      const s0 = c.cum[i], s1 = Math.min(c.cum[i + 1], ate);
+      s.visible = s0 < ate; if (!s.visible) return;
+      const p0 = L.pontoRota(c, s0), p1 = L.pontoRota(c, s1), naAgua = s0 < c.sMar - 1e-6;
+      poeFaixa(s, p0.x, p0.z, p1.x, p1.z, naAgua ? -0.82 : 0.03);
+      s.material.uniforms.uA.value = a; s.material.uniforms.uT.value = agora;
+    });
   }
 
   // ---------- tropas (instanciadas) ----------
@@ -628,6 +676,14 @@
   const heliceG = new T.CylinderGeometry(0.075, 0.075, 0.006, 14); heliceG.rotateX(Math.PI / 2); heliceG.translate(0, 0, 0.185);
   const sombraG = new T.CircleGeometry(0.16, 14); sombraG.rotateX(-Math.PI / 2); sombraG.scale(1.5, 1, 1.1);
   I.aviao = inst(aviaoG, mat(0xffffff, { metalness: 0.2, roughness: 0.5 }));
+  const navioG = junta(peca3(new T.BoxGeometry(0.2, 0.09, 0.42), 0, 0.05, -0.02), peca3(new T.ConeGeometry(0.1, 0.14, 4), 0, 0.05, 0.25, Math.PI / 2, 0, Math.PI / 4),
+    peca3(new T.BoxGeometry(0.15, 0.09, 0.17), 0, 0.14, -0.06), peca3(new T.CylinderGeometry(0.035, 0.035, 0.12, 8), 0, 0.24, -0.08));
+  I.navio = inst(navioG, mat(0xffffff, { roughness: 0.6 }));
+  const esteiraMarG = new T.PlaneGeometry(0.16, 0.5); esteiraMarG.rotateX(-Math.PI / 2); esteiraMarG.translate(0, 0, -0.38);
+  I.espuma = inst(esteiraMarG, new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false })); I.espuma.castShadow = false;
+  // altura do navio: em terra (perto do porto e do alvo) anda no chão; no mar, na água
+  const escNavio = new T.Vector3(ESC_T * 1.7, ESC_T * 1.7, ESC_T * 1.7), escNavioT = new T.Vector3(ESC_T * 2.1, ESC_T * 2.1, ESC_T * 2.1);
+  const alturaMar = (x, z) => { const fora = Math.max(Math.abs(x) - 5.7, Math.abs(z) - 8.2); return fora <= 0 ? 0.03 : fora >= 1.1 ? -0.86 : 0.03 - 0.89 * fora / 1.1; };
   I.helice = inst(heliceG, new T.MeshBasicMaterial({ color: 0xdfe6ee, transparent: true, opacity: 0.45, depthWrite: false })); I.helice.castShadow = false;
   I.sombra = inst(sombraG, new T.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.18, depthWrite: false })); I.sombra.castShadow = false;
   const misseis = inst(junta(peca3(new T.CapsuleGeometry(0.06, 0.14, 3, 8), 0, 0, 0, Math.PI / 2), peca3(new T.ConeGeometry(0.06, 0.08, 8), 0, 0, 0.14, Math.PI / 2)), mat(0x3b3f47, { metalness: 0.4 }));
@@ -749,7 +805,7 @@
     try { if (window.umami) window.umami.track(`Batalha das Torres F${fase}: ${acao}`, { fase, mundo: Biomas.bioma(faseAtual).nome }); } catch (_) { /* sem analytics, o jogo segue */ }
   }
   function comeca(f, direto = false) {
-    if (travada(f)) { mostraLoja(f); return; }        // app: da fase 12 em diante só depois da compra
+    if (travada(f)) { mostraLoja(f); return; }        // loja: das fases pagas em diante só depois da compra (site: 21; app: 12)
     // primeira fase de um mundo novo: o cenário do mundo anterior vira o novo antes de começar
     if (!direto && Biomas.abreMundo(f, blocoVisto)) { atravessa(f); return; }
     if (AB) { somAberturaDesliga(); AB = null; $('abertura').hidden = true; cam.fov = Abertura.LENTE.jogo; }    // jogar antes da abertura terminar
@@ -1069,7 +1125,7 @@
       }
       if (v.modelo.userData.radar) v.modelo.userData.radar.rotation.y = agora * 1.6;
       const usadas = p.tipo === 'casa' && p.dono === L.JOGADOR ? L.saindo(J, p).length : 0;
-      const icone = p.tipo === 'canhao' ? 'mira' : p.wt === 2 ? 'tanque' : p.wt === 4 ? 'aviao' : null;
+      const icone = p.tipo === 'canhao' ? 'mira' : p.wt === 2 ? 'tanque' : p.wt === 4 ? 'aviao' : p.wt === 5 ? 'navio' : null;
       desenhaEtiqueta(v.sp, p.nivel, p.dono, p.tipo === 'casa' && p.dono === L.JOGADOR ? L.vagas(p.nivel) : 0, usadas, p.nivel >= p.max, icone);
       v.sp.position.set(p.x, v.modelo.userData.topo * v.modelo.scale.y * ESC + 0.4, p.z);
       // anel de seleção
@@ -1083,28 +1139,48 @@
     const vivos = new Set();
     for (const c of J.caminhos) {
       vivos.add(c.id); let f = V.caminhos.get(c.id);
+      if (!f && c.pts) {                                          // rota do navio: pelo mar em volta da ilha, depois a pé
+        f = new T.Group(); f.userData.mar = true; f.userData.cresce = 0; f.userData.a = 1;
+        for (let i = 1; i < c.pts.length; i++) f.add(faixa(COR[c.dono], 0.26));
+        mundo.add(f); V.caminhos.set(c.id, f);
+      }
       if (!f) {
         f = faixa(COR[c.dono]); poeFaixa(f, c.ax, c.az, c.bx, c.bz); mundo.add(f); f.userData.cresce = 0; V.caminhos.set(c.id, f);
         if (J.predios[c.de].wt === 4 && !AB) { f.material.depthTest = false; f.renderOrder = 6; }   // rota aérea: aparece por cima de prédio e pedra (na abertura não: de perto ficaria por cima de tudo)
       }
       const oposta = J.caminhos.some(o => o.de === c.para && o.para === c.de && o.dono !== c.dono);
       const meta = oposta ? 0.5 : 1; f.userData.cresce += (meta - f.userData.cresce) * Math.min(1, dt * 6);
-      const k = f.userData.cresce, ex = c.ax + (c.bx - c.ax) * k, ez = c.az + (c.bz - c.az) * k;
+      const k = f.userData.cresce;
+      if (f.userData.mar) { poeRotaMar(f, c, k, 1, agora); continue; }
+      const ex = c.ax + (c.bx - c.ax) * k, ez = c.az + (c.bz - c.az) * k;
       poeFaixa(f, c.ax, c.az, ex, ez);
       f.material.uniforms.uA.value = 1; f.material.uniforms.uT.value = agora;
     }
     for (const [id, f] of V.caminhos) if (!vivos.has(id)) {
+      if (f.userData.mar) {                                       // rota do navio some junto, pedaço por pedaço
+        f.userData.a -= dt * 4;
+        for (const s of f.children) { s.material.uniforms.uA.value = Math.max(0, f.userData.a); s.material.uniforms.uT.value = agora; }
+        if (f.userData.a <= 0) { mundo.remove(f); for (const s of f.children) { s.material.dispose(); s.geometry.dispose(); } V.caminhos.delete(id); }
+        continue;
+      }
       f.material.uniforms.uA.value -= dt * 4; f.material.uniforms.uT.value = agora;
       if (f.material.uniforms.uA.value <= 0) { mundo.remove(f); f.material.dispose(); f.geometry.dispose(); V.caminhos.delete(id); }
     }
     // tropas
     const mx = new T.Matrix4(), q = new T.Quaternion(), pos = new T.Vector3(), esc = new T.Vector3(1, 1, 1), up = new T.Vector3(0, 1, 0), cor = new T.Color(), escT = new T.Vector3(ESC_T, ESC_T, ESC_T), corOuro = new T.Color(0xffd84d), escTurbo = new T.Vector3(ESC_T * 1.25, ESC_T * 1.25, ESC_T * 1.25), qT = new T.Quaternion(), corT = new T.Color();
-    let ns = 0, nt = 0, na = 0, nv = 0;
+    let ns = 0, nt = 0, na = 0, nv = 0, nn = 0;
     const congelado = J.congela > 0;
     for (const t of J.tropas) {
       const p = L.posTropa(J, t), ang = Math.atan2(t.bx - t.ax, t.bz - t.az) + (t.volta ? Math.PI : 0);
       q.setFromAxisAngle(up, ang); cor.setHex(COR[t.dono]);
       if (congelado && t.dono !== L.JOGADOR) cor.lerp(COR_GELO, 0.65);             // congelados ficam azulados
+      if (t.pts) q.setFromAxisAngle(up, L.pontoRota(t, t.s).ang + (t.volta ? Math.PI : 0));   // segue o trecho da rota
+      if (t.tipo === 4 && L.noMar(t)) {
+        const e4 = t.turbo ? escNavioT : escNavio;
+        pos.set(p.x, -0.84 + Math.sin(agora * 2.5 + t.id) * 0.015, p.z); mx.compose(pos, q, e4);
+        I.navio.setMatrixAt(nn, mx); I.navio.setColorAt(nn, cor); I.espuma.setMatrixAt(nn, mx); nn++;
+        continue;
+      }
       if (t.tipo === 3) {
         const e3 = t.turbo ? escTurbo : escT, alt = 0.85 + Math.sin(agora * 3 + t.id) * 0.05;
         pos.set(p.x, alt, p.z); mx.compose(pos, q, e3); I.aviao.setMatrixAt(nv, mx); I.aviao.setColorAt(nv, cor); I.helice.setMatrixAt(nv, mx);
@@ -1126,13 +1202,14 @@
         I.cano.setMatrixAt(nt, mx); nt++;
       } else {
         const pulo = Math.abs(Math.sin(agora * 14 + t.id * 1.7)) * 0.07;
-        pos.set(p.x, pulo, p.z); mx.compose(pos, q, t.turbo ? escTurbo : escT);
+        const fuzileiro = !!t.pts;                                // desembarcou do navio: soldado com armadura, subindo da praia
+        pos.set(p.x, (fuzileiro ? alturaMar(p.x, p.z) : 0) + pulo, p.z); mx.compose(pos, q, t.turbo || fuzileiro ? escTurbo : escT);
         I.corpo.setMatrixAt(ns, mx); I.cab.setMatrixAt(ns, mx); I.rosto.setMatrixAt(ns, mx); I.elmo.setMatrixAt(ns, mx);
         I.corpo.setColorAt(ns, cor); I.elmo.setColorAt(ns, t.turbo ? corOuro : cor.clone().multiplyScalar(0.8)); ns++;
-        if (t.turbo) { I.peito.setMatrixAt(na, mx); I.ombro.setMatrixAt(na, mx); I.pluma.setMatrixAt(na, mx); I.pluma.setColorAt(na, cor); na++; }
+        if (t.turbo || fuzileiro) { I.peito.setMatrixAt(na, mx); I.ombro.setMatrixAt(na, mx); I.pluma.setMatrixAt(na, mx); I.pluma.setColorAt(na, cor); na++; }
       }
     }
-    for (const [k, n] of [['corpo', ns], ['cab', ns], ['rosto', ns], ['elmo', ns], ['tanque', nt], ['esteira', nt], ['torreT', nt], ['cano', nt], ['peito', na], ['ombro', na], ['pluma', na], ['aviao', nv], ['helice', nv], ['sombra', nv]]) {
+    for (const [k, n] of [['corpo', ns], ['cab', ns], ['rosto', ns], ['elmo', ns], ['tanque', nt], ['esteira', nt], ['torreT', nt], ['cano', nt], ['peito', na], ['ombro', na], ['pluma', na], ['aviao', nv], ['helice', nv], ['sombra', nv], ['navio', nn], ['espuma', nn]]) {
       I[k].count = n; I[k].instanceMatrix.needsUpdate = true; if (I[k].instanceColor) I[k].instanceColor.needsUpdate = true;
     }
     let nb = 0, nbt = 0;
@@ -1540,7 +1617,7 @@
         if (!Loja.email()) return;
         if (quer === 'restaura') {
           msg('Procurando sua compra…');
-          if (await Loja.restaura()) { msg('Compra encontrada! As fases 12 a 100 estão liberadas.'); setTimeout(fecha, 1800); return; }
+          if (await Loja.restaura()) { msg('Compra encontrada! As fases 21 a 100 estão liberadas.'); setTimeout(fecha, 1800); return; }
           msg(`Não achamos compra no e-mail ${Loja.email()}. Se você pagou com outro e-mail, toque em Sair e entre com ele.`);
         } else if (!Loja.liberado()) msg('Pronto! Agora é só pagar.');
         rotLoja();
@@ -1632,7 +1709,7 @@
       const v = document.createElement('div');
       v.setAttribute('role', 'status');
       v.style.cssText = 'position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;max-width:90vw;padding:14px 20px;border-radius:18px;background:#3d8bfd;color:#fff;font:800 18px/1.3 system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px #0005';
-      v.textContent = '🎉 Compra confirmada! As fases 12 a 100 estão liberadas.';
+      v.textContent = '🎉 Compra confirmada! As fases 21 a 100 estão liberadas.';
       document.body.appendChild(v); setTimeout(() => v.remove(), 6000);
     };
     Loja.aoMudar(() => {

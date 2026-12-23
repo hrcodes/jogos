@@ -388,7 +388,7 @@ test('há 100 fases; as geradas são sempre iguais, cabem na ilha e não se sobr
     assert.deepEqual(F, L.gera(n, L.VARIANTES[n - FEITAS - 1]), 'a fase do jogo é o gerador com a variante da tabela');
     assert.ok(F.p.some(q => q[3] === L.JOGADOR), `fase ${n} tem castelo do jogador`);
     for (const dono of Object.keys(F.ia)) assert.ok(F.p.some(q => q[3] === +dono && q[0] === 'c'), `fase ${n}: IA ${dono} tem casa`);
-    for (const [, x, z] of F.p) assert.ok(Math.abs(x) <= 4 && z >= -6.6 && z <= 6.2, `fase ${n}: prédio fora da ilha em ${x},${z}`);
+    for (const [, x, z, , , wt] of F.p) assert.ok(Math.abs(x) <= 4 && (wt === 5 ? Math.abs(z) === L.PORTO.borda : z >= -6.6 && z <= 6.2), `fase ${n}: prédio fora da ilha em ${x},${z}`);   // porto fica na borda, encostado no mar
     for (let i = 0; i < F.p.length; i++) for (let j = i + 1; j < F.p.length; j++)
       assert.ok(Math.hypot(F.p[i][1] - F.p[j][1], F.p[i][2] - F.p[j][2]) >= 2.29, `fase ${n}: prédios colados`);
   }
@@ -568,4 +568,18 @@ test('ajudas por mundo: o que sobra e o que fica gasto, separado por mundo', () 
   assert.deepEqual(L.sobram(g, 2), { bomba: true, reforco: true, congela: true }, 'outro mundo começa com tudo');
   assert.deepEqual(L.anotaGastas(g, 2, []), g, 'vitória sem ajuda não muda nada');
   for (const ruim of [null, [], 'x', 3]) assert.deepEqual(L.sobram(ruim, 1), { bomba: true, reforco: true, congela: true }, 'dado estragado não quebra o jogo');
+});
+
+test('porto: navio sai para o mar, desembarca na praia mais perto do alvo e segue a pé', () => {
+  const n = L.FASES.findIndex(f => f.p.some(q => q[5] === 5));
+  assert.equal(n + 1, 31, 'o porto chega na fase 31');
+  const J = L.nova(n, 1), porto = J.predios.find(q => q.wt === 5), alvo = J.predios.find(q => q.dono >= 2);
+  assert.equal(Math.abs(porto.z), L.PORTO.borda, 'porto na beira da água');
+  porto.dono = L.JOGADOR; porto.nivel = 40;
+  const c = L.cria(J, porto.id, alvo.id);
+  assert.ok(c && c.pts.length >= 4 && c.sMar < c.len, 'rota com trecho no mar e trecho a pé');
+  for (const [x, z] of c.pts.slice(1, -2)) assert.ok(Math.abs(x) >= L.PORTO.X - 1e-6 || Math.abs(z) >= L.PORTO.Z - 1e-6, 'trecho do meio é no mar');
+  for (let i = 0; i < 600 && !J.tropas.length; i++) L.passo(J, 1 / 60);
+  const t = J.tropas[0]; assert.equal(t.tipo, 4); assert.ok(L.noMar(t), 'sai como navio');
+  t.s = c.sMar + 0.1; assert.ok(!L.noMar(t), 'na praia vira soldado');
 });

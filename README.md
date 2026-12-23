@@ -74,7 +74,7 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
   some. O `sw.js` busca na rede primeiro e guarda cópia de tudo (menos vídeo e APK), então o jogo abre sem internet.
   Ícones: `python3 ferramentas/icones.py Fredoka-Bold.ttf`.
 - **Venda protegida no site (Batalha das Torres):** a página carrega `src/logica-site.js` (gerado por
-  `node ferramentas/monta-logica-site.mjs`), que só tem as fases 1 a 11 e não tem o gerador. As fases 12 a 100 ficam no
+  `node ferramentas/monta-logica-site.mjs`), que só tem as fases 1 a 20 e não tem o gerador. As fases 21 a 100 ficam no
   Supabase (projeto **hro-games**, tabela `batalha_fases`) e o próprio banco só entrega para quem está em
   `batalha_compradores`. `src/loja-site.js` faz a entrada (Google ou qualquer e-mail com senha; esqueci a senha manda um código pelo Gmail do HRO Games X), pede o link de pagamento à função
   `pagamento-criar` e espera o aviso do Mercado Pago (`pagamento-aviso`) liberar. Código das funções e do banco em

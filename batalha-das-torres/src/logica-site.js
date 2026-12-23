@@ -7,7 +7,9 @@
   const CASA = { max: 64, ws: 0.5, cwc: 0.3, sc: 1.7, gl: 1.7, raio: 0.8, maxRua: 30, maxRepasse: 40 };
   const TORRE = { ad: 2, supl: 1.75, bs: 12, raio: 0.65, max: 64 };   // alcance por estágio em raioTorre
   // 1 soldado, 2 tanque, 3 avião (nosso: voa por cima de prédios, pedras e tropas de chão; só torre e tanque derrubam)
-  const TROPA = { 1: { hp: 1, atk: 1, vel: 2.1 }, 2: { hp: 2, atk: 2, vel: 1.6 }, 3: { hp: 1, atk: 2, vel: 3.0 } };
+  // 4 navio (sai do porto, contorna a ilha pelo mar e desembarca no alvo; forte e lento, não briga com tropa de chão)
+  const TROPA = { 1: { hp: 1, atk: 1, vel: 2.1 }, 2: { hp: 2, atk: 2, vel: 1.6 }, 3: { hp: 1, atk: 2, vel: 3.0 }, 4: { hp: 3, atk: 2, vel: 1.5 } };
+  const PORTO = { x: 9.4, z: 12.6, ilhaX: 5.7, ilhaZ: 8.2 };   // onde a rota do navio corre no mar (a ilha vai até 5,7 × 8,2)
   // artilharia: prédio que se captura e se aponta para um alvo; lança míssil em arco
   const ARTILHARIA = { alcance: 6.5, tiro: 3.2, voo: 1.3, dano: 2, raioDano: 0.7 };
   // ajudas: cada uma vale uma vez por mundo (o jogo guarda quais já foram gastas e passa as que sobram para nova())
@@ -48,7 +50,7 @@
 
   // ---- site: só as fases grátis vêm neste arquivo; as pagas chegam do servidor para quem comprou (loja-site.js) ----
   const TOTAL = 100, VARIANTES = [], gera = undefined, FEITAS = FASES.length;
-  FASES.push(...[{"nome":"Baía do Trovão","ia":{"2":[12.9,2.2,3.9]},"pedras":[[2.6,-2.6,0.8],[-0.3,-0.9,0.9],[1.1,2.8,0.9]],"p":[["c",-1.7,4.7,1,18],["c",3,5.8,1,18],["c",-0.9,-5.7,2,17],["c",1.5,-4.6,2,12],["c",3.5,0.6,0,5],["c",-3.8,-2.3,0,3],["c",-3.5,2.3,0,6]],"gerada":true,"d":0.25},{"nome":"Praia do Sol","ia":{"2":[12.9,2.2,3.9]},"pedras":[[1.8,0.5,0.9]],"p":[["c",-2.6,5.1,1,21],["c",1.7,5.8,1,21],["c",3.5,-4.5,2,13],["t",0,-6.2,2,6],["c",-1.6,-1.7,0,3],["c",-2.5,0.9,0,10],["c",1.7,-2.5,0,8],["c",0.3,3.6,0,3],["c",2.8,2.7,0,10]],"gerada":true,"d":0.25388848574029493},{"nome":"Recife do Leme","ia":{"2":[13.2,2.2,3.9]},"pedras":[[-1.6,0.7,0.6],[1.4,-2.8,0.9],[0.7,-0.4,0.6]],"p":[["c",0.2,5,1,29],["c",-2.3,-4.5,2,15],["c",3.7,-2.2,0,7],["c",3.3,2.5,0,4],["c",-2.7,3.2,0,9]],"gerada":true,"d":0.2602617753904935}]);
+  FASES.push(...[{"nome":"Baía do Trovão","ia":{"2":[12.9,2.2,3.9]},"pedras":[[2.6,-2.6,0.8],[-0.3,-0.9,0.9],[1.1,2.8,0.9]],"p":[["c",-1.7,4.7,1,18],["c",3,5.8,1,18],["c",-0.9,-5.7,2,17],["c",1.5,-4.6,2,12],["c",3.5,0.6,0,5],["c",-3.8,-2.3,0,3],["c",-3.5,2.3,0,6]],"gerada":true,"d":0.25},{"nome":"Praia do Sol","ia":{"2":[12.9,2.2,3.9]},"pedras":[[1.8,0.5,0.9]],"p":[["c",-2.6,5.1,1,21],["c",1.7,5.8,1,21],["c",3.5,-4.5,2,13],["t",0,-6.2,2,6],["c",-1.6,-1.7,0,3],["c",-2.5,0.9,0,10],["c",1.7,-2.5,0,8],["c",0.3,3.6,0,3],["c",2.8,2.7,0,10]],"gerada":true,"d":0.25388848574029493},{"nome":"Recife do Leme","ia":{"2":[13.2,2.2,3.9]},"pedras":[[-1.6,0.7,0.6],[1.4,-2.8,0.9],[0.7,-0.4,0.6]],"p":[["c",0.2,5,1,29],["c",-2.3,-4.5,2,15],["c",3.7,-2.2,0,7],["c",3.3,2.5,0,4],["c",-2.7,3.2,0,9]],"gerada":true,"d":0.2602617753904935},{"nome":"Cabo do Mangue","ia":{"2":[13.4,2.3,4]},"pedras":[],"p":[["c",-3.2,5.2,1,20],["c",2.7,5.1,1,20],["c",-0.5,-5.2,2,16],["c",1.9,-0.9,0,7],["c",-2.7,0.1,0,6],["c",0.1,2.1,0,9,2]],"gerada":true,"d":0.18810298815592902},{"nome":"Colina do Mangue","ia":{"2":[13,2.2,3.9]},"pedras":[[2.4,-2.8,0.9],[1.6,0.6,0.8],[-0.1,2.3,0.6]],"p":[["c",-0.9,4.9,1,20],["c",1.8,5.2,1,20],["c",0.7,-5.2,2,12],["c",-2.2,-6.2,2,13],["c",-1,-2.3,0,7,2],["c",-2.6,0.7,0,7],["c",-3.7,-2.7,0,11]],"gerada":true,"d":0.2770809876126616},{"nome":"Recife do Leme","ia":{"2":[12.7,2.2,3.9],"3":[12.6,2.2,3.9]},"pedras":[],"p":[["c",-2.9,5,1,19],["c",1.8,5.1,1,19],["c",-1.1,-5.4,2,13,2],["t",-0.9,-2,2,6],["c",2.7,-3.4,3,11],["c",1.8,-6,3,11],["c",0.5,1.9,0,5],["c",-3,-0.3,0,8],["c",1.7,-0.7,0,9],["c",3.7,3.2,0,9,2],["c",-2.3,2.4,0,4]],"gerada":true,"d":0.2870116559757649},{"nome":"Duna do Vento","ia":{"2":[13.2,2.2,3.9],"3":[12.7,2.2,3.9]},"pedras":[],"p":[["c",1.1,5.6,1,29],["c",-0.8,-4.8,2,14],["t",-2.5,-2.1,2,6],["c",2.9,-5.2,3,12],["c",-2.5,1.2,0,9],["c",1.8,2.9,0,5],["c",0.6,-2,0,4],["t",2.1,0.3,0,5],["k",-1.2,3.6,0,6]],"gerada":true,"d":0.29777407216075275},{"nome":"Ponta do Eco","ia":{"2":[12.4,2.2,3.9],"3":[11.9,2.2,3.9]},"pedras":[[1.7,-1.4,1]],"p":[["c",-1.5,5.8,1,18],["c",2.2,5.5,1,18],["c",-1.7,-5.3,2,10,2],["c",0.9,-6.1,3,13],["c",-0.9,-2.7,0,7,4],["c",3.4,0.5,0,8,2],["c",-3.2,3.2,0,10],["c",-0.1,1.6,0,8],["c",3.6,-3.1,0,10],["t",-3.7,-1.4,0,4],["k",3.6,3.1,0,8]],"gerada":true,"d":0.3092813065270861},{"nome":"Pico das Pedras","ia":{"2":[13.1,2.2,3.8]},"pedras":[],"p":[["c",-2.4,5.8,1,18],["c",1.6,4.7,1,18],["c",-2,-4.2,2,13],["c",2.1,-5.1,2,14],["c",3.6,0.8,0,6],["c",-0.8,0,0,6],["c",-3.3,1.5,0,4],["t",1.1,1.8,0,6],["k",1.8,-1.5,0,8]],"gerada":true,"d":0.32146715477289944},{"nome":"Ponta do Trovão","ia":{"2":[11.7,2.2,3.8]},"pedras":[[1.8,1.2,0.9]],"p":[["c",-3.1,4.9,1,19],["c",1.2,5.5,1,19],["c",0.3,-5.4,2,17],["c",3.3,-5.4,2,16,4],["c",-3.6,-3.1,0,3],["c",0.4,-2.4,0,3],["c",-0.6,0.3,0,11],["c",-3.4,1,0,6,4]],"gerada":true,"d":0.33427912613326194},{"nome":"Ilhota do Sol","ia":{"2":[13,2.2,3.8]},"pedras":[],"p":[["c",0.3,5.8,1,29],["c",-1.4,-4.5,2,14],["c",1.3,-6,2,14],["c",3.1,0.6,0,4],["c",-2.3,3.1,0,4],["c",-3.7,-0.1,0,7],["c",2.4,-2.3,0,11],["t",0.2,1.1,0,6]],"gerada":true,"d":0.34767434570165323},{"nome":"Cabo do Leme","ia":{"2":[11.9,2.2,3.9],"3":[12.2,2.2,3.9]},"pedras":[[-1,0,0.8],[1.1,1,1]],"p":[["c",-1.6,5.9,1,20],["c",1.2,6,1,20],["c",-1.8,-6.1,2,12],["c",-3.6,-3.9,2,12,2],["t",-1.2,-2.7,2,6],["c",3.1,-5.3,3,12],["c",3.3,0.3,0,9],["c",2.8,-2.3,0,8],["c",3,3.6,0,5],["t",-2.3,3,0,7]],"gerada":true,"d":0.2816169805586108}]);
   for (let n = FASES.length + 1; n <= TOTAL; n++) FASES.push({ nome: 'Fase ' + n, bloqueada: true, ia: {}, pedras: [], p: [] });
 
 
@@ -93,7 +95,7 @@
     return Math.hypot(ax + dx * u - px, az + dz * u - pz);
   }
   function livre(J, a, b) {
-    if (a.wt === 4) return true;                          // base aérea: o avião voa por cima de tudo
+    if (a.wt === 4 || a.wt === 5) return true;            // base aérea e porto: avião e navio passam por cima / em volta de tudo
     if (J.pedras.some(r => distSeg(r.x, r.z, a.x, a.z, b.x, b.z) < r.r + 0.12)) return false;
     // a base desenhada do prédio (escala 1,3 no 3D) não pode ser cortada pela estrada
     return !J.predios.some(p => p !== a && p !== b && distSeg(p.x, p.z, a.x, a.z, b.x, b.z) < raio(p) * 1.2);   // base desenhada ≈ 0,9 × escala 1,0
@@ -116,6 +118,7 @@
     const c = { id: J.seq++, de: de.id, para: para.id, dono, timer: intervaloEnvio(de, 1) * 0.6,
       ax: de.x + ux * raio(de) * 0.8, az: de.z + uz * raio(de) * 0.8, bx: para.x - ux * raio(para) * 0.8, bz: para.z - uz * raio(para) * 0.8 };
     c.len = Math.hypot(c.bx - c.ax, c.bz - c.az);
+    if (de.wt === 5) { c.mar = ladoMar(de, para); c.len = compMar(c); }   // porto: rota pelo mar, pelo lado com menos terra no caminho
     J.caminhos.push(c); de.cresce = 0;
     ev(J, { tipo: 'caminho', id: c.id, dono });
     return c;
@@ -157,7 +160,7 @@
 
   function poeTropa(J, c, q) {
     const lado = (J.rnd() - 0.5) * 0.22, ux = (c.bx - c.ax) / c.len, uz = (c.bz - c.az) / c.len;
-    const t = { id: J.seq++, c: c.id, de: c.de, para: c.para, dono: c.dono, ax: c.ax, az: c.az, bx: c.bx, bz: c.bz, len: c.len, s: 0, volta: false,
+    const t = { id: J.seq++, c: c.id, de: c.de, para: c.para, dono: c.dono, ax: c.ax, az: c.az, bx: c.bx, bz: c.bz, len: c.len, mar: c.mar, s: 0, volta: false,
       ox: -uz * lado, oz: ux * lado, ...q };
     J.tropas.push(t); return t;
   }
@@ -166,6 +169,7 @@
   function repassa(J, casa, t) {
     // sem estrada (ou rua de repasse cheia): o castelo continua no máximo e a tropa some
     if (casa.wt === 4 && t.tipo !== 3) return false;      // pela pista só passa avião (senão o soldado andaria por cima de pedra)
+    if ((casa.wt === 5) !== (t.tipo === 4)) return false;  // pelo porto só passa navio, e navio não anda em estrada de terra
     if (!saindo(J, casa).length || J.tropas.filter(q => q.turbo && q.de === casa.id).length >= CASA.maxRepasse) return false;
     soltaTurbo(J, casa, t.tipo || 1, t.hp || 1, t.atk);
     ev(J, { tipo: 'repasse', id: casa.id, dono: t.dono });
@@ -190,8 +194,26 @@
     }
   }
 
+  // rota do navio: curva que sai do porto para o mar, contorna pela lateral da ilha e volta para o alvo
+  // lado do mar: o que deixa menos terra para atravessar entre o porto, a costa e o alvo (em cima e embaixo aparecem mais na tela)
+  function ladoMar(a, b) {
+    const op = [{ z: -PORTO.z, terra: 2 * PORTO.ilhaZ + a.z + b.z }, { z: PORTO.z, terra: 2 * PORTO.ilhaZ - a.z - b.z },
+      { x: -PORTO.x, terra: 2 * PORTO.ilhaX + a.x + b.x + 2 }, { x: PORTO.x, terra: 2 * PORTO.ilhaX - a.x - b.x + 2 }];
+    const m = op.sort((p, q) => p.terra - q.terra)[0]; delete m.terra; return m;
+  }
+  function pontoMar(c, u) {
+    const v = 1 - u, a = v * v * v, b = 3 * v * v * u, d = 3 * v * u * u, e = u * u * u, M = c.mar;
+    const x1 = M.x ?? c.ax, z1 = M.z ?? c.az, x2 = M.x ?? c.bx, z2 = M.z ?? c.bz;
+    return { x: a * c.ax + b * x1 + d * x2 + e * c.bx, z: a * c.az + b * z1 + d * z2 + e * c.bz };
+  }
+  function compMar(c) {
+    let L = 0, q = pontoMar(c, 0);
+    for (let i = 1; i <= 24; i++) { const r = pontoMar(c, i / 24); L += Math.hypot(r.x - q.x, r.z - q.z); q = r; }
+    return L;
+  }
   function posTropa(J, t) {
     const u = t.s / t.len;
+    if (t.mar) { const q = pontoMar(t, u); return { x: q.x + t.ox, z: q.z + t.oz }; }
     return { x: t.ax + (t.bx - t.ax) * u + t.ox, z: t.az + (t.bz - t.az) * u + t.oz };
   }
 
@@ -233,11 +255,11 @@
       const de = P[c.de], n = saindo(J, de).length;
       if (frio(de.dono)) continue;
       c.timer += dt;
-      const iv = intervaloEnvio(de, n);
+      const iv = intervaloEnvio(de, n) * (de.wt === 5 ? 2 : 1);   // porto: navio sai a cada 2 tempos (vale por 3 soldados)
       if (c.timer >= iv) {
         c.timer -= iv;
         if ((rua.get(de.id) || 0) >= CASA.maxRua) { c.timer = 0; continue; }
-        const tipo = de.wt === 4 ? 3 : de.wt, T = TROPA[tipo] || TROPA[1];        // wt 4 = base aérea → avião
+        const tipo = de.wt === 4 ? 3 : de.wt === 5 ? 4 : de.wt, T = TROPA[tipo] || TROPA[1];   // wt 4 base aérea → avião; wt 5 porto → navio
         poeTropa(J, c, { tipo, hp: T.hp, atk: T.atk, vel: T.vel });
         rua.set(de.id, (rua.get(de.id) || 0) + 1);
       }
@@ -259,7 +281,7 @@
       const gx = Math.floor(t.px / K), gz = Math.floor(t.pz / K);
       for (let i = -1; i <= 1 && t.hp > 0; i++) for (let j = -1; j <= 1 && t.hp > 0; j++) {
         for (const o of grade.get((gx + i) + ',' + (gz + j)) || []) {
-          if (o === t || o.hp <= 0 || o.dono === t.dono || o.tipo === 3 || t.tipo === 3) continue;   // avião não briga no chão
+          if (o === t || o.hp <= 0 || o.dono === t.dono || o.tipo >= 3 || t.tipo >= 3) continue;   // avião e navio não brigam com tropa de chão
           if (Math.hypot(o.px - t.px, o.pz - t.pz) > ENCOSTA) continue;
           const a = t.atk, b = o.atk; t.hp -= b; o.hp -= a;
           ev(J, { tipo: 'briga', x: (t.px + o.px) / 2, z: (t.pz + o.pz) / 2, donos: [t.dono, o.dono] });
@@ -305,7 +327,7 @@
       m.fim = true;
       const a = P[m.alvo];
       if (a.dono !== m.dono && a.dono !== NEUTRO && a.nivel > 0) { mudaNivel(J, a, Math.max(0, a.nivel - ARTILHARIA.dano)); ev(J, { tipo: 'golpe', id: a.id, dono: m.dono, tiro: true }); }
-      for (const t of J.tropas) if (t.hp > 0 && t.dono !== m.dono && t.tipo !== 3 && t.px != null && Math.hypot(t.px - m.x1, t.pz - m.z1) < ARTILHARIA.raioDano + raio(a)) t.hp -= 1;
+      for (const t of J.tropas) if (t.hp > 0 && t.dono !== m.dono && t.tipo < 3 && t.px != null && Math.hypot(t.px - m.x1, t.pz - m.z1) < ARTILHARIA.raioDano + raio(a)) t.hp -= 1;
       ev(J, { tipo: 'explode', x: m.x1, z: m.z1, dono: m.dono });
     }
     J.misseis = J.misseis.filter(m => !m.fim);
@@ -441,7 +463,7 @@
     return f;
   }
 
-  const L = { gera, TOTAL, VARIANTES, FEITAS, REPASSE, TANQUE, NEUTRO, JOGADOR, CASA, TORRE, TROPA, FASES, nova, passo, cria, corta, podeCriar, livre, vagas, tempoCrescer, intervaloEnvio,
+  const L = { gera, PORTO, pontoMar, TOTAL, VARIANTES, FEITAS, REPASSE, TANQUE, NEUTRO, JOGADOR, CASA, TORRE, TROPA, FASES, nova, passo, cria, corta, podeCriar, livre, vagas, tempoCrescer, intervaloEnvio,
     ARTILHARIA, AJUDA, AJUDAS, ajuda, luta, sobram, anotaGastas, mira, raioTorre, estagioTorre, tempoTiro, estagio, saindo, posTropa, forcas, chegando, distSeg, raio, pensa, semVaga, __chega: chega };
   if (typeof module !== 'undefined' && module.exports) module.exports = L; else root.Logica = L;
 })(typeof window !== 'undefined' ? window : globalThis);
