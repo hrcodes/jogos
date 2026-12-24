@@ -188,7 +188,7 @@ test('cartão do link (WhatsApp): título, descrição e foto que existe e é le
   assert.ok(fs.statSync(path.join(raiz, img.slice(base.length).split('?')[0])).size < 300 * 1024, 'foto pesada: o WhatsApp pode não mostrar');
 });
 
-// lançou jogo novo? ponha o card em primeiro na vitrine dele, com NEW, e aponte o aviso "NOVO" para ele
+// lançou jogo novo? ponha o card em primeiro na vitrine dele, com NEW (só os personalizados não têm), e aponte o aviso "NOVO" para ele
 const NOVO = 'torre', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'], GRATIS = ['torre'];
 const vitrine = c => { const i = html.indexOf(`<section class="vitrine ${c}"`); return html.slice(i, html.indexOf('</section>', i)); };
 const jogosDe = c => [...vitrine(c).matchAll(/<a href="([^"/]+)\/"/g)].map(m => m[1]);
@@ -219,9 +219,9 @@ test('"100% grátis": só jogo sem loja, que abre e joga, desafia um amigo e no 
   }
 });
 
-test('o jogo mais novo vem primeiro na vitrine dele, só ele tem NEW, e o aviso NOVO leva até ele', () => {
+test('o jogo mais novo vem primeiro na vitrine dele, todos menos os personalizados têm NEW, e o aviso NOVO leva até ele', () => {
   const cards = html.split('<div class="card-video"').slice(1);
-  assert.deepEqual(cards.filter(c => c.includes('class="new"')).map(c => c.match(/<a href="([^"/]+)\//)[1]), [NOVO]);
+  assert.deepEqual(cards.filter(c => c.includes('class="new"')).map(c => c.match(/<a href="([^"/]+)\//)[1]), [...jogosDe('gratis'), ...jogosDe('comece')]);
   const ondeEsta = PERSONALIZADOS.includes(NOVO) ? 'pers' : GRATIS.includes(NOVO) ? 'gratis' : 'comece';
   assert.equal(jogosDe(ondeEsta)[0], NOVO);
   const aviso = html.match(/<a class="novidade" href="([^"]+)"[^>]*>(.*?)<\/a>/);
