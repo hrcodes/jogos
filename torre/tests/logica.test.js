@@ -4,10 +4,15 @@ const L = require('../src/logica.js'), D = require('../src/desafio.js');
 const poe = (S, pos) => { S.vez.pos = pos; return L.solta(S); };
 const perto = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
-test('quanto mais alta a torre, mais rápido o andar, com um teto que ainda dá para jogar', () => {
-  for (let n = 0; n < 300; n++) assert.ok(L.velocidade(n + 1) > L.velocidade(n));
+test('quanto mais alta a torre, mais rápido o andar, sem teto', () => {
+  for (let n = 0; n < 999; n++) assert.ok(L.velocidade(n + 1) > L.velocidade(n));
   assert.ok(L.velocidade(30) > L.velocidade(0) * 1.6, 'aos 30 já se sente');
-  assert.ok(L.velocidade(500) <= 8);
+});
+test('regressão: lá em cima continua ficando mais difícil (o Helder chegou a 292 e a velocidade tinha parado)', () => {
+  for (const n of [100, 150, 200, 250, 300]) {
+    assert.ok(L.velocidade(n) > L.velocidade(n - 50) * 1.1, `do ${n - 50} ao ${n} tem de dar para sentir`);
+    assert.ok(L.folga(n) / L.velocidade(n) < L.folga(n - 50) / L.velocidade(n - 50), 'e o tempo para acertar o perfeito diminui');
+  }
 });
 test('o andar vai e volta sem passar do limite, mesmo com quadro longo', () => {
   const S = L.novo(); let min = 9, max = -9;
