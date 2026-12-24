@@ -11,7 +11,7 @@ const UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website
 const html = ler('index.html');
 
 test('Umami no head da vitrine e de cada jogo', () => {
-  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html', 'barquinho-3d/index.html', 'batalha-das-torres/index.html', 'ataque-dos-monstros/index.html']) {
+  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html', 'barquinho-3d/index.html', 'batalha-das-torres/index.html', 'ataque-dos-monstros/index.html', 'torre/index.html']) {
     const t = ler(f);
     const i = t.indexOf(UMAMI);
     assert.ok(i > 0 && i < t.indexOf('</head>'), `${f} sem o script do Umami no head`);
@@ -20,7 +20,7 @@ test('Umami no head da vitrine e de cada jogo', () => {
 
 test('eventos do Umami nos cliques da vitrine', () => {
   for (const ev of ['Abriu encomenda', 'WhatsApp: Quero o meu', 'Instagram', 'LinkedIn', 'E-mail',
-    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Jogar: Barquinho 3D', 'Jogar: Batalha das Torres', 'Jogar: Ataque dos Monstros', 'Vídeo: Ataque dos Monstros', 'Vídeo: Batalha das Torres', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta', 'Vídeo: Barquinho 3D'])
+    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Jogar: Barquinho 3D', 'Jogar: Batalha das Torres', 'Jogar: Ataque dos Monstros', 'Jogar: Torre', 'Vídeo: Ataque dos Monstros', 'Vídeo: Batalha das Torres', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta', 'Vídeo: Barquinho 3D'])
     assert.ok(html.includes(`data-umami-event="${ev}"`), `falta o evento "${ev}"`);
   // cada card de jogo: todo link de jogo tem evento
   for (const m of html.matchAll(/<a href="([\w-]+\/)"([^>]*)>/g))
@@ -188,33 +188,43 @@ test('cartão do link (WhatsApp): título, descrição e foto que existe e é le
   assert.ok(fs.statSync(path.join(raiz, img.slice(base.length).split('?')[0])).size < 300 * 1024, 'foto pesada: o WhatsApp pode não mostrar');
 });
 
-// lançou jogo novo? ponha o card em primeiro na vitrine dele, com NEW, e aponte o aviso "NOVO" para ele
-const NOVO = 'ataque-dos-monstros', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'];
+// lançou jogo novo? ponha o card em primeiro na vitrine dele, com NEW (só os personalizados não têm), e aponte o aviso "NOVO" para ele
+const NOVO = 'torre', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'], GRATIS = ['torre'];
 const vitrine = c => { const i = html.indexOf(`<section class="vitrine ${c}"`); return html.slice(i, html.indexOf('</section>', i)); };
 const jogosDe = c => [...vitrine(c).matchAll(/<a href="([^"/]+)\/"/g)].map(m => m[1]);
 
-test('personalizados (os que se vendem) vêm antes dos que começam grátis', () => {
+test('ordem das vitrines: personalizados, em destaque (começam grátis) e, por último, 100% grátis', () => {
+  assert.deepEqual([...html.matchAll(/<section class="vitrine (\w+)"/g)].map(m => m[1]), ['pers', 'comece', 'gratis']);
   assert.ok(html.indexOf('class="vitrine pers"') > 0 && html.indexOf('class="vitrine pers"') < html.indexOf('class="vitrine comece"'));
   assert.deepEqual(jogosDe('pers').sort(), [...PERSONALIZADOS].sort());
   assert.ok(jogosDe('comece').length > 0 && !jogosDe('comece').some(j => PERSONALIZADOS.includes(j)));
 });
 
-test('"Comece grátis": a etiqueta de cada jogo diz o mesmo número de fases que a loja dele libera', () => {
-  assert.ok(vitrine('comece').includes('>Comece grátis</h2>'));
+test('"Jogos em destaque": diz que começa grátis; o preço aparece uma vez, na frase da seção, e é o mesmo da loja de cada jogo; os cards não falam em número de fases grátis', () => {
   const LOJAS = { 'ataque-dos-monstros': 'src/loja.js', 'batalha-das-torres': 'src/loja-site.js', 'barquinho-3d': 'src/loja-site.js' };
-  const cards = vitrine('comece').split('<div class="card-video"').slice(1);
-  assert.equal(cards.length, Object.keys(LOJAS).length);
-  for (const c of cards) {
-    const j = c.match(/<a href="([^"/]+)\//)[1], n = ler(`${j}/${LOJAS[j]}`).match(/\bGRATIS = (\d+)/)[1];
-    assert.ok(c.includes(`<span class="gratis">${n} fases grátis</span>`), `${j}: a loja libera ${n}`);
-  }
-  assert.ok(!vitrine('pers').includes('class="gratis"'));
+  assert.deepEqual(jogosDe('comece').sort(), Object.keys(LOJAS).sort());
+  const precos = vitrine('comece').match(/R\$&nbsp;[\d,]+/g); assert.equal(precos.length, 1);
+  for (const [j, f] of Object.entries(LOJAS)) assert.equal(ler(`${j}/${f}`).match(/\bPRECO(?:_PADRAO)? = 'R\$(?:\\u00a0|\s)([\d,]+)'/)[1], precos[0].split(';')[1], j);
+  assert.ok(vitrine('comece').includes('>Jogos em destaque</h2>') && vitrine('comece').includes('Comece grátis:'));
+  assert.ok(!/fases grátis/.test(html));
 });
 
-test('o jogo mais novo vem primeiro na vitrine dele, só ele tem NEW, e o aviso NOVO leva até ele', () => {
+test('"100% grátis": só jogo sem loja, que abre e joga, desafia um amigo e no fim convida para um pago e para o site', () => {
+  assert.deepEqual(jogosDe('gratis'), GRATIS);
+  const pagos = jogosDe('comece');
+  for (const j of GRATIS) {
+    const t = ler(`${j}/index.html`);
+    assert.ok(!/supabase|loja/i.test(t), `${j}: tem loja`);
+    assert.ok(t.includes('>Desafiar um amigo</button>') && t.includes('src/desafio.js'), j);
+    assert.ok(pagos.some(p => t.includes(`href="../${p}/"`)), `${j}: falta o convite para um jogo pago`);
+    assert.match(t, /<a class="site" href="\.\.\/"[^>]*><b>Conheça nossos outros jogos</, `${j}: o quadro que leva ao site`);
+  }
+});
+
+test('o jogo mais novo vem primeiro na vitrine dele, todos menos os personalizados têm NEW, e o aviso NOVO leva até ele', () => {
   const cards = html.split('<div class="card-video"').slice(1);
-  assert.deepEqual(cards.filter(c => c.includes('class="new"')).map(c => c.match(/<a href="([^"/]+)\//)[1]), [NOVO]);
-  const ondeEsta = PERSONALIZADOS.includes(NOVO) ? 'pers' : 'comece';
+  assert.deepEqual(cards.filter(c => c.includes('class="new"')).map(c => c.match(/<a href="([^"/]+)\//)[1]), [...jogosDe('comece'), ...jogosDe('gratis')]);
+  const ondeEsta = PERSONALIZADOS.includes(NOVO) ? 'pers' : GRATIS.includes(NOVO) ? 'gratis' : 'comece';
   assert.equal(jogosDe(ondeEsta)[0], NOVO);
   const aviso = html.match(/<a class="novidade" href="([^"]+)"[^>]*>(.*?)<\/a>/);
   assert.ok(aviso && html.includes(`id="${aviso[1].slice(1)}"`) && vitrine(ondeEsta).includes(`id="${aviso[1].slice(1)}"`), 'o aviso aponta para a vitrine do jogo novo');
