@@ -76,6 +76,14 @@
   const NIVEIS = TEMA.NIVEIS;
   let faseMax = Prog.le(le('fase'), TEMA.FASES.length);
   const aberta = f => f <= faseMax || Loja.livre();
+  // progresso na nuvem (comum/nuvem.js): quem entrou na conta continua de onde parou em qualquer aparelho
+  const N = window.Nuvem, ULTIMA = TEMA.FASES.length - 1, sbConta = Loja.conta && Loja.conta.sb;
+  const nuvem = !DEMO && N && sbConta ? N.cria({ sb: sbConta, jogo: 'monstros',
+    le: () => ({ fase: faseMax }),
+    poe: d => { faseMax = Prog.le(d.fase, TEMA.FASES.length); grava('fase', faseMax); },
+    junta: (a, b, tudo) => ({ fase: tudo ? ULTIMA : Math.min(ULTIMA, N.maior(a.fase, b.fase)) }),
+  }) : null;
+  if (nuvem) nuvem.aoMudar(() => { if (ui === 'menu') { faseSel = Prog.inicial(faseMax, Loja.travada); desenhaMenu(); } });
   const mede = (nome, dados) => { if (DEMO) return; try { if (window.umami) window.umami.track(nome, dados); } catch (e) { /* medir nunca atrapalha o jogo */ } };
   const conta = acao => { if (DEMO) return; try { if (window.umami) window.umami.track(`Monstros F${J.f + 1}: ${acao}`, { fase: J.f + 1 }); } catch (e) { /* idem */ } };
   function mostra(id) { if (id) $('#dica').hidden = true; for (const t of $$('.tela')) t.classList.toggle('some', t.id !== id); }
@@ -163,7 +171,7 @@
   function telaFinal(venceu) {
     ui = 'fim'; escolhe(null); $('#licao').hidden = true;
     const f = J.f, ultima = f === TEMA.FASES.length - 1; if (venceu) conta('venceu');
-    if (venceu) { faseMax = Prog.aoVencer(f, faseMax, TEMA.FASES.length); grava('fase', faseMax); faseSel = Prog.inicial(Math.min(f + 1, TEMA.FASES.length - 1), Loja.travada); }
+    if (venceu) { faseMax = Prog.aoVencer(f, faseMax, TEMA.FASES.length); grava('fase', faseMax); if (nuvem) nuvem.mudou(); faseSel = Prog.inicial(Math.min(f + 1, TEMA.FASES.length - 1), Loja.travada); }
     const t = venceu ? (ultima ? TX.venceuTudo : TX.venceu) : TX.perdeu; $('#fim h1').innerHTML = `${t[0]} <span>${t[1]}</span>`;
     $('#fim p').textContent = venceu ? (ultima ? TX.fraseVenceuTudo : TX.fraseVenceu) : TX.frasePerdeu;
     const s = $('#segue'); s.hidden = venceu && ultima; s.textContent = venceu ? 'Próxima fase' : 'Tentar de novo';

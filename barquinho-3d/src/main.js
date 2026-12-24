@@ -131,7 +131,14 @@ const toca = (fs, passo, dur, v) => fs.forEach((f, i) => nota(f, i * passo, dur,
 const dados = { modo: 'facil', fase: 0, som: true, melhor: {}, ultima: {} }; // melhor = recorde; ultima = moedas da última vez que chegou
 try { const g = JSON.parse(localStorage.getItem('barquinho-2') || '{}'); if (MODOS[g.modo]) dados.modo = g.modo; if (FASES[g.fase]) dados.fase = g.fase; dados.som = g.som !== false; for (const k of ['melhor', 'ultima']) for (const m in MODOS) dados[k][m] = FASES.map((_, i) => Number(g[k] && g[k][m] && g[k][m][i]) || 0); }
 catch (_) { for (const k of ['melhor', 'ultima']) for (const m in MODOS) dados[k][m] = FASES.map(() => 0); }
-const guarda = () => { try { localStorage.setItem('barquinho-2', JSON.stringify(dados)); } catch (_) { /* ok */ } };
+const guarda = () => { try { localStorage.setItem('barquinho-2', JSON.stringify(dados)); } catch (_) { /* ok */ } if (nuvem) nuvem.mudou(); };
+// progresso na nuvem (comum/nuvem.js): quem entrou na conta leva os recordes de cada mar para qualquer aparelho
+const nuvem = window.Nuvem && window.Loja && window.Loja.sb ? window.Nuvem.cria({ sb: window.Loja.sb, jogo: 'barquinho',
+  le: () => ({ melhor: dados.melhor, ultima: dados.ultima }),
+  poe: d => { for (const k of ['melhor', 'ultima']) dados[k] = d[k]; try { localStorage.setItem('barquinho-2', JSON.stringify(dados)); } catch (_) { /* ok */ } },
+  junta: (a, b) => { const r = {}; for (const k of ['melhor', 'ultima']) { r[k] = {}; for (const m in MODOS) r[k][m] = FASES.map((_, i) => window.Nuvem.maior(a[k] && a[k][m] && a[k][m][i], b[k] && b[k][m] && b[k][m][i])); } return r; },
+}) : null;
+if (nuvem) nuvem.aoMudar(() => { if (modo === 'menu') menu(); });
 function conta(acao) {
   const fase = J.f + 1;
   try { if (window.umami) window.umami.track(`Barquinho F${fase}: ${acao}`, { fase, modo: J.modo }); } catch (_) { /* sem analytics, o jogo segue */ }

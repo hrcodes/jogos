@@ -77,6 +77,7 @@
       ? { titulo: 'Navios de guerra na fase 31!', texto: `Você jogou as ${GRATIS} primeiras fases de graça. Desbloqueie agora por ${preco || PRECO_PADRAO} e tenha o jogo completo, até a fase 100, com porto e navios. Sem anúncios, por Pix ou cartão. Não gostou? Devolvemos em até 7 dias: hrogamesx@gmail.com`, compra: true }
       : { titulo: 'Em breve!', texto: `As fases 21 a 100 chegam logo, com um pagamento único de ${preco || PRECO_PADRAO}. Enquanto isso, que tal bater o recorde de estrelas nas ${GRATIS} primeiras?`, compra: false }),
     aoMudar: f => ouvintes.push(f),
+    sb,                                             // o mesmo cliente salva o progresso na nuvem (comum/nuvem.js)
     async entraGoogle() {
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volta() } });
       if (error) throw error;
