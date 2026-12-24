@@ -3,10 +3,10 @@
    lenta, usa o que já foi guardado. Cada arquivo do site que o navegador pede fica guardado (menos vídeos e APKs, que
    são grandes). Endereços de fora (fontes do Google, Umami) passam direto, sem guardar.
    Mudou a lista do INSTALA? Aumente a VERSAO. */
-const VERSAO = 'hro-v14-estorno';
+const VERSAO = 'hro-v15-nuvem';
 const LIMITE = 4000;                       // ms esperando a rede numa página antes de usar a cópia guardada
 const INSTALA = [                          // guardados ao instalar, para o Batalha das Torres abrir sem internet
-  './', 'manifest.webmanifest', 'img/app/hro-192.png', 'comum/instalar.js', 'comum/convite.js', 'comum/devolucao.js',
+  './', 'manifest.webmanifest', 'img/app/hro-192.png', 'comum/instalar.js', 'comum/convite.js', 'comum/devolucao.js', 'comum/nuvem.js',
   'batalha-das-torres/', 'batalha-das-torres/manifest.webmanifest', 'batalha-das-torres/icone-192.png',
   'batalha-das-torres/lib/three-0.170.0.min.js', 'batalha-das-torres/lib/supabase-2.121.0.min.js',
   ...['logica-site', 'biomas', 'tutorial', 'final', 'abertura', 'loja-site', 'main'].map(n => `batalha-das-torres/src/${n}.js`),

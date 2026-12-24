@@ -86,6 +86,7 @@
       ? { titulo: 'Derrote o Kraken!', texto: `O Kraken aterrorizou a Ilha dos Patos. Por ${preco || PRECO_PADRAO} você libera o 7º mar, onde o monstro espera, e os modos Médio e Impossível, com os 7 mares cada. Será que você vence o Kraken no Impossível? Pagamento único, sem anúncios, por Pix ou cartão. Não gostou? Devolvemos em até 7 dias: hrogamesx@gmail.com`, compra: true }
       : { titulo: 'Em breve!', texto: `O 7º mar e os modos Médio e Impossível abrem logo, com um pagamento único de ${preco || PRECO_PADRAO}. Enquanto isso, que tal bater o recorde de moedas nos ${GRATIS} primeiros mares?`, compra: false }),
     aoMudar: f => ouvintes.push(f),
+    sb,                                             // o mesmo cliente salva o progresso na nuvem (comum/nuvem.js)
     async entraGoogle() {
       const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volta() } });
       if (error) throw error;
