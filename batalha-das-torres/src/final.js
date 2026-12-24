@@ -7,7 +7,7 @@
   'use strict';
   const INSTAGRAM = 'https://www.instagram.com/hrogamesx/';
   const PLAY = 'https://play.google.com/store/apps/developer?id=HRO+Games';   // usar quando o primeiro jogo estiver publicado
-  const SITE = 'https://hrcodes.github.io/jogos/';
+  const SITE = 'https://hrogamesx.com.br/';
   const TIKTOK = 'https://www.tiktok.com/@hrogamesx';
   const YOUTUBE = 'https://www.youtube.com/@HROGAMESX';                            // endereço do canal da HRO Games X (preencher quando o canal existir)
 

@@ -13,13 +13,13 @@ Jogos de apresentação (ex.: CBM) continuam no repo `apresentacoes`, junto da a
 ## Publicação (público)
 
 Esta pasta é o repositório **público** [hrcodes/jogos](https://github.com/hrcodes/jogos),
-publicado pelo GitHub Pages em **https://hrcodes.github.io/jogos/**.
+publicado pelo GitHub Pages em **https://hrogamesx.com.br/**.
 Tudo o que entra aqui fica público; não coloque dado pessoal nem segredo. Exceção: o
 contato do Helder (WhatsApp, Instagram, LinkedIn, e-mail) na página inicial, que virou portfólio de
 vendas (decisão dele, 2026-11-29). Também a foto dele (`img/helder.jpg`) e o preço: **a partir de
 R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decisão dele, 2026-12-02).
 
-- Cada `index.html` vira um link: `https://hrcodes.github.io/jogos/<caminho da pasta>/`.
+- Cada `index.html` vira um link: `https://hrogamesx.com.br/<caminho da pasta>/`.
 - A página inicial (`index.html` na raiz) lista os jogos; ao publicar um novo, o card dele entra em
   primeiro, com a etiqueta NEW (só nele). No celular, o novo fica grande e os outros lado a lado; no computador, os outros
   empilhados à direita. "Jogar agora" é o botão principal

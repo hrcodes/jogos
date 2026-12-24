@@ -5,7 +5,7 @@ Fase 3 (terra + chefe Iwaashi) completa. Fase 4 (amarrada no tronco + chefona Gi
 Fase 5 (ruínas + chefe Hebizō + final do jogo) completa. **Jogo completo** (2026-11-30): história dos amigos,
 5 fases e o final; validado pelo Helder.
 
-Jogar: https://hrcodes.github.io/jogos/julia-naruta/
+Jogar: https://hrogamesx.com.br/julia-naruta/
 
 ## Decisões (2026-11-29)
 - Personagem em pixel art feito a partir de foto, no mesmo processo da Piscina do Douglinhas.

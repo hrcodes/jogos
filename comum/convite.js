@@ -34,7 +34,7 @@
 
   const HTML = `
 <div class="cv-texto"><h2 tabindex="-1" autofocus>Parabéns! Você chegou ao final!</h2><p>Quer um jogo com a sua cara? Entre no nosso site e clique em <b>Quero o meu</b>.</p></div>
-<a class="cv-site" href="${site}" tabindex="-1" aria-hidden="true" data-umami-event="Convite do final: ir para o site"><div class="cv-tela"><div class="cv-url">hrcodes.github.io/jogos</div><div class="cv-nome"><img src="${site}img/marca/logo.svg" alt="">HRO GAMES X</div>
+<a class="cv-site" href="${site}" tabindex="-1" aria-hidden="true" data-umami-event="Convite do final: ir para o site"><div class="cv-tela"><div class="cv-url">hrogamesx.com.br</div><div class="cv-nome"><img src="${site}img/marca/logo.svg" alt="">HRO GAMES X</div>
 <div class="cv-faixa"><img src="${site}img/helder.jpg" alt=""><span>Quer um jogo com a sua cara?</span><b>Quero o meu</b></div></div><div class="cv-dedo">👆</div></a>
 <div><a class="cv-ir" href="${site}" data-umami-event="Convite do final: ir para o site">Ir para o site</a><button class="cv-segue" type="button">Continuar</button></div>`;
 

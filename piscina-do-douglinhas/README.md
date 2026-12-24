@@ -2,7 +2,7 @@
 
 Status: as 5 fases jogáveis, com chefão e mergulho final.
 
-Jogar: https://hrcodes.github.io/jogos/piscina-do-douglinhas/
+Jogar: https://hrogamesx.com.br/piscina-do-douglinhas/
 
 Jogo de plataforma com tela rolando (estilo jogos antigos). O Douglinhas, tech lead,
 atravessa 5 fases de obstáculos do dia a dia de dev; cada fase dá uma peça do traje de
