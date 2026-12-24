@@ -1,7 +1,7 @@
 # Barquinho 3D
 
 Jogo 3D de navegador: o pato capitão desvia do que aparece no mar até a chegada.
-Jogar: https://hrcodes.github.io/jogos/barquinho-3d/
+Jogar: https://hrogamesx.com.br/barquinho-3d/
 
 ## Decisões (2026-12-02)
 - 7 mares, cada um mais difícil, com coisas que se movem. Fácil, médio e impossível mudam a velocidade do barco;

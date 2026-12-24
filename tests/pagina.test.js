@@ -7,7 +7,7 @@ const path = require('node:path');
 
 const raiz = path.join(__dirname, '..');
 const ler = f => fs.readFileSync(path.join(raiz, f), 'utf8');
-const UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website-id="561af630-d906-4919-968e-3b5ab3d055a1" data-domains="hrcodes.github.io" data-exclude-search="true" data-exclude-hash="true"></script>';
+const UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website-id="561af630-d906-4919-968e-3b5ab3d055a1" data-domains="hrcodes.github.io,hrogamesx.com.br" data-exclude-search="true" data-exclude-hash="true"></script>';
 const html = ler('index.html');
 
 test('Umami no head da vitrine e de cada jogo', () => {
@@ -100,12 +100,12 @@ function abertura({ tipo = 'navigate', referrer = '', calmo = false, antigo = fa
   const classes = new Set();
   new Function('document', 'performance', 'location', 'matchMedia', 'window', js)(
     { referrer, documentElement: { classList: classes } }, { getEntriesByType: () => [{ type: tipo }] },
-    { href: 'https://hrcodes.github.io/jogos/' }, () => ({ matches: calmo }), antigo ? {} : { CSSPropertyRule: 1 });
+    { href: 'https://hrogamesx.com.br/' }, () => ({ matches: calmo }), antigo ? {} : { CSSPropertyRule: 1 });
   return classes.has('abrindo');
 }
 
 test('abertura toca ao entrar e ao recarregar; não toca na volta de um jogo nem com menos movimento', () => {
-  const jogo = 'https://hrcodes.github.io/jogos/julia-naruta/';
+  const jogo = 'https://hrogamesx.com.br/julia-naruta/';
   assert.ok(abertura());
   assert.ok(abertura({ referrer: 'https://hrcodes.github.io/apresentacoes/' }));
   assert.ok(abertura({ tipo: 'reload', referrer: jogo }));
@@ -184,7 +184,7 @@ test('abertura: sem botão de som; com o áudio bloqueado a animação segue mud
 test('cartão do link (WhatsApp): título, descrição e foto que existe e é leve', () => {
   const og = n => (html.match(new RegExp(`<meta property="og:${n}" content="([^"]+)"`)) || [])[1];
   assert.ok(og('title').includes('HRO Games X') && og('description'));
-  const img = og('image'), base = 'https://hrcodes.github.io/jogos/'; assert.ok(img.startsWith(base), 'a foto precisa do endereço completo');
+  const img = og('image'), base = 'https://hrogamesx.com.br/'; assert.ok(img.startsWith(base), 'a foto precisa do endereço completo');
   assert.ok(fs.statSync(path.join(raiz, img.slice(base.length).split('?')[0])).size < 300 * 1024, 'foto pesada: o WhatsApp pode não mostrar');
 });
 
@@ -249,8 +249,8 @@ test('cartão do link: cada jogo da vitrine tem título, descrição com o autor
     const t = ler(`${j}/index.html`), og = p => (t.match(new RegExp(`<meta property="og:${p}" content="([^"]*)"`)) || [])[1] || '';
     assert.match(og('title'), /\| HRO Games X$/, j);
     assert.match(og('description'), /Por HRO Games X$/, j);
-    assert.equal(og('url'), `https://hrcodes.github.io/jogos/${j}/`);
-    assert.ok(og('image').startsWith(`https://hrcodes.github.io/jogos/img/compartilhar-${j}.jpg`), j);
+    assert.equal(og('url'), `https://hrogamesx.com.br/${j}/`);
+    assert.ok(og('image').startsWith(`https://hrogamesx.com.br/img/compartilhar-${j}.jpg`), j);
     const foto = fs.statSync(path.join(raiz, `img/compartilhar-${j}.jpg`));
     assert.ok(foto.size < 300_000, `${j}: foto pesada demais para o WhatsApp`);
   }
