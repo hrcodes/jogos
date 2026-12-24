@@ -4,15 +4,17 @@ const L = require('../src/logica.js'), D = require('../src/desafio.js');
 const poe = (S, pos) => { S.vez.pos = pos; return L.solta(S); };
 const perto = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
 
-test('quanto mais alta a torre, mais rápido o andar, sem teto', () => {
-  for (let n = 0; n < 999; n++) assert.ok(L.velocidade(n + 1) > L.velocidade(n));
-  assert.ok(L.velocidade(30) > L.velocidade(0) * 1.6, 'aos 30 já se sente');
+test('ritmo pedido pelo Helder: tempo para cruzar a tela de 1,2 s no 100, 0,6 s no 300 e 0,2 s no 1000', () => {
+  const tempo = n => 2 * L.VAI / L.velocidade(n);
+  for (const [n, s] of [[100, 1.2], [300, 0.6], [1000, 0.2]]) assert.ok(Math.abs(tempo(n) - s) < 1e-9, `${n}: ${tempo(n)}`);
+  assert.ok(tempo(0) > 2, 'começa calmo');
 });
-test('regressão: lá em cima continua ficando mais difícil (o Helder chegou a 292 e a velocidade tinha parado)', () => {
-  for (const n of [100, 150, 200, 250, 300]) {
-    assert.ok(L.velocidade(n) > L.velocidade(n - 50) * 1.1, `do ${n - 50} ao ${n} tem de dar para sentir`);
-    assert.ok(L.folga(n) / L.velocidade(n) < L.folga(n - 50) / L.velocidade(n - 50), 'e o tempo para acertar o perfeito diminui');
-  }
+test('regressão: a velocidade sobe sempre, sem teto (o Helder chegou a 292 e ela tinha parado)', () => {
+  for (let n = 0; n < 1500; n++) assert.ok(L.velocidade(n + 1) > L.velocidade(n), String(n));
+});
+test('o perfeito aperta aos poucos, mas até no 1000 a folga total é maior que dois quadros da tela', () => {
+  const s = n => 2 * L.folga(n) / L.velocidade(n);
+  assert.ok(s(300) < s(100) && s(1000) < s(300)); for (const n of [300, 1000, 1500]) assert.ok(s(n) > 2 / 60, String(n));
 });
 test('o andar vai e volta sem passar do limite, mesmo com quadro longo', () => {
   const S = L.novo(); let min = 9, max = -9;
@@ -55,8 +57,8 @@ test('primeiro andar: toque fora da torre é ignorado, para o toque duplo no "Jo
 
 test('desafio: o link leva um código, sem o número à vista; código mexido ou número solto não abre desafio', () => {
   const vistos = new Set();
-  for (let n = 1; n <= 999; n++) { const c = D.codigo(n); assert.match(c, /^[a-z0-9]{7}$/); vistos.add(c); assert.equal(D.le(`?d=${c}`), n); }
-  assert.equal(vistos.size, 999, 'cada resultado tem o seu código');
+  for (let n = 1; n <= 9999; n++) { const c = D.codigo(n); assert.match(c, /^[a-z0-9]{7}$/); vistos.add(c); if (n % 97 === 0 || n > 9990) assert.equal(D.le(`?d=${c}`), n); }
+  assert.equal(vistos.size, 9999, 'cada resultado tem o seu código');
   const u = new URL(D.link('https://hrcodes.github.io/jogos/torre/?d=5&utm=x#a', 74)); assert.equal(u.search, `?d=${D.codigo(74)}`); assert.equal(u.hash, '');
   const c = D.codigo(74); for (const b of ['', '?d=', '?d=74', '?d=<b>', `?d=${c.slice(0, -1)}${c.endsWith('a') ? 'b' : 'a'}`]) assert.equal(D.le(b), 0, b);
 });

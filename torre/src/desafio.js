@@ -9,7 +9,7 @@
     let h = 0x811c9dc5; for (const c of `torre#${n}#hro`) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
     h ^= h >>> 15; h = Math.imul(h, 0x2c1b3c6d); h ^= h >>> 12; return (h >>> 0).toString(36).padStart(7, '0');
   }
-  const MAX = 999;
+  const MAX = 9999;
   function le(busca) { const d = new URLSearchParams(busca).get('d'); if (d) for (let n = 1; n <= MAX; n++) if (codigo(n) === d) return n; return 0; }
   const link = (pagina, n) => { const u = new URL(pagina); u.search = `?d=${codigo(Math.min(n, MAX))}`; u.hash = ''; return u.href; };
   const texto = (n, recorde) => `${recorde ? `Olha o meu recorde no jogo da Torre: ${andares(n)}!` : `Fiz ${andares(n)} no jogo da Torre!`} 🏗️\nDuvido que você consiga me passar 😏`;
