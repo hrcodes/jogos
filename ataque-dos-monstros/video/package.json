@@ -9,6 +9,7 @@
     "studio": "remotion studio",
     "render": "remotion render Propaganda saida/propaganda.mp4 && remotion render PropagandaDeitada saida/propaganda-16x9.mp4",
     "previa": "sh scripts/previa.sh",
+    "redes": "npm run musica && node scripts/capturar.mjs redes && sh scripts/redes.sh",
     "tudo": "npm run musica && npm run capturar && npm run render && npm run previa"
   },
   "dependencies": {

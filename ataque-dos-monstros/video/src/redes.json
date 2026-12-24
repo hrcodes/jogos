@@ -1,0 +1,29 @@
+[
+  { "id": "01-nao-abra-o-armario", "compassos": [2, 3, 12, 13, 4, 5, 8, 9, 18, 19], "efeitos": [["boom", 0], ["susto", 90], ["vush", 180], ["vush", 270]], "cenas": [
+    { "id": "r-armario", "quadros": 90, "cor": "#b6ff7a", "falas": ["NÃO abra esse armário…"] },
+    { "id": "r-tarde", "quadros": 90, "treme": 14, "cor": "#ff9dbb", "falas": ["Tarde demais!"] },
+    { "id": "brinquedos", "quadros": 90, "cor": "#ffd83a", "falas": ["Os brinquedos acordaram!"] },
+    { "id": "evolui", "quadros": 90, "falas": ["E vão defender o quarto"] } ] },
+  { "id": "02-pov-voce-e-o-ursinho", "compassos": [12, 13, 14, 4, 5, 8, 9, 18, 19], "efeitos": [["boom", 0], ["vush", 135], ["foguete", 252]], "cenas": [
+    { "id": "r-urso-pov", "quadros": 135, "falas": ["POV: você é o ursinho", "e eles querem passar"], "cor": "#ffd83a" },
+    { "id": "r-urso-segura", "quadros": 90, "treme": 10, "falas": ["Segura firme!"], "cor": "#ff9dbb" },
+    { "id": "foguete", "quadros": 90, "falas": ["Seus amigos te salvam!"], "cor": "#ffb06a" } ] },
+  { "id": "03-fase-1-ou-fase-30", "compassos": [16, 17, 4, 8, 12, 13, 14, 18, 19], "efeitos": [["vush", 90], ["vush", 135], ["susto", 180]], "cenas": [
+    { "id": "r-fase1", "quadros": 90, "selo": "FASE 1", "falas": ["Parece joguinho de criança…"] },
+    { "id": "r-fase10", "quadros": 45, "selo": "FASE 10" },
+    { "id": "r-fase20", "quadros": 45, "selo": "FASE 20" },
+    { "id": "r-fase30", "quadros": 135, "selo": "FASE 30", "treme": 18, "falas": ["…até chegar aqui", "Você passa dessa?"], "cor": "#ff9dbb" } ] },
+  { "id": "04-oito-monstros-um-foguete", "compassos": [12, 13, 4, 5, 6, 8, 9, 18, 19], "efeitos": [["boom", 0], ["foguete", 98], ["foguete", 233], ["vush", 225]], "cenas": [
+    { "id": "r-fila", "quadros": 90, "falas": ["8 monstros.", "1 foguete."], "cor": "#ffb06a" },
+    { "id": "r-decola", "quadros": 135, "falas": ["TCHAU!"], "cor": "#ffd83a" },
+    { "id": "r-replay", "quadros": 90, "falas": ["De novo, de frente!"] } ] },
+  { "id": "05-qual-te-da-mais-medo", "titulo": "Qual te dá mais medo?", "compassos": [12, 4, 5, 6, 7, 14, 15, 18, 19], "efeitos": [["boom", 0], ["plim", 45], ["plim", 68], ["plim", 90], ["plim", 113], ["plim", 135], ["plim", 158], ["plim", 180], ["plim", 203], ["susto", 225]], "cenas": [
+    { "id": "r-linha", "quadros": 45 },
+    { "id": "r-m1", "quadros": 23, "nome": "1. Fantasma" }, { "id": "r-m2", "quadros": 22, "nome": "2. Bruxa" }, { "id": "r-m3", "quadros": 23, "nome": "3. Lobo Mau" }, { "id": "r-m4", "quadros": 22, "nome": "4. Aranha" },
+    { "id": "r-m5", "quadros": 23, "nome": "5. Palhaço" }, { "id": "r-m6", "quadros": 22, "nome": "6. Vampiro" }, { "id": "r-m7", "quadros": 23, "nome": "7. Múmia" }, { "id": "r-m8", "quadros": 22, "nome": "8. Frankenstein" },
+    { "id": "r-m9", "quadros": 90, "nome": "9. Rei Papão", "extra": "Comente o número!", "treme": 14 } ] },
+  { "id": "06-voce-vence-o-rei-papao", "compassos": [12, 14, 10, 11, 13, 15, 18, 19], "efeitos": [["susto", 0], ["vush", 90], ["vush", 180]], "cenas": [
+    { "id": "r-rei-sobe", "quadros": 90, "treme": 14, "falas": ["Esse é o último chefe.", "10.000 de vida."], "cor": "#e0a8ff" },
+    { "id": "rei", "quadros": 90, "falas": ["Todos contra ele!"], "cor": "#ffd83a" },
+    { "id": "r-rei-quase", "quadros": 90, "falas": ["Você vence o Rei Papão?"] } ] }
+]
