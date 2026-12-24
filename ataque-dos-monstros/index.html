@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141033">
+<title>Ataque dos Monstros</title>
+<meta name="description" content="Os brinquedos protegem o sono da criança dos monstros do quarto. 30 fases e um chefão, direto no navegador.">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_BR"><meta property="og:site_name" content="HRO Games X">
+<meta property="og:title" content="Ataque dos Monstros | HRO Games X">
+<meta property="og:description" content="Os brinquedos protegem o sono da criança! 30 fases, 15 monstros e o Rei Papão. Por HRO Games X">
+<meta property="og:url" content="https://hrcodes.github.io/jogos/ataque-dos-monstros/">
+<meta property="og:image" content="https://hrcodes.github.io/jogos/img/compartilhar-ataque-dos-monstros.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../img/marca/logo.svg">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="561af630-d906-4919-968e-3b5ab3d055a1" data-domains="hrcodes.github.io" data-exclude-search="true" data-exclude-hash="true"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lilita+One&display=swap">
+<style>
+:root{--lc-titulo:"Lilita One",system-ui,sans-serif;--fundo:#141033;--roxo:#2b2068;--roxo2:#1a1244;--lilas:#8f7bff;--claro:#f2eeff;--luz:#ffd83a;--rosa:#ef3d78;--t:max(8px,env(safe-area-inset-top));--e:max(10px,env(safe-area-inset-left));--d:max(10px,env(safe-area-inset-right));--mola:cubic-bezier(.2,.9,.3,1.3);--titulo:"Lilita One",system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{overflow:hidden;background:var(--fundo);color:var(--claro);font:800 16px/1.3 "Baloo 2",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.estrela{display:inline-block;background:var(--luz);clip-path:polygon(50% 0,63% 33%,98% 36%,71% 58%,80% 94%,50% 74%,20% 94%,29% 58%,2% 36%,37% 33%)}
+
+/* barra de cima */
+#hud{position:fixed;left:var(--e);right:var(--d);top:var(--t);display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none;transition:opacity .35s,transform .45s var(--mola)}
+#hud.fora{opacity:0;transform:translateY(-40px);visibility:hidden}
+#hud>*{pointer-events:auto}
+.painel{display:flex;gap:8px;padding:8px;border-radius:20px;background:#2b2068f0;border:3px solid var(--lilas);box-shadow:0 5px 0 var(--roxo2)}
+#energia{width:78px;border-radius:14px;background:#0003;display:grid;place-content:center;justify-items:center;gap:2px;font:400 26px/1 var(--titulo);color:var(--luz)}
+#energia .estrela{width:32px;height:32px}
+#energia b{font-weight:400}#energia b.pulo{animation:pulo .35s}
+@keyframes pulo{40%{transform:scale(1.35)}}
+#cartas{display:flex;gap:8px}
+.carta{position:relative;width:78px;height:98px;border-radius:14px;overflow:hidden;background:linear-gradient(#e9e4ff,#b9acf5);transition:transform .18s var(--mola),box-shadow .18s,filter .2s}
+.carta img{position:absolute;left:0;top:-3px;width:100%;pointer-events:none}
+.carta .custo{position:absolute;inset:auto 0 0;height:25px;display:flex;align-items:center;justify-content:center;gap:4px;background:#1f1650;color:var(--luz);font:400 18px/1 var(--titulo)}
+.carta .custo i{width:14px;height:14px}
+.carta .recarga{position:absolute;inset:0 0 auto;background:#1a1244c4;pointer-events:none}
+.carta.escolhida{transform:translateY(3px) scale(1.05);box-shadow:0 0 0 4px var(--luz),0 0 22px #ffd83a88}
+.carta.pobre{filter:saturate(.3) brightness(.7)}
+.carta.nao{animation:nao .3s}@keyframes nao{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+#guardar{width:56px;border-radius:14px;background:#0003;display:grid;place-items:center;transition:transform .18s var(--mola)}
+#guardar svg{width:36px}#guardar.escolhida{box-shadow:0 0 0 3px var(--luz);background:#ffd83a33;transform:scale(1.05)}
+#direita{display:flex;align-items:center;gap:8px}
+#fase{flex-direction:column;gap:5px;width:220px;padding:7px 12px 10px}
+#nome-fase{font:400 16px/1 var(--titulo);text-align:right}
+.barra{position:relative;height:16px;border-radius:8px;background:#0006}
+.barra i{position:absolute;inset:0 auto 0 0;border-radius:8px;background:linear-gradient(#ff8fb0,var(--rosa));transition:width .4s}
+#prog img{position:absolute;top:50%;width:36px;transform:translate(-50%,-56%);transition:left .4s}
+#prog span{position:absolute;right:6px;top:-6px;width:3px;height:22px;background:var(--claro)}#prog span::after{content:"";position:absolute;left:-13px;width:13px;height:10px;background:var(--rosa);clip-path:polygon(100% 0,100% 100%,0 50%)}
+.redondo{width:50px;height:50px;flex:none;border-radius:50%;display:grid;place-items:center;background:#5a45cf;border:3px solid var(--lilas);box-shadow:0 4px 0 var(--roxo2);font:400 20px/1 var(--titulo);transition:transform .12s}
+.redondo:active{transform:translateY(3px)}.redondo.on{background:var(--luz);color:var(--roxo2);border-color:#fff}
+#chefe{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));width:min(460px,60vw);transform:translateX(-50%);text-align:center;font:400 20px/1.3 var(--titulo);text-shadow:0 2px 0 var(--roxo2);pointer-events:none;animation:sobe .5s var(--mola)}
+#chefe .barra i{background:linear-gradient(#c98bff,#8a2be2)}
+@keyframes sobe{from{opacity:0;transform:translate(-50%,40px)}}
+
+#ajudas{position:fixed;right:var(--d);bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:10px;transition:opacity .3s}
+#hud.fora~#ajudas{opacity:0;visibility:hidden}
+.ajuda{position:relative;width:68px;height:68px;border-radius:50%;background:conic-gradient(var(--luz) calc(var(--falta,0)*360deg),#8f7bff 0);box-shadow:0 5px 0 var(--roxo2);transition:transform .15s var(--mola),filter .2s}
+.ajuda::before{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(#6a55e0,#2b2068)}
+.ajuda img{position:absolute;inset:6px;width:calc(100% - 12px);pointer-events:none}.ajuda b{position:absolute;right:-4px;top:-5px;padding:1px 7px 2px;border-radius:12px;background:var(--rosa);font:400 16px/1.25 var(--titulo)}
+.ajuda:active{transform:translateY(4px)}.ajuda.usando{animation:brilha .7s infinite alternate}.ajuda.acabou{filter:grayscale(1) brightness(.55)}.ajuda.nao{animation:nao .3s}
+@keyframes brilha{to{transform:scale(1.08)}}
+#clarao{position:fixed;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen}#clarao.vai{animation:clarao .7s}@keyframes clarao{0%{opacity:.55}100%{opacity:0}}
+#dica{position:fixed;z-index:3;width:max-content;max-width:min(270px,60vw);padding:9px 14px 11px;border-radius:16px;background:var(--claro);color:var(--roxo);font-size:clamp(14px,4vh,17px);line-height:1.25;pointer-events:none;box-shadow:0 5px 0 #a99be8,0 12px 26px #0007}#dica b{display:block;font:400 1.15em/1.2 var(--titulo)}
+.botao.nao{animation:nao .3s}
+#cine{position:fixed;inset:0;z-index:4}#cine::before,#cine::after{content:"";position:absolute;left:0;right:0;height:7vh;background:#0a0722}#cine::before{top:0}#cine::after{bottom:0}
+#cine button{position:absolute;z-index:1;right:var(--d);bottom:max(9vh,env(safe-area-inset-bottom));min-height:44px;padding:0 18px;border-radius:22px;background:#1a1244aa}
+#fala{position:fixed;z-index:3;transform:translate(-50%,-100%);max-width:min(320px,60vw);padding:12px 18px;border-radius:22px;background:#fff;color:var(--roxo);font-size:clamp(16px,4.6vh,21px);line-height:1.2;text-align:center;animation:chegaFala .4s var(--mola)}#fala::after{content:"";position:absolute;left:50%;bottom:-14px;margin-left:-10px;border:10px solid transparent;border-top:14px solid #fff;border-bottom:0}
+@keyframes chegaFala{from{opacity:0;transform:translate(-50%,-80%) scale(.6)}}
+.carta .resta{position:absolute;right:3px;top:3px;padding:0 6px;border-radius:9px;background:var(--rosa);color:#fff;font:400 14px/1.3 var(--titulo)}
+#apresenta.presente .selo{background:#18a88f}#apresenta.presente img{animation-name:entra}
+#aviso{position:fixed;left:0;right:0;top:42%;text-align:center;pointer-events:none;font:400 clamp(36px,8vw,80px)/1 var(--titulo);text-shadow:0 5px 0 var(--roxo2),0 0 30px var(--roxo2);opacity:0}
+#aviso.vai{animation:aviso 1.6s var(--mola) forwards}#aviso.perigo{color:#ff9dbb}
+@keyframes aviso{0%{opacity:0;transform:scale(.3)}18%{opacity:1;transform:scale(1.08)}28%{transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+
+/* telas */
+.tela{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2.6vh,20px);padding:12px max(16px,var(--d)) 14px max(16px,var(--e));text-align:center;background:radial-gradient(ellipse at 50% 45%,#14103366,#141033d9 80%);transition:opacity .35s,visibility .35s}
+.tela.some{opacity:0;visibility:hidden;pointer-events:none}
+.tela>*{animation:entra .45s var(--mola) backwards}.tela>:nth-child(2){animation-delay:.06s}.tela>:nth-child(3){animation-delay:.12s}.tela>:nth-child(4){animation-delay:.18s}
+.tela.some>*{animation:none}
+@keyframes entra{from{opacity:0;transform:translateY(22px) scale(.96)}}
+h1{margin:0;font:400 clamp(34px,11vh,84px)/.95 var(--titulo);color:var(--claro);text-shadow:0 4px 0 #6d4fe0,0 8px 0 var(--roxo2),0 12px 40px #000}
+#parado h1,#fim p{margin-bottom:6px}
+h1 span{color:var(--luz);text-shadow:0 4px 0 #c96a12,0 8px 0 var(--roxo2),0 12px 40px #000}
+.tela p{margin:0;font-size:clamp(16px,4.4vh,21px)}
+.linha{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+.botao{min-height:48px;padding:10px 32px 12px;border-radius:20px;background:linear-gradient(#ff7aa2,var(--rosa));box-shadow:0 6px 0 #9c1b4b,0 12px 26px #0007;font:400 clamp(20px,6vh,28px)/1 var(--titulo);transition:transform .12s,box-shadow .12s}
+.botao:active{transform:translateY(4px);box-shadow:0 2px 0 #9c1b4b}
+.botao.leve{background:#5a45cf;box-shadow:0 6px 0 var(--roxo2)}.botao.leve:active{box-shadow:0 2px 0 var(--roxo2)}
+#fases{display:grid;grid-template-columns:repeat(10,1fr);gap:clamp(4px,.8vw,9px);width:min(94vw,980px)}
+.fase{position:relative;height:min(11.5vh,7vw,62px);border-radius:13px;background:linear-gradient(#5a45cf,#33267d);border:2px solid #7a66ea;font:400 clamp(17px,5.4vh,27px)/1 var(--titulo);text-shadow:0 2px 0 var(--roxo2);transition:transform .18s var(--mola),border-color .18s}
+.fase i{position:absolute;right:2px;bottom:2px;font-size:clamp(9px,2.7vh,13px);font-style:normal;text-shadow:none}
+.fase:hover,.fase:active{transform:translateY(-3px)}
+.fase.escura{background:linear-gradient(#2a2163,#1d1648);border-color:#43369a;color:#a99be8}.fase.rei{background:linear-gradient(#b04ae0,#5a1a8a)}
+.fase.on{border-color:var(--luz);color:var(--luz);box-shadow:0 0 0 2px var(--luz),0 0 18px #ffd83a77}
+#bichos{display:flex;justify-content:center;align-items:center;gap:clamp(4px,.8vw,9px);height:min(19vh,96px)}
+#bichos span{height:min(100%,calc(90vw / var(--n) - .9vw));aspect-ratio:1;border-radius:14px;background:linear-gradient(#5a45cf,#33267d);border:2px solid #7a66ea;overflow:hidden;animation:chega .35s var(--mola)}#bichos img{width:100%;height:100%;object-fit:contain}
+#bichos .novo{border-color:var(--luz);background:linear-gradient(#8a5be8,#4a2a9a)}
+#jogar.fechado{opacity:.6;filter:saturate(.4)}
+#menu{gap:clamp(6px,2vh,16px)}#menu h1{font-size:clamp(28px,9.5vh,70px)}
+#canto{position:fixed;right:var(--d);top:var(--t);display:flex;gap:8px;animation:none}
+#apresenta img{height:min(46vh,300px);margin-bottom:-10px;animation:chega .7s var(--mola)}
+@keyframes chega{from{opacity:0;transform:translateX(160px) rotate(8deg)}}
+.selo{padding:4px 16px 5px;border-radius:20px;background:var(--rosa);font:400 17px/1.2 var(--titulo)}
+.preco{font:400 clamp(30px,10vh,52px)/1 var(--titulo);color:var(--luz)}
+#loja{align-items:flex-start;text-align:left;padding-left:max(5vw,var(--e));gap:clamp(7px,2.4vh,18px);background:linear-gradient(90deg,#141033f2 34%,#14103300 66%)}#loja h1{font-size:clamp(30px,11vh,72px)}#loja .linha{align-items:center}#ja-comprei{min-height:44px;margin:-10px 0;padding:0 8px;text-decoration:underline}#loja small{font-size:clamp(13px,3.5vh,17px);opacity:.85}
+#motivos{list-style:none;margin:0;padding:0;display:grid;gap:clamp(4px,1.4vh,12px);font-size:clamp(16px,4.7vh,23px)}#motivos li{display:flex;align-items:center;gap:12px}#motivos span{display:flex;flex:none;width:clamp(138px,45vh,285px)}#motivos img{height:clamp(46px,16vh,100px);margin:-1.2vh -2.2vh -1.2vh 0}
+
+/* tutorial */
+#licao{position:fixed;inset:0;pointer-events:none}
+#licao .foco{position:absolute;border-radius:18px;box-shadow:0 0 0 200vmax #0a072288,0 0 0 4px var(--luz),0 0 26px 6px #ffd83a77;transition:left .35s,top .35s,width .35s,height .35s}
+#licao .mao{position:absolute;font-size:44px;line-height:1;margin:-6px 0 0 -10px;filter:drop-shadow(0 3px 3px #0008);animation:toca 1s infinite;transition:left .35s,top .35s}
+@keyframes toca{0%,100%{transform:translate(8px,12px)}45%{transform:none}}
+#licao .balao{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:16px;width:max-content;max-width:calc(100vw - 150px);padding:12px 20px;border-radius:22px;background:var(--claro);color:var(--roxo);font-size:clamp(17px,4.8vh,22px);line-height:1.2;box-shadow:0 6px 0 #a99be8,0 14px 30px #0008}
+#licao .balao.novo{animation:balao .4s var(--mola)}@keyframes balao{from{opacity:0;transform:translate(-50%,30px) scale(.9)}}
+#licao .balao .botao{pointer-events:auto;color:#fff;font-size:20px;padding:8px 20px 10px;min-height:44px;white-space:nowrap;flex:none}
+#pular{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));pointer-events:auto;min-height:44px;padding:0 14px;text-decoration:underline;opacity:.85}
+
+#vira{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:var(--fundo);font:400 28px/1.2 var(--titulo);text-align:center}
+#vira i{width:74px;height:128px;border:6px solid var(--claro);border-radius:16px;position:relative;animation:vira 2.2s var(--mola) infinite}#vira i::after{content:"";position:absolute;left:50%;bottom:6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--luz)}
+@keyframes vira{0%,20%{transform:none}55%,85%{transform:rotate(-90deg)}100%{transform:none}}
+@media (orientation:portrait) and (max-width:820px){#vira{display:flex}}
+.voa{position:fixed;z-index:5;width:34px;height:34px;margin:-17px;pointer-events:none;transition:transform .55s cubic-bezier(.5,0,.8,.4)}
+#carrega{position:fixed;inset:0;z-index:15;display:grid;place-content:center;justify-items:center;gap:14px;background:var(--fundo);font:400 24px/1 var(--titulo);transition:opacity .5s,visibility .5s}#carrega.some{opacity:0;visibility:hidden}
+#carrega .estrela{width:54px;height:54px;animation:gira 1.4s infinite var(--mola)}@keyframes gira{to{transform:rotate(72deg)}}
+
+@media (max-height:480px){
+  .painel{padding:5px;gap:5px;border-radius:15px;border-width:2px}#cartas{gap:5px}
+  #energia{width:54px;font-size:20px;border-radius:11px}#energia .estrela{width:22px;height:22px}
+  .carta{width:54px;height:66px;border-radius:11px}.carta .custo{height:18px;font-size:14px}.carta .custo i{width:11px;height:11px}
+  #guardar{width:46px;border-radius:11px}#guardar svg{width:28px}
+  .ajuda{width:58px;height:58px}
+  #fase{width:128px;padding:5px 9px 8px}#nome-fase{font-size:13px}.barra{height:12px}#prog img{width:28px}.redondo{width:44px;height:44px;font-size:17px}
+}
+@media (max-height:480px) and (max-width:760px){.carta{width:46px}#energia{width:46px}#guardar{width:38px}#fase{width:92px}#cartas{gap:3px}#direita{gap:5px}}
+@media (prefers-reduced-motion:reduce){.tela>*,#apresenta img,#licao .mao,#licao .balao.novo,#bichos span{animation:none}}
+</style>
+</head>
+<body>
+<div id="hud" class="fora">
+  <div class="painel">
+    <div id="energia" aria-label="Luz"><span class="estrela"></span><b id="valor">0</b></div>
+    <div id="cartas"></div>
+    <button id="guardar" aria-label="Guardar brinquedo">
+      <svg viewBox="0 0 40 40" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M5 19h30l-3 16H8z" fill="#ff9f5a" stroke="#8a3f1c"/><path d="M20 3v11m-5-5 5 5 5-5" stroke="#fff"/><path d="M14 26h12" stroke="#8a3f1c"/></svg>
+    </button>
+  </div>
+  <div id="direita">
+    <div id="fase" class="painel"><div id="nome-fase"></div><div id="prog" class="barra"><i></i><span></span><img alt=""></div></div>
+    <button id="rapido" class="redondo" title="Velocidade (F)" aria-label="Acelerar">»</button>
+    <button id="pausa" class="redondo" title="Pausa (Espaço)" aria-label="Pausa">II</button>
+  </div>
+</div>
+<div id="chefe" hidden>Rei Papão · <span></span><div class="barra"><i></i></div></div>
+<div id="ajudas"><button id="ajuda-pocao" class="ajuda" hidden aria-label="Poção Soneca: deixa os monstros lentos"><img alt=""><b></b></button><button id="ajuda-raio" class="ajuda" hidden aria-label="Super Rolha: tiros com o dobro da força"><img alt=""><b></b></button></div>
+<div id="clarao"></div>
+<div id="aviso" role="status"></div>
+<div id="dica" role="tooltip" hidden><b></b><span></span></div><div id="cine" hidden><button>Pular</button></div><div id="fala" hidden></div>
+<div id="licao" hidden><div class="foco"></div><div class="mao" aria-hidden="true">👆</div><div class="balao" role="status"><span></span><button class="botao"></button></div><button id="pular">Pular</button></div>
+
+<div id="menu" class="tela some">
+  <h1>Ataque <span>dos Monstros</span></h1>
+  <div id="bichos" aria-live="polite"></div><div id="fases"></div>
+  <button id="jogar" class="botao">Jogar</button>
+  <div id="canto"><button id="conta" class="redondo" aria-label="Minha conta" hidden><svg viewBox="0 0 24 24" width="24" fill="currentColor"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21a9 7.5 0 0 1 18 0z"/></svg></button><button id="como" class="redondo" aria-label="Como jogar">?</button><button class="redondo som" aria-label="Som">🔊</button></div>
+</div>
+<div id="apresenta" class="tela some"><span class="selo"></span><img alt=""><h1></h1><p></p><div class="linha"><button class="botao">Vamos!</button><button class="botao leve vai-menu">Menu</button></div></div>
+<div id="fim" class="tela some"><h1></h1><p></p><div class="linha"><button id="segue" class="botao"></button><button class="botao leve vai-menu">Menu</button></div></div>
+<div id="parado" class="tela some"><h1>Pausa</h1><div class="linha"><button id="continua" class="botao">Continuar</button><button id="denovo" class="botao leve">Recomeçar</button><button class="botao leve vai-menu">Menu</button><button class="redondo som" aria-label="Som">🔊</button></div></div>
+<div id="loja" class="tela some"><h1></h1><ul id="motivos"></ul><div class="linha"><div class="preco"></div><p id="venda"></p><button id="compra" class="botao" hidden>Comprar</button><button class="botao leve vai-menu">Voltar</button></div><small>Pague uma vez só, desbloqueie o resto do jogo<br>e jogue para sempre, sem anúncios. <button id="ja-comprei" hidden>Já comprei</button></small></div>
+<div id="vira"><i></i>Vire o celular</div>
+<div id="carrega"><span class="estrela"></span>Apagando a luz…</div>
+
+<script src="../barquinho-3d/lib/three-0.170.0.min.js"></script>
+<script src="../comum/convite.js?v=4"></script>
+<script src="../batalha-das-torres/lib/supabase-2.121.0.min.js"></script>
+<script src="../comum/loja-conta.js?v=1"></script>
+<script src="../comum/loja-tela.js?v=1"></script>
+<script src="src/modelos.js?v=1"></script>
+<script src="src/fases.js?v=1"></script>
+<script src="src/tema.js?v=1"></script>
+<script src="src/logica.js?v=1"></script>
+<script src="src/tutorial.js?v=1"></script>
+<script src="src/loja.js?v=1"></script>
+<script src="src/progresso.js?v=1"></script>
+<script src="src/som.js?v=1"></script>
+<script src="src/cenario.js?v=1"></script>
+<script src="src/animacoes.js?v=1"></script>
+<script src="src/main.js?v=1"></script>
+</body>
+</html>

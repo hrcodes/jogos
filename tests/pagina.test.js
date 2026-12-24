@@ -11,7 +11,7 @@ const UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website
 const html = ler('index.html');
 
 test('Umami no head da vitrine e de cada jogo', () => {
-  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html', 'barquinho-3d/index.html', 'batalha-das-torres/index.html']) {
+  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html', 'barquinho-3d/index.html', 'batalha-das-torres/index.html', 'ataque-dos-monstros/index.html']) {
     const t = ler(f);
     const i = t.indexOf(UMAMI);
     assert.ok(i > 0 && i < t.indexOf('</head>'), `${f} sem o script do Umami no head`);
@@ -20,7 +20,7 @@ test('Umami no head da vitrine e de cada jogo', () => {
 
 test('eventos do Umami nos cliques da vitrine', () => {
   for (const ev of ['Abriu encomenda', 'WhatsApp: Quero o meu', 'Instagram', 'LinkedIn', 'E-mail',
-    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Jogar: Barquinho 3D', 'Jogar: Batalha das Torres', 'Vídeo: Batalha das Torres', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta', 'Vídeo: Barquinho 3D'])
+    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Jogar: Barquinho 3D', 'Jogar: Batalha das Torres', 'Jogar: Ataque dos Monstros', 'Vídeo: Ataque dos Monstros', 'Vídeo: Batalha das Torres', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta', 'Vídeo: Barquinho 3D'])
     assert.ok(html.includes(`data-umami-event="${ev}"`), `falta o evento "${ev}"`);
   // cada card de jogo: todo link de jogo tem evento
   for (const m of html.matchAll(/<a href="([\w-]+\/)"([^>]*)>/g))
@@ -86,7 +86,7 @@ test('navegador sem <dialog>: o botão leva direto ao WhatsApp', () => {
 
 // fases dos jogos: começou / perdeu / venceu vão para o Umami, sem quebrar o jogo se o Umami não carregar
 test('jogos contam começou, perdeu e venceu por fase', () => {
-  for (const [f, nome] of [['julia-naruta/src/main.js', 'Julia-Naruta'], ['piscina-do-douglinhas/src/main.js', 'Douglinhas'], ['barquinho-3d/src/main.js', 'Barquinho'], ['batalha-das-torres/src/main.js', 'Batalha das Torres']]) {
+  for (const [f, nome] of [['julia-naruta/src/main.js', 'Julia-Naruta'], ['piscina-do-douglinhas/src/main.js', 'Douglinhas'], ['barquinho-3d/src/main.js', 'Barquinho'], ['batalha-das-torres/src/main.js', 'Batalha das Torres'], ['ataque-dos-monstros/src/main.js', 'Monstros']]) {
     const js = ler(f);
     assert.ok(js.includes(`window.umami.track(\`${nome} F\${`), `${f}: nome do evento`);
     for (const a of ['começou', 'perdeu', 'venceu']) assert.ok(js.includes(`conta('${a}'`), `${f}: falta conta('${a}')`);
@@ -189,7 +189,7 @@ test('cartão do link (WhatsApp): título, descrição e foto que existe e é le
 });
 
 // lançou jogo novo? ponha o card em primeiro na vitrine dele, com NEW, e aponte o aviso "NOVO" para ele
-const NOVO = 'batalha-das-torres', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'];
+const NOVO = 'ataque-dos-monstros', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'];
 const vitrine = c => { const i = html.indexOf(`<section class="vitrine ${c}"`); return html.slice(i, html.indexOf('</section>', i)); };
 const jogosDe = c => [...vitrine(c).matchAll(/<a href="([^"/]+)\/"/g)].map(m => m[1]);
 

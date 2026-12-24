@@ -91,6 +91,7 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
 | Julia-Naruta | `julia-naruta/` | completo (2026-11-30): história dos amigos, 5 fases com 5 chefes e o final; vídeo de propaganda |
 | Barquinho 3D | `barquinho-3d/` | completo (2026-12-02): 7 fases com o Kraken de chefão, 3 dificuldades, uma vida só, save, poderes e moedas; vídeo de propaganda; Three.js guardado na pasta |
 | Batalha das Torres | `batalha-das-torres/` | completo (2026-12-12): estratégia de ligar castelos, 100 fases (8 à mão + 92 geradas) em 10 mundos, ajuda uma vez por fase, torres, artilharia, tanques e aviões; vídeo de propaganda; Three.js guardado na pasta |
+| Ataque dos Monstros | `ataque-dos-monstros/` | completo (2026-12-24): os brinquedos protegem o sono da criança; 30 fases, 15 monstros e o Rei Papão; 10 grátis e o resto pago, com as fases pagas fora deste repositório; vídeo de propaganda |
 
 **Julia-Naruta** — prévia do vídeo de propaganda ([em pé](julia-naruta/video/saida/propaganda.mp4) · [deitado](julia-naruta/video/saida/propaganda-16x9.mp4)):
 
