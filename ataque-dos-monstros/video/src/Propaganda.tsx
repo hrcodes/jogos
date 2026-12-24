@@ -4,8 +4,8 @@ import { loadFont as lilita } from "@remotion/google-fonts/LilitaOne";
 import { AbsoluteFill, Img, interpolate, Sequence, spring, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
 import cenas from "./cenas.json";
 
-const fonte = lilita("normal", { weights: ["400"], subsets: ["latin", "latin-ext"] }).fontFamily;
-const C = { branco: "#ffffff", tinta: "#1a1244", luz: "#ffd83a", rosa: "#ef3d78", rosaEscuro: "#9c1b4b" };
+export const fonte = lilita("normal", { weights: ["400"], subsets: ["latin", "latin-ext"] }).fontFamily;
+export const C = { branco: "#ffffff", tinta: "#1a1244", luz: "#ffd83a", rosa: "#ef3d78", rosaEscuro: "#9c1b4b" };
 type Formato = "em-pe" | "deitado";
 
 // cada cena tem 2 compassos (90 quadros): um letreiro, ou dois (um por compasso)
@@ -16,7 +16,7 @@ const FALAS: Record<string, string[]> = {
 const COR: Record<string, string> = { armario: "#b6ff7a", brinquedos: C.luz, monstros: "#c9b4ff", foguete: "#ffb06a", evolui: C.luz, susto: "#ff9dbb", rei: "#e0a8ff" };
 
 /* Letreiro: as palavras entram com mola, com contorno escuro e sombra de botão. */
-const Letreiro: React.FC<{ t: string; y: string; tam: number; cor?: string; atraso?: number }> = ({ t, y, tam, cor = C.branco, atraso = 0 }) => {
+export const Letreiro: React.FC<{ t: string; y: string; tam: number; cor?: string; atraso?: number }> = ({ t, y, tam, cor = C.branco, atraso = 0 }) => {
   const f = useCurrentFrame() - atraso, { fps } = useVideoConfig();
   return (
     <div style={{ position: "absolute", left: "4%", right: "4%", top: y, textAlign: "center", fontFamily: fonte, fontSize: tam, lineHeight: 1.05, color: cor,

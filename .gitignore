@@ -16,6 +16,7 @@ julia-naruta/video/public/trilha.wav
 barquinho-3d/video/public/
 batalha-das-torres/video/public/
 ataque-dos-monstros/video/public/
+ataque-dos-monstros/video/saida/redes/
 batalha-das-torres/video/node_modules
 ataque-dos-monstros/video/node_modules
 # app Android: www/ é gerado por npm run web; build do Gradle
