@@ -64,12 +64,12 @@
   function pintaCeu(n) { const c = ceu(n).join(','); if (c === ceuFeito) return; ceuFeito = c; document.body.style.background = `linear-gradient(${c})`; $('#estrelas').style.opacity = min(1, max(0, (n - 22) / 25)); }
 
   // ---------- partida ----------
-  let malhas = [], movel = null, caindo = [], anel = null, sobe = 0, pousa = 1, fimEm = 0, altura = 0, zoom = 1;
+  let malhas = [], movel = null, caindo = [], anel = null, sobe = 0, pousa = 1, fimEm = 0, altura = 0, zoom = 1, longe = 0;
   const y = n => n * H - H / 2;                                 // centro do andar n (o topo da base fica em 0)
   function poeMovel() { joga(movel); movel = andar(S.topo, S.n + 1); movel.position.y = y(S.n + 1) + 0.02; cena.add(movel); }
   function monta() {
     for (const m of [...malhas, movel, ...caindo.map(c => c.m)]) joga(m); malhas = []; caindo = []; movel = null; if (anel) { joga(anel); anel = null; }
-    S = L.novo(); sobe = 0; altura = 0; zoom = 1; pousa = 1; imagem = null; vez++;
+    S = L.novo(); sobe = 0; altura = 0; zoom = 1; longe = 0; pousa = 1; imagem = null; vez++;
     for (let i = -3; i <= 0; i++) { const m = andar(S.topo, i + 40); m.position.y = y(i); cena.add(m); malhas.push(m); }
     $('#n').textContent = 0;
   }
@@ -128,21 +128,25 @@
   }
   function preparaImagem(eu) {                                  // já deixa pronta: o iPhone só compartilha logo depois do toque
     if (!S.n) return;
-    try { D.desenha(document.createElement('canvas'), { n: S.n, ceu: ceu(S.n), torre: fotoTorre, logo: logo.complete && logo.naturalWidth ? logo : null }).toBlob(b => { if (b && eu === vez) imagem = new File([b], `torre-${S.n}.jpg`, { type: 'image/jpeg' }); }, 'image/jpeg', 0.88); } catch (e) { /* sem imagem, vai só o texto */ }
+    try { D.desenha(document.createElement('canvas'), { n: S.n, recorde: S.n >= recorde, ceu: ceu(S.n), torre: fotoTorre, logo: logo.complete && logo.naturalWidth ? logo : null }).toBlob(b => { if (b && eu === vez) imagem = new File([b], `torre-${S.n}.jpg`, { type: 'image/jpeg' }); }, 'image/jpeg', 0.88); } catch (e) { /* sem imagem, vai só o texto */ }
   }
   let mandando = false, falhou = false;
   async function manda() {
     if (mandando) return; mandando = true; const b = $('#manda'); b.setAttribute('aria-busy', 'true');
-    try { const como = await D.manda({ n: S.n, pagina: location.href, imagem, nav: falhou ? {} : navigator, abre: u => window.open(u, '_blank', 'noopener') }); if (como === 'falhou') { falhou = true; b.textContent = 'Mandar pelo WhatsApp'; } else mede('desafiou um amigo', { como, andares: S.n }); }
+    try { const como = await D.manda({ n: S.n, recorde: S.n >= recorde, pagina: location.href, imagem, nav: falhou ? {} : navigator, abre: u => window.open(u, '_blank', 'noopener') }); if (como === 'falhou') { falhou = true; b.textContent = 'Mandar pelo WhatsApp'; } else mede('desafiou um amigo', { como, andares: S.n }); }
     finally { mandando = false; b.removeAttribute('aria-busy'); }
   }
 
   // ---------- câmera e quadro ----------
   let lar = 1, alt = 1;
   function medidas() { lar = innerWidth; alt = innerHeight; r.setPixelRatio(min(2, devicePixelRatio || 1)); r.setSize(lar, alt, false); }
-  function mira(cy, alto, prop, desce) {                        // alto: quanto do mundo cabe na altura da tela
-    cam.top = alto / 2; cam.bottom = -alto / 2; cam.right = alto * prop / 2; cam.left = -cam.right; cam.updateProjectionMatrix();
+  function mira(cy, alto, prop, desce, lado = 0) {                        // alto: quanto do mundo cabe na altura da tela
+    cam.top = alto / 2; cam.bottom = -alto / 2; cam.right = alto * prop * (0.5 + lado); cam.left = alto * prop * (lado - 0.5); cam.updateProjectionMatrix();
     cam.position.set(DIR.x, DIR.y + cy - desce, DIR.z); cam.lookAt(0, cy - desce, 0); cam.updateMatrixWorld();
+  }
+  function livre() {                                            // de onde até onde a torre cabe na tela final, em pixels
+    if (ui !== 'fim' || (lar > alt && alt <= 620)) return [alt * 0.12, alt * 0.88];
+    const de = $('#fim-r').getBoundingClientRect().bottom + 6, ate = $('#fim .dupla').getBoundingClientRect().top - 6; return ate - de > 70 ? [de, ate] : [alt * 0.2, alt * 0.55];
   }
   const v3 = new T.Vector3();
   function quadro(dt) {
@@ -154,11 +158,11 @@
       if (anel) { const t = anel.userData.t += dt; anel.scale.setScalar(1 + t * 0.7); anel.material.opacity = max(0, 1 - t / 0.6); if (t > 0.6) { joga(anel); anel = null; } }
       caindo = caindo.filter(c => { c.v += 22 * dt; c.m.position.y -= c.v * dt; c.m.position[c.eixo] += c.lado * c.corre * dt; c.m.rotation[c.eixo === 'x' ? 'z' : 'x'] += (c.eixo === 'x' ? -1 : 1) * c.lado * 2.2 * dt; if (c.v < 26) return true; joga(c.m); return false; });
     }
-    // no fim, a câmera se afasta para mostrar a torre
-    const acabou = ui === 'fim' || ui === 'caindo', prop = lar / alt, base = max(9, min(19, 8.8 / prop)), mostra = min(S.n + 6, 40) * H * 0.85 + 5;
-    const quer = acabou && performance.now() - fimEm > 500 ? max(1, mostra / (base * 0.36)) : 1; zoom += (quer - zoom) * (1 - exp(-dt * 4));
-    const afasta = min(1, max(0, zoom - 1)), cy = altura - afasta * min(S.n + 5, 40) * H * 0.42;
-    mira(cy, base * zoom, prop, base * zoom * (0.06 + (prop > 1.4 && alt < 620 ? 0 : 0.01) * afasta));
+    // no fim, a câmera se afasta e põe a torre inteira no espaço livre entre o resultado e os botões
+    const acabou = ui === 'fim' || ui === 'caindo', prop = lar / alt, base = max(9, min(19, 8.8 / prop)), torre = min(S.n, 40) * H + 7.4;
+    const [de, ate] = livre(), vao = (ate - de) / alt, quer = acabou && performance.now() - fimEm > 500 ? max(1, (torre * 0.85 + 2) / (base * vao)) : 1, r7 = 1 - exp(-dt * 4);
+    zoom += (quer - zoom) * r7; longe += ((quer > 1 ? 1 : 0) - longe) * r7;
+    const alto = base * zoom; mira(altura - longe * torre / 2, alto, prop, alto * (0.06 * (1 - longe) + longe * (0.5 - (de + ate) / 2 / alt) / 0.85), lar > alt && alt <= 620 ? longe * 0.2 : 0);   // deitado, os botões ficam à direita
     sol.position.set(3, altura + 13, 7); sol.target.position.set(0, altura - 1, 0);
     nuvens.forEach(g => { const u = g.userData, k = ((u.b - sobe * 0.035) % 1 + 1) % 1; const some = min(1, max(0, (sobe - 25) / 25)); g.visible = some < 1; g.scale.setScalar(base * zoom * 0.045 * (0.7 + u.b * 0.6) * (1 - some) || 0.001); v3.set(u.a * min(prop, 1.5) * base * zoom, (k * 1.3 - 0.65) * base * zoom, -150).applyQuaternion(cam.quaternion).add(cam.position); g.position.copy(v3); g.quaternion.copy(cam.quaternion); });
     pintaCeu(sobe); r.render(cena, cam);
