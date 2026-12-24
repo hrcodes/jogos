@@ -18,6 +18,19 @@
   const sobram = f => L.sobram(gastas(), Biomas.bloco(f));
   const gasta = (f, usadas) => { if (usadas.length) guarda.poe('torrinhas.ajudas', JSON.stringify(L.anotaGastas(gastas(), Biomas.bloco(f), usadas))); };
   const timers = [];                                  // timeouts do fim de partida (cancelados ao recomeçar)
+  // progresso na nuvem (comum/nuvem.js): quem entrou na conta continua de onde parou em qualquer aparelho
+  const N = window.Nuvem, ULTIMA = L.FASES.length - 1;
+  const nuvem = N && Loja && Loja.sb ? N.cria({ sb: Loja.sb, jogo: 'batalha',
+    le: () => ({ fase: salvo(), estrelas: estrelas(), ajudas: gastas(), zerou: guarda.le('torrinhas.zerou') === '1' }),
+    poe: d => { guarda.poe('torrinhas.fase', d.fase); guarda.poe('torrinhas.estrelas', JSON.stringify(d.estrelas)); guarda.poe('torrinhas.ajudas', JSON.stringify(d.ajudas)); if (d.zerou) guarda.poe('torrinhas.zerou', '1'); },
+    junta: (a, b, tudo) => ({ fase: tudo ? ULTIMA : Math.min(ULTIMA, N.maior(a.fase, b.fase)), estrelas: N.melhores(a.estrelas, b.estrelas),
+      ajudas: N.maior(b.fase) > a.fase ? b.ajudas || {} : a.ajudas, zerou: !!(a.zerou || b.zerou) }),
+  }) : null;
+  if (nuvem) {
+    const poe0 = guarda.poe;
+    guarda.poe = (k, v) => { poe0(k, v); if (k !== 'torrinhas.som') nuvem.mudou(); };
+    nuvem.aoMudar(() => { if (!$('menu').hidden) menu(); });
+  }
   const limpaTimers = () => { while (timers.length) clearTimeout(timers.pop()); };
   function libera(g) {                                // devolve geometrias, materiais e texturas à GPU
     g.traverse(o => {

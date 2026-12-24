@@ -73,6 +73,7 @@
     }
 
     return {
+      sb,                                            // o mesmo cliente salva o progresso na nuvem (comum/nuvem.js)
       liberado: () => liberado, falhou: () => falhou, venda: () => venda, preco: () => preco, email: () => email, pronto, aoMudar: f => ouvintes.push(f), carregaVenda, esperaPagamento,
       async restaura() { await confere(); return liberado; },
       entraGoogle: () => tenta(async () => (await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: volta() } })).error ? 'erro' : 'ok'),
