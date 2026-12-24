@@ -29,8 +29,8 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
   quem pede menos movimento no aparelho. Tudo em SVG/CSS no `index.html` (`ab-*`), sem biblioteca.
   Com sons (passos, pegar o controle, plim, fumaça) feitos na hora, sem arquivo. O navegador só libera som depois de um
   toque: quando bloqueia, a abertura segue muda (sem botão, decisão do Helder); pular com um toque ainda faz o "puf".
-- Seções (2026-12-24): "Jogos personalizados" e "Comece grátis", com os jogos que cobram a partir de certa fase; cada card tem a etiqueta
-  "N fases grátis", e o N é o da loja do jogo. A seção "100% grátis" entra com o primeiro joguinho dela. Todo joguinho 100% grátis abre e já
+- Seções (2026-12-24): "Jogos personalizados", "100% grátis" e "Comece grátis", esta com os jogos que cobram a partir de certa fase. O preço aparece uma vez,
+  na frase da seção ("Jogue de graça. Gostou? Jogo completo por R$ 4,90"), e os cards não dizem quantas fases são grátis: os jogos têm tamanhos diferentes. Todo joguinho 100% grátis abre e já
   joga, sem cadastro, com recorde salvo no aparelho; tem o botão "Desafiar um amigo", que manda a pontuação com o link; e no fim da partida
   faz um convite discreto para um jogo pago (ex.: "Gostou dos monstrinhos? Jogue o Ataque dos Monstros").
 - Recado do criador (2026-12-02): card de uma linha só com foto, "Recado do criador", "Oi, eu sou o
@@ -96,6 +96,7 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
 | Barquinho 3D | `barquinho-3d/` | completo (2026-12-02): 7 fases com o Kraken de chefão, 3 dificuldades, uma vida só, save, poderes e moedas; vídeo de propaganda; Three.js guardado na pasta |
 | Batalha das Torres | `batalha-das-torres/` | completo (2026-12-12): estratégia de ligar castelos, 100 fases (8 à mão + 92 geradas) em 10 mundos, ajuda uma vez por fase, torres, artilharia, tanques e aviões; vídeo de propaganda; Three.js guardado na pasta |
 | Ataque dos Monstros | `ataque-dos-monstros/` | completo (2026-12-24): os brinquedos protegem o sono da criança; 30 fases, 15 monstros e o Rei Papão; 10 grátis e o resto pago, com as fases pagas fora deste repositório; vídeo de propaganda |
+| Torre | `torre/` | completo (2026-12-24): 100% grátis; empilhar andares com um toque, sem fim, com "Desafiar um amigo" |
 
 **Julia-Naruta** — prévia do vídeo de propaganda ([em pé](julia-naruta/video/saida/propaganda.mp4) · [deitado](julia-naruta/video/saida/propaganda-16x9.mp4)):
 
