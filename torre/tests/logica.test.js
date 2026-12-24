@@ -83,6 +83,6 @@ test('imagem do desafio: diz os andares e o endereço do site, com ou sem o logo
     const textos = [], fotos = [], x = { createLinearGradient: () => ({ addColorStop() {} }), fillRect() {}, beginPath() {}, roundRect() {}, fill() {}, drawImage: i => fotos.push(i), fillText: t => textos.push(String(t)), measureText: () => ({ width: 600 }) };
     const torre = {}, c = D.desenha({ getContext: () => x }, { n, ceu: ['#000', '#fff'], torre: () => torre, logo });
     assert.deepEqual([c.width, c.height], [1080, 1080]); assert.deepEqual(textos.slice(0, 2), [String(n), diz]);
-    assert.ok(textos.some(t => t.includes('hrcodes.github.io/jogos'))); assert.deepEqual(fotos, logo ? [torre, logo] : [torre]);
+    assert.ok(textos.some(t => t.includes('hrogamesx.com.br'))); assert.deepEqual(fotos, logo ? [torre, logo] : [torre]);
   }
 });

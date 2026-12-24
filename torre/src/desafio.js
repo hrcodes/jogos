@@ -27,7 +27,7 @@
     x.fillStyle = '#06263d'; x.fillRect(0, PE, L, A - PE);
     x.fillStyle = '#fff'; x.font = '700 58px Fredoka, sans-serif'; const t = 'HRO Games X', w = x.measureText(t).width; x.fillText(t, L / 2 + 44, 985);
     if (logo) x.drawImage(logo, L / 2 - w / 2 - 44, 932, 70, 71);
-    x.font = '600 36px Fredoka, sans-serif'; x.fillStyle = '#4fd1ff'; x.fillText('hrcodes.github.io/jogos', L / 2, 1044);
+    x.font = '600 36px Fredoka, sans-serif'; x.fillStyle = '#4fd1ff'; x.fillText('hrogamesx.com.br', L / 2, 1044);
     return canvas;
   }
 
