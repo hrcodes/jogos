@@ -84,9 +84,8 @@ test('funções do pagamento: confere no Mercado Pago, valor e referência, e n�
   const aviso = ler('servidor/supabase/functions/pagamento-aviso/index.ts');
   assert.match(criar, /venda_aberta/);
   assert.match(criar, /external_reference: `\$\{jogo\}\|\$\{email\}`/);
-  assert.match(aviso, /api\.mercadopago\.com\/v1\/payments\/\$\{id\}/, 'busca o pagamento no Mercado Pago, não confia no aviso');
-  assert.match(aviso, /pg\.status !== "approved"/);
-  assert.match(aviso, /transaction_amount/);
+  assert.match(aviso, /api\.mercadopago\.com\/v1\/payments\/\$\{avisado\}/, 'busca o pagamento no Mercado Pago, não confia no aviso');
+  assert.match(aviso, /avalia\(pg, antes, cfg\.preco\)/, 'status, valor e moeda: regras.mjs, testado em estorno.test.js');
   for (const t of [criar, aviso]) assert.ok(!/APP_USR-|TEST-\d/.test(t), 'token no código');
 });
 

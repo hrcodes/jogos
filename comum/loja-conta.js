@@ -65,7 +65,8 @@
     if (root.document) root.document.addEventListener('visibilitychange', () => { if (!root.document.hidden && email && !liberado) busca(); });
     carregaVenda();
     const pronto = confere();                                        // termina quando o login (inclusive a volta do Google) já foi lido
-    if (/[?&](status|collection_status)=(approved|pending|in_process)\b/.test(root.location.search)) esperaPagamento();
+    if (!liberado && /[?&](status|collection_status)=(approved|pending|in_process)\b/.test(root.location.search)) esperaPagamento();
+    else pronto.then(() => { if (email && root.Devolucao) root.Devolucao.confere({ sb, jogo, tabela, liberado: () => liberado, limpa: () => guarda.tira(GUARDADO) }); });
     // a volta do Mercado Pago traz o e-mail no endereço: tira, para não ir junto se alguém copiar o link (o code do login fica)
     if (/[?&](external_reference|collection_id|preference_id)=/.test(root.location.search) && root.history) {
       const u = new URL(root.location.href); for (const k of DO_PAGAMENTO) u.searchParams.delete(k); root.history.replaceState(null, '', u.pathname + u.search + u.hash);

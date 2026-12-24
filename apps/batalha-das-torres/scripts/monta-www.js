@@ -23,7 +23,7 @@ function adapta(html) {
   let h = html.replace(/<script[^>]*cloud\.umami\.is[^>]*><\/script>\s*/g, '');
   h = h.replace(/<script src="\.\.\/comum\/convite\.js[^"]*"><\/script>\s*/g, '');
   // coisas só do site: instalar como app (PWA), códigos e loja do site (no app quem cobra é a Play)
-  h = h.replace(/<script src="(?:\.\.\/comum\/instalar\.js|lib\/supabase-[^"]*|src\/loja-site\.js)[^"]*"><\/script>\s*/g, '');
+  h = h.replace(/<script src="(?:\.\.\/comum\/(?:instalar|devolucao)\.js|lib\/supabase-[^"]*|src\/loja-site\.js)[^"]*"><\/script>\s*/g, '');
   // o site carrega só as fases grátis (logica-site.js); o app leva o jogo inteiro e roda sem internet
   h = h.replace(/<script src="src\/logica-site\.js[^"]*"><\/script>/, '<script src="src/logica.js"></script>');
   h = h.replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>\s*|<meta name="(?:apple-mobile-web-app-[\w-]+|mobile-web-app-capable)"[^>]*>\s*|<!-- app \(PWA\)[^>]*-->\s*/g, '');

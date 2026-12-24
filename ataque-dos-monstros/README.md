@@ -9,7 +9,7 @@ Evolução do protótipo "Ataque dos Tomates" (branch `feat/ataque-dos-tomates`)
 - **Brinquedos**: Abajur, Soldadinho e Urso, à vontade. Robô (fase 6), Lanterna (10) e Foguete (16) têm limite de 1 ou 2 por fase.
 - **Evolução**: os três de sempre sobem um nível a cada 5 fases, com uma peça nova no corpo (Abajur desde a 3, Soldadinho a 4,
   Urso a 5), até Lustre, Capitão e Cavaleiro nas fases 23 a 25. Os monstros acompanham: mais numerosos e mais rápidos.
-- **Dicas**: passar o mouse numa carta ou ajuda (ou tocar, no celular) diz para que ela serve; os textos são `dica` em `src/tema.js`.
+- **Dicas**: a pausa mostra para que serve cada brinquedo e ajuda da fase; no PC, passar o mouse também mostra (no toque não, porque cobria o jogo); os textos são `dica` em `src/tema.js`.
 - **Ajudas**, 1 por fase (2 mais para o fim): Poção Soneca (fase 2, monstros lentos) e Super Rolha (fase 4, dano em dobro).
 - **Historinhas**: a criança indo dormir, antes da fase 1; o Rei derrotado e a manhã, depois da 30; e o susto da criança
   quando um monstro chega na cama. Dá para pular.

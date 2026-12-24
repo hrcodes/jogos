@@ -37,11 +37,11 @@
         <button class="lc-b" data-f="entrar">Entrar</button><button class="lc-l" data-f="criar">Criar conta</button><button class="lc-l" data-f="esqueci">Esqueci a senha</button></div>
       <div data-p="codigo"><p data-t="codigo"></p><input name="codigo" inputmode="numeric" autocomplete="one-time-code" placeholder="Código" aria-label="Código do e-mail" maxlength="10"><button class="lc-b" data-f="codigo">Confirmar</button></div>
       <div data-p="nova"><p>Escolha uma senha nova.</p><input name="nova" type="password" placeholder="Senha nova (6 ou mais)" autocomplete="new-password" aria-label="Senha nova"><button class="lc-b" data-f="nova">Salvar senha</button></div>
-      <div data-p="pagar"><button class="lc-b" data-f="pagar"></button></div>
+      <div data-p="pagar"><button class="lc-b" data-f="pagar"></button><p class="lc-q">Não gostou? Devolvemos em até 7 dias: hrogamesx@gmail.com</p></div>
       <div data-p="adulto"><p data-t="conta"></p><div class="lc-o"></div></div>
       <div data-p="espera"><p>Pague na aba do Mercado Pago e volte aqui. O jogo abre sozinho.</p></div>
       <div data-p="conta"></div>
-      <p class="lc-m" role="status"></p><p class="lc-q"></p><button class="lc-l" data-f="sair">Sair da conta</button><button class="lc-l" data-f="fecha">Voltar</button></div>`;
+      <p class="lc-m" role="status"></p><p class="lc-q lc-e"></p><button class="lc-l" data-f="sair">Sair da conta</button><button class="lc-l" data-f="fecha">Voltar</button></div>`;
     d.body.append(tela);
     const $ = s => tela.querySelector(s), campo = n => $(`[name=${n}]`), msg = t => { $('.lc-m').textContent = t || ''; };
     let passo = 'entrar', quer = 'compra', tipoCodigo = 'cadastro', relogio = 0, travadoAte = 0;
@@ -51,7 +51,7 @@
       for (const e of tela.querySelectorAll('[data-p]')) e.hidden = e.dataset.p !== p;
       const e = conta.email(); $('h2').textContent = conta.liberado() ? 'Jogo completo!' : titulo;
       $('[data-f=pagar]').textContent = `Pagar ${conta.preco()} (Pix ou cartão)`;
-      $('.lc-q').textContent = e ? `Entrou como ${e}` : ''; $('[data-f=sair]').hidden = !e || p === 'adulto'; tela.hidden = false;
+      $('.lc-e').textContent = e ? `Entrou como ${e}` : ''; $('[data-f=sair]').hidden = !e || p === 'adulto'; tela.hidden = false;
       const c = $(`[data-p=${p}] input`); if (c) c.focus();
     }
     const fecha = () => { root.clearTimeout(relogio); if (tela.hidden) return; tela.hidden = true; for (const c of tela.querySelectorAll('input')) if (c.name !== 'email') c.value = ''; aoFechar(conta.liberado()); };

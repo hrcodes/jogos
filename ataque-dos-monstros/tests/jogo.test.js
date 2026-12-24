@@ -253,6 +253,11 @@ test('botão do menu: joga, abre a loja ou diz o que falta', () => {
   const b = f => Prog.botao(f, x => x <= 6, x => x >= 10); assert.deepEqual([0, 6, 7, 10, 29].map(b), ['joga', 'joga', 'falta', 'loja', 'loja']);
 });
 
+test('para que serve cada um: fica na pausa, e tocar na carta não abre nada em cima do jogo', () => {
+  const main = le('src/main.js'), explica = main.match(/function explica\([\s\S]*?\n  \}/)[0]; assert.match(le('index.html'), /<div id="parado"[^>]*><h1>Pausa<\/h1><ul id="paraque">/); assert.match(main, /ui = 'pausa'; paraQue\(\)/);
+  assert.ok(!/'click'|'touch|'pointerdown'/.test(explica)); for (const [, corpo] of explica.matchAll(/addEventListener\('\w+', e => (.*)\);/g)) assert.match(corpo, /pointerType === 'mouse'/);
+});
+
 test('todo brinquedo e ajuda explica para que serve, em pouco texto', () => {
   for (const [k, d] of [...Object.entries(DEF), ...Object.entries(AJU)]) assert.ok(d.dica && d.dica.length <= 64, k);
   for (const k in AJU) assert.ok(AJU[k].dica.includes(`${AJU[k].dura} segundos`), `${k}: a dica diz o tempo certo`); assert.match(DEF.urso.dica, /só defende/);

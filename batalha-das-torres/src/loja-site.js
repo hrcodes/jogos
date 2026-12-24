@@ -59,6 +59,7 @@
     return liberado;
   }
 
+  const esquece = () => { try { localStorage.removeItem(CHAVE); localStorage.removeItem(GUARDADAS); } catch (e) { /* sem storage */ } };
   const volta = () => root.location.href.split('#')[0].split('?')[0];
   const limpaEmail = e => { const l = String(e || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(l) ? l : ''; };
   root.Loja = {
@@ -73,7 +74,7 @@
     aberta: () => aberta,
     email: () => email,
     cartao: () => (aberta || email
-      ? { titulo: 'Navios de guerra na fase 31!', texto: `Você jogou as ${GRATIS} primeiras fases de graça. Desbloqueie agora por ${preco || PRECO_PADRAO} e tenha o jogo completo, até a fase 100, com porto e navios. Sem anúncios, por Pix ou cartão.`, compra: true }
+      ? { titulo: 'Navios de guerra na fase 31!', texto: `Você jogou as ${GRATIS} primeiras fases de graça. Desbloqueie agora por ${preco || PRECO_PADRAO} e tenha o jogo completo, até a fase 100, com porto e navios. Sem anúncios, por Pix ou cartão. Não gostou? Devolvemos em até 7 dias: hrogamesx@gmail.com`, compra: true }
       : { titulo: 'Em breve!', texto: `As fases 21 a 100 chegam logo, com um pagamento único de ${preco || PRECO_PADRAO}. Enquanto isso, que tal bater o recorde de estrelas nas ${GRATIS} primeiras?`, compra: false }),
     aoMudar: f => ouvintes.push(f),
     async entraGoogle() {
@@ -120,7 +121,7 @@
     async sai() {
       await sb.auth.signOut();
       email = ''; liberado = false;
-      try { localStorage.removeItem(CHAVE); localStorage.removeItem(GUARDADAS); } catch (e) { /* sem storage */ }
+      esquece();
       avisa();
     },
     // cria a cobrança e devolve o link do Mercado Pago (o jogo abre atrás da trava para adultos)
@@ -144,6 +145,7 @@
     if (email && !liberado) buscaFases(); else avisa();
   });
   carregaConfig();
+  const devolucao = () => { if (email && root.Devolucao) root.Devolucao.confere({ sb, jogo: JOGO, tabela: 'batalha_fases', liberado: () => liberado, limpa: esquece }); };
   root.Loja.pronto = confere();                     // termina quando o login (inclusive a volta do Google) já foi lido
-  if (/[?&](status|collection_status)=approved/.test(root.location.search)) esperaPagamento();
+  if (!liberado && /[?&](status|collection_status)=approved/.test(root.location.search)) esperaPagamento(); else root.Loja.pronto.then(devolucao);   // compra devolvida? (comum/devolucao.js)
 })(window);
