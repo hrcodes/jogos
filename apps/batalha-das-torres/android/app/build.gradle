@@ -9,6 +9,13 @@ def codigoEdicao = (textoEdicao =~ /"versaoCodigo":(\d+)/)
 def nomeEdicao = (textoEdicao =~ /"versaoNome":"([^"]+)"/)
 if (!codigoEdicao.find() || !nomeEdicao.find()) throw new GradleException('edicao.js sem versaoCodigo/versaoNome: rode "npm run sync" de novo.')
 
+// Assinatura de release: lida de android/keystore.properties (fora do git; modelo em keystore.properties.exemplo).
+// Sem esse arquivo o release sai sem assinatura e a Play recusa.
+def chaveProps = new Properties()
+def chaveArq = rootProject.file('keystore.properties')
+if (chaveArq.exists()) chaveArq.withInputStream { chaveProps.load(it) }
+def caminhoChave = { String c -> c ? file(c.replaceFirst('^~', System.getProperty('user.home'))) : null }
+
 android {
     namespace = "io.github.hrcodes.batalhadastorres"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -25,8 +32,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (chaveArq.exists()) {
+            release {
+                storeFile caminhoChave(chaveProps.getProperty('storeFile'))
+                storePassword chaveProps.getProperty('storePassword')
+                keyAlias chaveProps.getProperty('keyAlias')
+                keyPassword chaveProps.getProperty('keyPassword')
+            }
+        }
+    }
     buildTypes {
         release {
+            debuggable false
+            if (chaveArq.exists()) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
