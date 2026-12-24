@@ -87,6 +87,10 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @keyframes entra{from{opacity:0;transform:translateY(22px) scale(.96)}}
 h1{margin:0;font:400 clamp(34px,11vh,84px)/.95 var(--titulo);color:var(--claro);text-shadow:0 4px 0 #6d4fe0,0 8px 0 var(--roxo2),0 12px 40px #000}
 #parado h1,#fim p{margin-bottom:6px}
+#parado{background:#141033d9}
+#paraque{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,2vh,14px);width:min(1000px,100%);min-height:0;margin:0;padding:0;overflow:auto;list-style:none;text-align:left}
+#paraque li{display:flex;align-items:center;gap:8px;flex:0 1 calc(33.3% - 14px);min-width:0;padding:5px 12px 5px 6px;border-radius:14px;background:#ffffff14;font-size:clamp(12.5px,3.3vh,17px);line-height:1.2}
+#paraque img{flex:none;width:clamp(38px,12vh,68px)}#paraque b{display:block;color:#ffd83a;font:400 1.1em/1.25 var(--titulo)}
 h1 span{color:var(--luz);text-shadow:0 4px 0 #c96a12,0 8px 0 var(--roxo2),0 12px 40px #000}
 .tela p{margin:0;font-size:clamp(16px,4.4vh,21px)}
 .linha{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
@@ -138,7 +142,7 @@ h1 span{color:var(--luz);text-shadow:0 4px 0 #c96a12,0 8px 0 var(--roxo2),0 12px
   .ajuda{width:58px;height:58px}
   #fase{width:128px;padding:5px 9px 8px}#nome-fase{font-size:13px}.barra{height:12px}#prog img{width:28px}.redondo{width:44px;height:44px;font-size:17px}
 }
-@media (max-height:480px) and (max-width:760px){.carta{width:46px}#energia{width:46px}#guardar{width:38px}#fase{width:92px}#cartas{gap:3px}#direita{gap:5px}}
+@media (max-height:480px) and (max-width:760px){.carta{width:46px}#energia{width:46px}#guardar{width:38px}#fase{width:92px}#cartas{gap:3px}#direita{gap:5px}#parado{gap:6px;padding-block:6px}#parado h1{margin:0;font-size:30px}#paraque{gap:5px}#paraque li{flex-basis:calc(33.3% - 5px);padding:3px 8px 3px 4px;font-size:12px}#paraque img{width:36px}}
 @media (prefers-reduced-motion:reduce){.tela>*,#apresenta img,#licao .mao,#licao .balao.novo,#bichos span{animation:none}}
 </style>
 </head>
@@ -172,7 +176,7 @@ h1 span{color:var(--luz);text-shadow:0 4px 0 #c96a12,0 8px 0 var(--roxo2),0 12px
 </div>
 <div id="apresenta" class="tela some"><span class="selo"></span><img alt=""><h1></h1><p></p><div class="linha"><button class="botao">Vamos!</button><button class="botao leve vai-menu">Menu</button></div></div>
 <div id="fim" class="tela some"><h1></h1><p></p><div class="linha"><button id="segue" class="botao"></button><button class="botao leve vai-menu">Menu</button></div></div>
-<div id="parado" class="tela some"><h1>Pausa</h1><div class="linha"><button id="continua" class="botao">Continuar</button><button id="denovo" class="botao leve">Recomeçar</button><button class="botao leve vai-menu">Menu</button><button class="redondo som" aria-label="Som">🔊</button></div></div>
+<div id="parado" class="tela some"><h1>Pausa</h1><ul id="paraque"></ul><div class="linha"><button id="continua" class="botao">Continuar</button><button id="denovo" class="botao leve">Recomeçar</button><button class="botao leve vai-menu">Menu</button><button class="redondo som" aria-label="Som">🔊</button></div></div>
 <div id="loja" class="tela some"><h1></h1><ul id="motivos"></ul><div class="linha"><div class="preco"></div><p id="venda"></p><button id="compra" class="botao" hidden>Comprar</button><button class="botao leve vai-menu">Voltar</button></div><small>Pague uma vez só, desbloqueie o resto do jogo<br>e jogue para sempre, sem anúncios. <button id="ja-comprei" hidden>Já comprei</button></small></div>
 <div id="vira"><i></i>Vire o celular</div>
 <div id="carrega"><span class="estrela"></span>Apagando a luz…</div>
@@ -192,6 +196,6 @@ h1 span{color:var(--luz);text-shadow:0 4px 0 #c96a12,0 8px 0 var(--roxo2),0 12px
 <script src="src/som.js?v=1"></script>
 <script src="src/cenario.js?v=1"></script>
 <script src="src/animacoes.js?v=1"></script>
-<script src="src/main.js?v=1"></script>
+<script src="src/main.js?v=2"></script>
 </body>
 </html>

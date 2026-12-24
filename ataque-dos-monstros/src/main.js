@@ -172,7 +172,7 @@
     if (venceu && ultima && window.Convite) Convite.mostra(() => ui === 'fim' && J === partida);
   }
   function pausa(liga = ui === 'jogo') {
-    if (liga && ui === 'jogo') { ui = 'pausa'; mostra('parado'); $('#licao').hidden = true; } else if (!liga && ui === 'pausa') { ui = 'jogo'; mostra(null); licaoVista = null; }
+    if (liga && ui === 'jogo') { ui = 'pausa'; paraQue(); mostra('parado'); $('#licao').hidden = true; } else if (!liga && ui === 'pausa') { ui = 'jogo'; mostra(null); licaoVista = null; }
   }
 
   // ---------- historinhas ----------
@@ -340,20 +340,23 @@
   mudaSom(!le('mudo'));
   for (const k in AJU) $('#ajuda-' + k + ' img').src = fotos[k];
   for (const k in AJU) $('#ajuda-' + k).onclick = () => usaAjuda(k);
-  // para que serve cada um: no mouse, ao passar por cima; no toque, por uns segundos
-  let dicaFim = 0;
+  // para que serve cada um: todos juntos na pausa; no mouse, também ao passar por cima (no toque não, cobria o jogo)
+  const nomeNivel = k => { const d = J.fichas[k], n = J.fase.nivel[k]; return n > 1 && n < NIVEIS ? `${d.nome} nível ${n}` : d.nome; };
+  function paraQue() {
+    const l = [...Object.keys(cartas).filter(k => !cartas[k].hidden).map(k => [cartas[k], nomeNivel(k), J.fichas[k].dica]), ...Object.keys(AJU).filter(k => !$('#ajuda-' + k).hidden).map(k => [$('#ajuda-' + k), AJU[k].nome, AJU[k].dica])];
+    $('#paraque').innerHTML = l.map(([b, nome, texto]) => `<li><img alt="" src="${b.querySelector('img').src}"><span><b>${nome}</b>${texto}</span></li>`).join('');
+  }
   function dica(b, nome, texto) {
     const e = $('#dica'), r = b.getBoundingClientRect(), baixo = r.top > innerHeight / 2; e.querySelector('b').textContent = nome; e.querySelector('span').textContent = texto; e.hidden = false;
     const w = e.offsetWidth; e.style.left = max(8, min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px'; e.style.top = (baixo ? r.top - e.offsetHeight - 14 : r.bottom + 12) + 'px';
   }
-  const semDica = () => { clearTimeout(dicaFim); $('#dica').hidden = true; };
+  const semDica = () => { $('#dica').hidden = true; };
   function explica(b, quem) {
-    const vai = () => { if (ui === 'jogo') { clearTimeout(dicaFim); dica(b, ...quem()); } };
+    const vai = () => { if (ui === 'jogo') dica(b, ...quem()); };
     b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') vai(); });
     b.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') semDica(); });
-    b.addEventListener('click', e => { if (e.pointerType === 'mouse') return; if (T_) return semDica(); vai(); dicaFim = setTimeout(semDica, 2600); });
   }
-  for (const k in cartas) explica(cartas[k], () => { const d = J.fichas[k], n = J.fase.nivel[k]; return [n > 1 && n < NIVEIS ? `${d.nome} nível ${n}` : d.nome, d.dica]; });
+  for (const k in cartas) explica(cartas[k], () => [nomeNivel(k), J.fichas[k].dica]);
   for (const k in AJU) explica($('#ajuda-' + k), () => [AJU[k].nome, AJU[k].dica]);
   explica($('#guardar'), () => ['Guardar', 'Tira um brinquedo do tapete e libera o lugar.']);
   $('#cine').onclick = e => {                             // o susto só pula no botão: quem estava tocando nas estrelas não perde a cena
