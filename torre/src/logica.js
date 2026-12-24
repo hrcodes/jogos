@@ -6,10 +6,10 @@
   const SEGUIDOS = 5, CRESCE = 0.3;              // a partir do 5º perfeito seguido, a torre recupera um pouco
   const { min, max, abs, exp, sign } = Math;
 
-  // quanto mais alta a torre, mais rápido: começa calmo, sobe bastante até uns 40 andares e depois quase para de subir
-  const velocidade = n => 3.4 + 4.6 * (1 - exp(-n / 35));
-  // folga do "perfeito": cresce com a velocidade, para o acerto pedir sempre mais ou menos o mesmo reflexo
-  const folga = n => max(0.13, velocidade(n) * 0.028);
+  // quanto mais alta a torre, mais rápido: começa calmo, sobe bastante até uns 40 andares e, do 60 em diante, sobe sempre, sem teto
+  const velocidade = n => 3.4 + 4.6 * (1 - exp(-n / 35)) + 0.035 * max(0, n - 60);
+  // folga do "perfeito": cresce com a velocidade, para o acerto pedir o mesmo reflexo, só até uns 60 andares; dali em diante fica cada vez mais difícil
+  const folga = n => min(0.2, max(0.13, velocidade(n) * 0.028));
 
   function proximo(S) {
     const lado = S.n % 4 < 2 ? -1 : 1;           // chega ora de um lado, ora do outro
