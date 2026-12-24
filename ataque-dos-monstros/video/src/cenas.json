@@ -1,0 +1,11 @@
+[
+  { "id": "dormir", "quadros": 90 },
+  { "id": "armario", "quadros": 90 },
+  { "id": "brinquedos", "quadros": 90 },
+  { "id": "monstros", "quadros": 90 },
+  { "id": "foguete", "quadros": 90 },
+  { "id": "evolui", "quadros": 90 },
+  { "id": "susto", "quadros": 90 },
+  { "id": "rei", "quadros": 90 },
+  { "id": "manha", "quadros": 180 }
+]
