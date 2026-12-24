@@ -193,17 +193,19 @@ const NOVO = 'torre', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas']
 const vitrine = c => { const i = html.indexOf(`<section class="vitrine ${c}"`); return html.slice(i, html.indexOf('</section>', i)); };
 const jogosDe = c => [...vitrine(c).matchAll(/<a href="([^"/]+)\/"/g)].map(m => m[1]);
 
-test('personalizados (os que se vendem) vêm antes dos que começam grátis', () => {
+test('ordem das vitrines: personalizados, em destaque (começam grátis) e, por último, 100% grátis', () => {
+  assert.deepEqual([...html.matchAll(/<section class="vitrine (\w+)"/g)].map(m => m[1]), ['pers', 'comece', 'gratis']);
   assert.ok(html.indexOf('class="vitrine pers"') > 0 && html.indexOf('class="vitrine pers"') < html.indexOf('class="vitrine comece"'));
   assert.deepEqual(jogosDe('pers').sort(), [...PERSONALIZADOS].sort());
   assert.ok(jogosDe('comece').length > 0 && !jogosDe('comece').some(j => PERSONALIZADOS.includes(j)));
 });
 
-test('"Comece grátis": o preço aparece uma vez, na frase da seção, e é o mesmo da loja de cada jogo; os cards não falam em número de fases grátis', () => {
+test('"Jogos em destaque": diz que começa grátis; o preço aparece uma vez, na frase da seção, e é o mesmo da loja de cada jogo; os cards não falam em número de fases grátis', () => {
   const LOJAS = { 'ataque-dos-monstros': 'src/loja.js', 'batalha-das-torres': 'src/loja-site.js', 'barquinho-3d': 'src/loja-site.js' };
   assert.deepEqual(jogosDe('comece').sort(), Object.keys(LOJAS).sort());
   const precos = vitrine('comece').match(/R\$&nbsp;[\d,]+/g); assert.equal(precos.length, 1);
   for (const [j, f] of Object.entries(LOJAS)) assert.equal(ler(`${j}/${f}`).match(/\bPRECO(?:_PADRAO)? = 'R\$(?:\\u00a0|\s)([\d,]+)'/)[1], precos[0].split(';')[1], j);
+  assert.ok(vitrine('comece').includes('>Jogos em destaque</h2>') && vitrine('comece').includes('Comece grátis:'));
   assert.ok(!/fases grátis/.test(html));
 });
 
@@ -215,13 +217,13 @@ test('"100% grátis": só jogo sem loja, que abre e joga, desafia um amigo e no 
     assert.ok(!/supabase|loja/i.test(t), `${j}: tem loja`);
     assert.ok(t.includes('>Desafiar um amigo</button>') && t.includes('src/desafio.js'), j);
     assert.ok(pagos.some(p => t.includes(`href="../${p}/"`)), `${j}: falta o convite para um jogo pago`);
-    assert.match(t, /href="\.\.\/"[^>]*>Conheça mais jogos</, j);
+    assert.match(t, /<a class="site" href="\.\.\/"[^>]*><b>Conheça nossos outros jogos</, `${j}: o quadro que leva ao site`);
   }
 });
 
 test('o jogo mais novo vem primeiro na vitrine dele, todos menos os personalizados têm NEW, e o aviso NOVO leva até ele', () => {
   const cards = html.split('<div class="card-video"').slice(1);
-  assert.deepEqual(cards.filter(c => c.includes('class="new"')).map(c => c.match(/<a href="([^"/]+)\//)[1]), [...jogosDe('gratis'), ...jogosDe('comece')]);
+  assert.deepEqual(cards.filter(c => c.includes('class="new"')).map(c => c.match(/<a href="([^"/]+)\//)[1]), [...jogosDe('comece'), ...jogosDe('gratis')]);
   const ondeEsta = PERSONALIZADOS.includes(NOVO) ? 'pers' : GRATIS.includes(NOVO) ? 'gratis' : 'comece';
   assert.equal(jogosDe(ondeEsta)[0], NOVO);
   const aviso = html.match(/<a class="novidade" href="([^"]+)"[^>]*>(.*?)<\/a>/);

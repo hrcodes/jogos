@@ -29,10 +29,11 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
   quem pede menos movimento no aparelho. Tudo em SVG/CSS no `index.html` (`ab-*`), sem biblioteca.
   Com sons (passos, pegar o controle, plim, fumaça) feitos na hora, sem arquivo. O navegador só libera som depois de um
   toque: quando bloqueia, a abertura segue muda (sem botão, decisão do Helder); pular com um toque ainda faz o "puf".
-- Seções (2026-12-24): "Jogos personalizados", "100% grátis" e "Comece grátis", esta com os jogos que cobram a partir de certa fase. O preço aparece uma vez,
-  na frase da seção ("Jogue de graça. Gostou? Jogo completo por R$ 4,90"), e os cards não dizem quantas fases são grátis: os jogos têm tamanhos diferentes. Todo joguinho 100% grátis abre e já
+- Seções, nesta ordem (decisão do Helder, 2026-12-24): "Jogos personalizados" (o que mais dá dinheiro), "Jogos em destaque" (começam grátis, jogo completo
+  por R$ 4,90) e, por último, "100% grátis". O preço aparece uma vez, na frase da seção, e os cards não dizem quantas fases são grátis: os jogos têm
+  tamanhos diferentes. Todo joguinho 100% grátis abre e já
   joga, sem cadastro, com recorde salvo no aparelho; tem o botão "Desafiar um amigo", que manda a pontuação com o link; e no fim da partida
-  faz um convite discreto para um jogo pago (ex.: "Gostou dos monstrinhos? Jogue o Ataque dos Monstros").
+  destaca o quadro "Conheça nossos outros jogos", com fotos, que leva ao site (o principal), e um convite discreto para um jogo pago.
 - Recado do criador (2026-12-02): card de uma linha só com foto, "Recado do criador", "Oi, eu sou o
   Helder!", o convite "Quer um jogo desses com a sua cara ou com a cara de quem você ama?" e o botão
   "🎮 Quero o meu" (texto mais humano, 2026-12-02) — sem a apresentação e sem a setinha; quem quer ver o jogo

@@ -7,6 +7,6 @@
 | Venda do Ataque dos Monstros (R$ 4,90, a partir da fase 11) | aberta em 2026-12-24 | `ataque-dos-monstros/README.md`, "Venda" |
 | Ataque dos Monstros: 6 vídeos curtos para Instagram, TikTok e YouTube | prontos em 2026-12-24 | `ataque-dos-monstros/video/README.md` |
 | Compra devolvida ou contestada tira o acesso, nos três jogos pagos; resumo de vendas com mais de 7 dias | publicado em 2026-12-24; falta provar com uma compra real devolvida | `docs/decisoes.md`, ADR 1 |
-| Vitrine: seção "Comece grátis" com o preço na frase da seção, sem número de fases grátis | publicado em 2026-12-24 | `README.md`, "Seções" |
+| Vitrine: seção "Jogos em destaque" (começam grátis), com o preço na frase da seção, sem número de fases grátis | publicado em 2026-12-24 | `README.md`, "Seções" |
 | Seção "100% grátis" | publicado em 2026-12-24, com a Torre; faltam Junta Monstrinhos, Encaixe de Blocos e Palavra do Dia | `README.md`, "Seções" |
 | Torre, com "Desafiar um amigo" (imagem, texto e link que abre o desafio) | publicado em 2026-12-24 | `torre/README.md` |

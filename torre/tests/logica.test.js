@@ -48,29 +48,34 @@ test('primeiro andar: toque fora da torre é ignorado, para o toque duplo no "Jo
   assert.equal(poe(S, 0).tipo, 'perfeito');
 });
 
-test('desafio: o link leva os andares para a tela do amigo; valor estranho é ignorado', () => {
-  const u = D.link('https://hrcodes.github.io/jogos/torre/?d=5&utm=x#a', 27);
-  assert.equal(u, 'https://hrcodes.github.io/jogos/torre/?d=27'); assert.equal(D.le(new URL(u).search), 27);
-  for (const b of ['', '?d=', '?d=0', '?d=-3', '?d=1e3', '?d=9999', '?d=<b>']) assert.equal(D.le(b), 0, b);
-  assert.equal(D.texto(1), 'Fiz 1 andar na Torre! 🏗️ Consegue passar?');
+test('desafio: o link leva um código, sem o número à vista; código mexido ou número solto não abre desafio', () => {
+  const vistos = new Set();
+  for (let n = 1; n <= 999; n++) { const c = D.codigo(n); assert.match(c, /^[a-z0-9]{7}$/); vistos.add(c); assert.equal(D.le(`?d=${c}`), n); }
+  assert.equal(vistos.size, 999, 'cada resultado tem o seu código');
+  const u = new URL(D.link('https://hrcodes.github.io/jogos/torre/?d=5&utm=x#a', 74)); assert.equal(u.search, `?d=${D.codigo(74)}`); assert.equal(u.hash, '');
+  const c = D.codigo(74); for (const b of ['', '?d=', '?d=74', '?d=<b>', `?d=${c.slice(0, -1)}${c.endsWith('a') ? 'b' : 'a'}`]) assert.equal(D.le(b), 0, b);
+});
+test('desafio: só fala em recorde quando é recorde', () => {
+  assert.equal(D.texto(74, true), 'Olha o meu recorde no jogo da Torre: 74 andares! 🏗️\nDuvido que você consiga me passar 😏');
+  assert.match(D.texto(1, false), /^Fiz 1 andar no jogo da Torre!/);
 });
 test('desafio: manda a imagem com texto e link; sem isso, o texto; sem nada, abre o WhatsApp', async () => {
   const pagina = 'https://x.io/torre/', foto = { name: 'torre-9.jpg' }, idas = [], abertos = [], abre = u => abertos.push(u);
   const nav = (files, erro) => ({ canShare: () => files, share: async d => { idas.push(d); if (erro) throw Object.assign(new Error(), { name: erro }); } });
   assert.equal(await D.manda({ n: 9, pagina, imagem: foto, nav: nav(true), abre }), 'imagem');
-  assert.deepEqual(idas.pop(), { files: [foto], text: 'Fiz 9 andares na Torre! 🏗️ Consegue passar?\nhttps://x.io/torre/?d=9' });
+  assert.deepEqual(idas.pop(), { files: [foto], text: `${D.texto(9)}\nhttps://x.io/torre/?d=${D.codigo(9)}` });
   assert.equal(await D.manda({ n: 9, pagina, imagem: foto, nav: nav(false), abre }), 'texto'); assert.ok(!idas.pop().files);
   assert.equal(await D.manda({ n: 9, pagina, imagem: null, nav: nav(true), abre }), 'texto');
   assert.equal(await D.manda({ n: 9, pagina, imagem: foto, nav: nav(true, 'AbortError'), abre }), 'desistiu'); assert.equal(abertos.length, 0);
   assert.equal(await D.manda({ n: 9, pagina, imagem: foto, nav: nav(true, 'NotAllowedError'), abre }), 'falhou'); assert.equal(abertos.length, 0, 'não abre janela depois da espera: o iPhone bloqueia');
   assert.equal(await D.manda({ n: 9, pagina, imagem: foto, nav: {}, abre }), 'whatsapp');
-  assert.ok(decodeURIComponent(abertos[0]).endsWith('https://x.io/torre/?d=9'));
+  assert.ok(decodeURIComponent(abertos[0]).endsWith(`https://x.io/torre/?d=${D.codigo(9)}`));
 });
 test('imagem do desafio: diz os andares e o endereço do site, com ou sem o logo', () => {
-  for (const logo of [null, {}]) for (const [n, diz] of [[1, 'andar na Torre'], [34, 'andares na Torre']]) {
-    const textos = [], fotos = [], x = { createLinearGradient: () => ({ addColorStop() {} }), fillRect() {}, drawImage: i => fotos.push(i), fillText: t => textos.push(String(t)), measureText: () => ({ width: 600 }) };
+  for (const logo of [null, {}]) for (const [n, diz] of [[1, 'andar'], [34, 'andares']]) {
+    const textos = [], fotos = [], x = { createLinearGradient: () => ({ addColorStop() {} }), fillRect() {}, beginPath() {}, roundRect() {}, fill() {}, drawImage: i => fotos.push(i), fillText: t => textos.push(String(t)), measureText: () => ({ width: 600 }) };
     const torre = {}, c = D.desenha({ getContext: () => x }, { n, ceu: ['#000', '#fff'], torre: () => torre, logo });
-    assert.deepEqual([c.width, c.height], [1080, 1350]); assert.deepEqual(textos.slice(0, 2), [String(n), diz]);
+    assert.deepEqual([c.width, c.height], [1080, 1080]); assert.deepEqual(textos.slice(0, 2), [String(n), diz]);
     assert.ok(textos.some(t => t.includes('hrcodes.github.io/jogos'))); assert.deepEqual(fotos, logo ? [torre, logo] : [torre]);
   }
 });
