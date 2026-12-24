@@ -68,6 +68,7 @@
     return liberado;
   }
 
+  const esquece = () => { try { localStorage.removeItem(CHAVE); localStorage.removeItem(GUARDADAS); } catch (e) { /* sem storage */ } };
   const volta = () => root.location.href.split('#')[0].split('?')[0];
   const limpaEmail = e => { const l = String(e || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(l) ? l : ''; };
   root.Loja = {
@@ -82,7 +83,7 @@
     aberta: () => aberta,
     email: () => email,
     cartao: () => (aberta || email
-      ? { titulo: 'Derrote o Kraken!', texto: `O Kraken aterrorizou a Ilha dos Patos. Por ${preco || PRECO_PADRAO} você libera o 7º mar, onde o monstro espera, e os modos Médio e Impossível, com os 7 mares cada. Será que você vence o Kraken no Impossível? Pagamento único, sem anúncios, por Pix ou cartão.`, compra: true }
+      ? { titulo: 'Derrote o Kraken!', texto: `O Kraken aterrorizou a Ilha dos Patos. Por ${preco || PRECO_PADRAO} você libera o 7º mar, onde o monstro espera, e os modos Médio e Impossível, com os 7 mares cada. Será que você vence o Kraken no Impossível? Pagamento único, sem anúncios, por Pix ou cartão. Não gostou? Devolvemos em até 7 dias: hrogamesx@gmail.com`, compra: true }
       : { titulo: 'Em breve!', texto: `O 7º mar e os modos Médio e Impossível abrem logo, com um pagamento único de ${preco || PRECO_PADRAO}. Enquanto isso, que tal bater o recorde de moedas nos ${GRATIS} primeiros mares?`, compra: false }),
     aoMudar: f => ouvintes.push(f),
     async entraGoogle() {
@@ -129,7 +130,7 @@
     async sai() {
       await sb.auth.signOut();
       email = ''; liberado = false;
-      try { localStorage.removeItem(CHAVE); localStorage.removeItem(GUARDADAS); } catch (e) { /* sem storage */ }
+      esquece();
       avisa();
     },
     // cria a cobrança e devolve o link do Mercado Pago (o jogo abre atrás da trava para adultos)
@@ -153,6 +154,7 @@
     if (email && !liberado) buscaFases(); else avisa();
   });
   carregaConfig();
+  const devolucao = () => { if (email && root.Devolucao) root.Devolucao.confere({ sb, jogo: JOGO, tabela: 'barquinho_fases', liberado: () => liberado, limpa: esquece }); };
   root.Loja.pronto = confere();                     // termina quando o login (inclusive a volta do Google) já foi lido
-  if (/[?&](status|collection_status)=approved/.test(root.location.search)) esperaPagamento();
+  if (/[?&](status|collection_status)=approved/.test(root.location.search)) esperaPagamento(); else root.Loja.pronto.then(devolucao);   // compra devolvida? (comum/devolucao.js)
 })(window);
