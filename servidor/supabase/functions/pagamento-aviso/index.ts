@@ -5,7 +5,7 @@
 // Segredos: MP_ACCESS_TOKEN (obrigatório) e MP_WEBHOOK_SECRET (opcional; se existir, confere a assinatura x-signature).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { avalia, leAviso, vale } from "./regras.mjs";
+import { atrasado, avalia, devolvido, leAviso, vale } from "./regras.mjs";
 
 const COMPRADORES: Record<string, string> = { batalha: "batalha_compradores", barquinho: "barquinho_compradores", monstros: "monstros_compradores" };
 const ok = (msg = "ok", status = 200) => new Response(msg, { status });
@@ -28,24 +28,25 @@ Deno.serve(async (req) => {
   try { corpo = await req.json(); } catch { /* aviso sem corpo */ }
   const aviso = leAviso(corpo, u.searchParams);
   if (!aviso) return ok("ignorado");
-  const { id, assinado } = aviso;
+  const { id: avisado, assinado } = aviso;
 
   const segredo = Deno.env.get("MP_WEBHOOK_SECRET");
   if (segredo && !(await assinaturaValida(req, assinado, segredo))) return ok("assinatura", 401);
   const mp = Deno.env.get("MP_ACCESS_TOKEN");
   if (!mp) return ok("sem token", 503);
 
-  const r = await fetch(`https://api.mercadopago.com/v1/payments/${id}`, { headers: { Authorization: `Bearer ${mp}` } });
+  const r = await fetch(`https://api.mercadopago.com/v1/payments/${avisado}`, { headers: { Authorization: `Bearer ${mp}` } });
   if (!r.ok) return ok("pagamento nao encontrado", 502);
-  const pg = await r.json();
+  const pg = await r.json(), id = String(pg.id);                                  // o número que vale é o do Mercado Pago
   const [jogo, email] = String(pg.external_reference || "").split("|");
   const tabela = COMPRADORES[jogo];
   if (!tabela || !email) return ok("referencia");
 
   const servico = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: antes, error: e1 } = await servico.from("pagamentos").select("aprovado_em").eq("id", id).maybeSingle();
+  const { data: antes, error: e1 } = await servico.from("pagamentos").select("aprovado_em, mp_em").eq("id", id).maybeSingle();
   const { data: cfg, error: e2 } = await servico.from("jogos").select("preco").eq("slug", jogo).single();
   if (e1 || e2) return ok("erro ao ler", 500);                                   // 500: o Mercado Pago tenta de novo
+  if (atrasado(pg, antes)) return ok("atrasado");
   const { libera, grava } = avalia(pg, antes, cfg.preco), dono = email.toLowerCase();
   const { error: e3 } = await servico.from("pagamentos").upsert({ id, jogo, email: dono, ...grava, atualizado_em: new Date().toISOString() });
   if (e3) return ok("erro ao gravar", 500);
@@ -53,11 +54,13 @@ Deno.serve(async (req) => {
   const entrega = (pagamento_id: string) => servico.from(tabela).upsert({ email: dono, pagamento_id }, { onConflict: "email", ignoreDuplicates: true });
   if (libera) return (await entrega(id)).error ? ok("erro ao liberar", 500) : ok("liberado");
 
-  // não vale (ou deixou de valer): tira a compra feita com este pagamento; se a pessoa tem outro que vale, fica com ele
+  if (!devolvido(pg.status, pg.status_detail)) return ok("registrado");
+
+  // devolvido: tira a compra feita com este pagamento; se a pessoa tem outro que vale, fica com ele
   const { error: e4 } = await servico.from(tabela).delete().eq("pagamento_id", id);
   const { data: outros, error: e5 } = await servico.from("pagamentos").select("id, status, detalhe").eq("jogo", jogo).eq("email", dono).not("aprovado_em", "is", null);
   if (e4 || e5) return ok("erro ao tirar", 500);
   const outro = (outros || []).find((p) => vale(p.status, p.detalhe));
   if (outro && (await entrega(outro.id)).error) return ok("erro ao religar", 500);
-  return ok("registrado");
+  return ok("devolvido");
 });

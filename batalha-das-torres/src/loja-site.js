@@ -147,5 +147,5 @@
   carregaConfig();
   const devolucao = () => { if (email && root.Devolucao) root.Devolucao.confere({ sb, jogo: JOGO, tabela: 'batalha_fases', liberado: () => liberado, limpa: esquece }); };
   root.Loja.pronto = confere();                     // termina quando o login (inclusive a volta do Google) já foi lido
-  if (/[?&](status|collection_status)=approved/.test(root.location.search)) esperaPagamento(); else root.Loja.pronto.then(devolucao);   // compra devolvida? (comum/devolucao.js)
+  if (!liberado && /[?&](status|collection_status)=approved/.test(root.location.search)) esperaPagamento(); else root.Loja.pronto.then(devolucao);   // compra devolvida? (comum/devolucao.js)
 })(window);
