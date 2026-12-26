@@ -4035,7 +4035,7 @@ void main() {
   const resultado = (n, amigo) => n > amigo ? { venceu: true, titulo: 'Você derrotou seu amigo!', dica: `${n} × ${amigo}` } : { venceu: false, titulo: 'Continue tentando!', dica: amigo === n ? 'Empatou! Falta 1 maçã' : amigo + 1 - n === 1 ? 'Falta 1 maçã' : `Faltam ${amigo + 1 - n} maçãs` };
   const texto = (n, { recorde, amigo } = {}) => amigo ? `TE VENCI! 🏆 Fiz ${macas(n)} e você, ${amigo}.\nQuer revanche? 😏` : `${recorde ? 'Olha o meu recorde no jogo da Cobra' : 'Olha o que eu fiz no jogo da Cobra'}: ${macas(n)}! 🐍\nDuvido que você me passe 😏`;
 
-  // lendaria: o nome do que é Lendário na partida, ou nada. pares: os quadradinhos da cobra e do campo, um de cada lado do número
+  // lendaria: o nome do que é Lendário na partida, ou nada. pares: os quadradinhos da cobra e do campo, lado a lado no canto de baixo, à direita
   // a imagem, em pé: cenário atrás, número enorme em cima, a cobra com a coroa no meio e a marca embaixo. Com `amigo`, vira a da vitória
   function desenha(canvas, { n, recorde, amigo, lendaria, pares = [], fundo, recorte = [.38125, .075, .2375, .5278], foto, logo }) {
     const L = canvas.width = 1080, A = canvas.height = 1350, x = canvas.getContext('2d'), PE = 1222, OURO = '#ffd257', ESC = '#2b1d00';
@@ -4054,8 +4054,8 @@ void main() {
       letra(String(n), L / 2, recorde ? 372 : 350, 350, 960, '#fff'); letra(n === 1 ? 'maçã' : 'maçãs', L / 2, recorde ? 458 : 440, 88, 700, '#fff');
     }
     x.shadowBlur = 0; x.shadowOffsetY = 0; x.shadowColor = 'transparent';
-    if (lendaria) { x.font = '600 40px Fredoka, sans-serif'; const t = 'LENDÁRIA: ' + lendaria, w = x.measureText(t).width + 64; x.fillStyle = ESC; x.beginPath(); x.roundRect(L / 2 - w / 2, 1000, w, 66, 33); x.fill(); x.lineWidth = 4; x.strokeStyle = OURO; x.stroke(); letra(t, L / 2, 1047, 40, 900, OURO); }
-    pares.forEach((im, i) => { const q = 168, X = i ? L - 48 - q : 48, Y = amigo ? 306 : recorde ? 176 : 154; x.save(); x.beginPath(); x.roundRect(X, Y, q, q, 38); x.save(); x.clip(); x.drawImage(im, X, Y, q, q); x.restore(); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke(); x.restore(); });
+    if (lendaria) { x.font = '600 40px Fredoka, sans-serif'; const t = 'LENDÁRIA: ' + lendaria, w = x.measureText(t).width + 64, M = pares.length ? Math.min(L / 2, 714 - w / 2) : L / 2; x.fillStyle = ESC; x.beginPath(); x.roundRect(M - w / 2, 1000, w, 66, 33); x.fill(); x.lineWidth = 4; x.strokeStyle = OURO; x.stroke(); letra(t, M, 1047, 40, 900, OURO); }
+    pares.forEach((im, i) => { const q = 144, X = L - 44 - q - (i ? 0 : q + 14), Y = 928; x.save(); x.beginPath(); x.roundRect(X, Y, q, q, 38); x.save(); x.clip(); x.drawImage(im, X, Y, q, q); x.restore(); x.lineWidth = 7; x.strokeStyle = '#fff'; x.stroke(); x.restore(); });
     x.fillStyle = OURO; x.beginPath(); x.roundRect(L / 2 - 310, 1092, 620, 104, 52); x.fill(); letra(amigo ? 'Quer revanche?' : 'Consegue me passar?', L / 2, 1161, 54, 560, ESC);
     x.fillStyle = '#06263d'; x.fillRect(0, PE, L, A - PE); x.textAlign = 'left'; letra('HRO Games X', logo ? 158 : 50, 1304, 54, 460, '#fff'); if (logo) x.drawImage(logo, 50, 1244, 84, 85); x.textAlign = 'right'; letra('hrogamesx.com.br', L - 50, 1301, 40, 420, '#4fd1ff');
     if (lendaria) { x.lineWidth = 22; x.strokeStyle = OURO; x.strokeRect(11, 11, L - 22, A - 22); }
