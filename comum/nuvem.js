@@ -8,13 +8,14 @@
   const TABELA = 'progresso', ESPERA = 1500;
 
   function cria({ sb, jogo, le, poe, junta }) {
-    let uid = null, tudo = false, timer = null, enviado = '', entrando = null;
+    let uid = null, tudo = false, timer = null, enviado = '', entrando = null, lido = false, lendo = false;
     const ouvintes = [];
     const avisa = () => ouvintes.forEach(f => { try { f(); } catch (e) { /* um ouvinte com erro não para os outros */ } });
 
     async function sobe() {
       clearTimeout(timer); timer = null;
       if (!uid) return;
+      if (!lido) { if (!lendo) entrando = entra(uid); return entrando; }  // nunca sobe por cima de um progresso que não conseguiu ler: tenta ler de novo
       const dados = le(), texto = JSON.stringify(dados);
       if (texto === enviado) return;
       try {
@@ -24,7 +25,7 @@
     }
 
     async function entra(id) {
-      uid = id; enviado = '';
+      uid = id; enviado = ''; lido = false; lendo = true;
       let nuvem = {};
       try {
         const [p, a] = await Promise.all([
@@ -32,9 +33,12 @@
           sb.from('acesso_total').select('email').maybeSingle(),
         ]);
         if (uid !== id) return;                                       // saiu da conta no meio
+        if (p.error) return;                                          // o banco não respondeu: não é o mesmo que "não tem progresso"
         nuvem = (p.data && p.data.dados) || {};
         tudo = !!a.data;
+        lido = true;
       } catch (e) { return; }                                         // sem rede: fica com o do aparelho
+      finally { if (uid === id) lendo = false; }
       const antes = JSON.stringify(le());
       poe(junta(le(), nuvem, tudo));
       await sobe();
@@ -43,18 +47,18 @@
 
     const muda = sessao => {
       const id = sessao && sessao.user && sessao.user.id;
-      if (!id) { uid = null; tudo = false; return; }
+      if (!id) { uid = null; tudo = lido = lendo = false; return; }
       if (id !== uid) entrando = entra(id);
     };
     // fora do aviso do login: chamar o Supabase dentro dele pode travar o login
     sb.auth.onAuthStateChange((evento, sessao) => root.setTimeout(() => muda(sessao), 0));
-    if (root.document) root.document.addEventListener('visibilitychange', () => { if (root.document.hidden && timer) sobe(); });
+    if (root.document) root.document.addEventListener('visibilitychange', () => { if (root.document.hidden ? timer : uid && !lido) sobe(); });
 
     return {
       mudou() { if (uid) { clearTimeout(timer); timer = root.setTimeout(sobe, ESPERA); } },
       aoMudar: f => ouvintes.push(f),
       tudo: () => tudo,
-      conectado: () => !!uid,
+      conectado: () => !!uid && lido,
       pronto: () => entrando || Promise.resolve(),
       sobe,
     };

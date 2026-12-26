@@ -54,3 +54,13 @@ test('melhores: o maior valor de cada chave', () => {
   assert.deepStrictEqual(N.melhores({ 1: 3, 2: 1 }, { 2: 2, 5: 1 }), { 1: 3, 2: 2, 5: 1 });
   assert.equal(N.maior('4', undefined), 4);
 });
+
+// o banco falhar não é o mesmo que "não tem progresso": subir por cima apagaria o da conta
+for (const [como, falha] of [['devolve erro', async () => ({ data: null, error: { message: 'fora' } })], ['cai a rede', async () => { throw new Error('rede'); }]]) test('leitura que ' + como + ' não apaga o progresso da conta; na próxima mudança lê de novo e junta', async () => {
+  let local = { fase: 0 }, ruim = true; const f = falso({ linha: { dados: { fase: 12 } } }), de = f.sb.from;
+  f.sb.from = t => t === 'progresso' ? { ...de(t), select: () => ({ eq: () => ({ maybeSingle: () => ruim ? falha() : de(t).select().eq().maybeSingle() }) }) } : de(t);
+  const n = N.cria({ sb: f.sb, jogo: 't', le: () => local, poe: d => { local = d; }, junta: (a, b) => ({ fase: N.maior(a.fase, b.fase) }) });
+  f.entra('u'); await espera(); await n.pronto(); assert.equal(f.gravados.length, 0); assert.equal(n.conectado(), false);
+  local = { fase: 1 }; await n.sobe(); assert.equal(f.gravados.length, 0, 'ainda sem ler: não grava');
+  ruim = false; await n.sobe(); assert.equal(local.fase, 12); assert.equal(f.gravados.at(-1).dados.fase, 12); assert.ok(n.conectado());
+});
