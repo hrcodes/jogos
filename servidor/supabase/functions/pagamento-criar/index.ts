@@ -26,6 +26,7 @@ Deno.serve(async (req) => {
   const { data: u, error: eu } = await servico.auth.getUser(token);
   const email = u?.user?.email?.toLowerCase();
   if (eu || !email) return responde({ erro: "login" }, 401);
+  if (email.includes("|")) return responde({ erro: "email" }, 400);                 // separa os campos da referência: pagaria e não receberia
 
   let jogo = "", item = "";
   try { const c = await req.json(); jogo = String(c.jogo || ""); item = String(c.item || ""); } catch { /* corpo vazio */ }

@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
   const pg = await r.json(), id = String(pg.id);                                  // o número que vale é o do Mercado Pago
   const [jogo, email, item, sobra] = String(pg.external_reference || "").split("|");
   const porItem = POR_ITEM[jogo], tabela = porItem ? porItem.compras : COMPRADORES[jogo];
-  if (!tabela || !email || !!item !== !!porItem || sobra !== undefined) return ok("referencia");
+  if (!tabela || !email || !!item !== !!porItem || sobra !== undefined) { if (pg.status === "approved") console.error("aprovado sem referência válida, devolver:", id); return ok("referencia"); }
 
   const servico = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: antes, error: e1 } = await servico.from("pagamentos").select("aprovado_em, mp_em").eq("id", id).maybeSingle();

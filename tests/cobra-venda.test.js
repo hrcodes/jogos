@@ -21,6 +21,7 @@ test('não cobra: item que não existe, fora de venda, venda fechada, já compra
     [{ chaves: ['arco'] }, { jogo: 'cobra', item: 'vulcao' }, [403, { erro: 'venda_fechada' }]], [{ chaves: ['vulcao'] }, { jogo: 'cobra', item: 'todas' }, [403, { erro: 'venda_fechada' }]], [{ chaves: ['arco'] }, { jogo: 'cobra', item: 'todas' }, [403, { erro: 'venda_fechada' }]],
     [{ tem: ['vulcao'] }, { jogo: 'cobra', item: 'vulcao' }, [200, { ja_comprou: true }]], [{ tem: ['todas'] }, { jogo: 'cobra', item: 'vulcao' }, [200, { ja_comprou: true }]], [{ caiu: true }, { jogo: 'cobra', item: 'vulcao' }, [500, { erro: 'erro' }]]]) {
     const a = criar(c); assert.deepEqual(await a.pede(corpo), esperado, JSON.stringify([c, corpo])); assert.equal(a.pedidos.length, 0); }
+  for (const jogo of ['cobra', 'monstros']) { const a = criar({ email: 'a|b@x.co' }); assert.deepEqual(await a.pede({ jogo, item: 'vulcao' }), [400, { erro: 'email' }]); assert.equal(a.pedidos.length, 0); }
   const b = criar({ tem: ['vulcao'] }); assert.equal((await b.pede({ jogo: 'cobra', item: 'todas' }))[0], 200, 'quem tem uma pode levar o pacote, pelo preço cheio'); assert.equal(b.pedidos[0].items[0].unit_price, 19.9);
 });
 test('os outros jogos continuam iguais: jogo completo, sem item e com as mesmas formas de pagar', async () => {
