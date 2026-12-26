@@ -40,7 +40,7 @@ body{overflow:hidden;background:linear-gradient(#ff9e7d,#ffe9c9);color:#fff;font
 @keyframes respira{to{transform:translateY(-8px)}}
 #pausa-b{position:absolute;top:max(18px,env(safe-area-inset-top));right:18px;width:48px;height:48px;border:0;border-radius:50%;background:#0003;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 #pausa-b::before,#pausa-b::after{content:"";width:6px;height:18px;border-radius:3px;background:#fff}
-.tela{display:flex;flex-direction:column;align-items:center;padding:max(26px,env(safe-area-inset-top)) 22px max(24px,env(safe-area-inset-bottom));animation:entra .3s}
+.tela{display:flex;flex-direction:column;align-items:center;padding:max(26px,env(safe-area-inset-top)) 22px calc(44px + env(safe-area-inset-bottom)*.5);animation:entra .3s}
 @keyframes entra{from{opacity:0}}
 .tela{overflow-y:auto;touch-action:pan-y}.tela>*{flex-shrink:0}.tela .meio{flex:1}
 h1,.gr{font-size:clamp(64px,20vw,104px);font-weight:700;line-height:1;text-shadow:0 5px 0 #0003}
@@ -96,5 +96,6 @@ button:focus-visible,a:focus-visible{outline:4px solid #06263d;outline-offset:3p
 <script src="src/desafio.js?v=4"></script>
 <script src="src/som.js?v=1"></script>
 <script src="src/main.js?v=2"></script>
+<script src="../comum/marca.js?v=1"></script>
 </body>
 </html>

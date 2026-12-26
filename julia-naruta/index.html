@@ -86,7 +86,7 @@
   .pad { position: fixed; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; }
   .joy-zone { position: fixed; left: 0; right: 110px; top: 30%; bottom: 0; z-index: 2; }   /* área do direcional */
   body:not(.sequencia) .pad.esq { display: none; }   /* cruz de setas: só na fase 4 */
-  .pad.esq { left: max(10px, env(safe-area-inset-left)); display: grid;
+  .pad.esq { left: max(10px, env(safe-area-inset-left)); bottom: calc(40px + env(safe-area-inset-bottom) * .5); display: grid;   /* acima da marca d'água */
     grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(3, 46px); gap: 4px; }
   .pad.dir { right: max(10px, env(safe-area-inset-right)); display: flex; flex-direction: column; gap: 10px; align-items: flex-end; }
   .pad button { border: 2px solid rgba(255,255,255,.7); background: rgba(60,20,0,.35); color: #fff;
@@ -199,5 +199,6 @@
 <script src="src/tronco.js?v=2026120211"></script>
 <script src="src/levels.js?v=2026120211"></script>
 <script src="src/main.js?v=2026120312"></script>
+<script src="../comum/marca.js?v=1"></script>
 </body>
 </html>
