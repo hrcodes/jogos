@@ -7,7 +7,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { atrasado, avalia, devolvido, leAviso, vale } from "./regras.mjs";
 
-const COMPRADORES: Record<string, string> = { batalha: "batalha_compradores", barquinho: "barquinho_compradores", monstros: "monstros_compradores" };
+const COMPRADORES: Record<string, string> = { batalha: "batalha_compradores", barquinho: "barquinho_compradores", monstros: "monstros_compradores", ninja: "ninja_compradores" };
 const ok = (msg = "ok", status = 200) => new Response(msg, { status });
 
 async function assinaturaValida(req: Request, id: string, segredo: string) {
