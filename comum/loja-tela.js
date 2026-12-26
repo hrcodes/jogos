@@ -1,6 +1,7 @@
 /* A janela da compra: entrar (Google ou e-mail e senha), pagar e "já comprei". A conta e o banco ficam em loja-conta.js.
  * O link do pagamento passa por uma trava para adultos (uma conta de vezes).
  *   const Tela = LojaTela.cria({ conta, jogo, titulo, liberou, aoFechar })
+ * titulo e liberou podem ser funções. Na venda por item, Tela.compra(item) diz o que a pessoa quer levar.
  *   Tela.compra() e Tela.jaComprei() abrem a janela já no passo certo; Tela.minhaConta() mostra o e-mail e o Sair.
  * Cores: variáveis --lc-fundo, --lc-texto, --lc-botao, --lc-sombra e --lc-titulo (fonte), com padrão aqui. */
 (function (root) {
@@ -29,8 +30,8 @@
     naoexiste: 'Não achei conta com esse e-mail.', codigo: 'Código errado ou vencido.', erro: 'Não deu certo agora. Tente de novo.', venda_fechada: 'A venda abre em breve!', rede: 'Não deu para conferir agora. Tente de novo daqui a pouco.' };
 
   function cria({ conta, jogo, titulo, liberou, aoFechar = () => {} }) {
-    const d = root.document, css = d.createElement('style'); css.textContent = CSS; d.head.append(css);
-    const tela = d.createElement('div'); tela.className = 'lc'; tela.hidden = true; tela.setAttribute('role', 'dialog'); tela.setAttribute('aria-modal', 'true'); tela.setAttribute('aria-label', titulo);
+    const diz = x => typeof x === 'function' ? x() : x, d = root.document, css = d.createElement('style'); css.textContent = CSS; d.head.append(css);
+    const tela = d.createElement('div'); tela.className = 'lc'; tela.hidden = true; tela.setAttribute('role', 'dialog'); tela.setAttribute('aria-modal', 'true'); tela.setAttribute('aria-label', diz(titulo));
     tela.innerHTML = `<div class="lc-c"><h2></h2>
       <div data-p="entrar"><p>Peça para um adulto entrar.</p><div class="lc-d"><button class="lc-b" data-f="google">Entrar com o Google</button><button class="lc-b leve" data-f="comEmail">Usar e-mail e senha</button></div></div>
       <div data-p="email"><div class="lc-d"><input name="email" type="email" inputmode="email" placeholder="Seu e-mail" autocomplete="email" autocapitalize="off" spellcheck="false" aria-label="Seu e-mail"><input name="senha" type="password" placeholder="Senha (6 ou mais)" autocomplete="current-password" aria-label="Senha"></div>
@@ -49,7 +50,7 @@
     function vai(p) {
       passo = p; root.clearTimeout(relogio);
       for (const e of tela.querySelectorAll('[data-p]')) e.hidden = e.dataset.p !== p;
-      const e = conta.email(); $('h2').textContent = conta.liberado() ? 'Jogo completo!' : titulo;
+      const e = conta.email(); $('h2').textContent = conta.liberado() && !conta.itens ? 'Jogo completo!' : diz(titulo);
       $('[data-f=pagar]').textContent = `Pagar ${conta.preco()} (Pix ou cartão)`;
       $('.lc-e').textContent = e ? `Entrou como ${e}` : ''; $('[data-f=sair]').hidden = !e || p === 'adulto'; tela.hidden = false;
       const c = $(`[data-p=${p}] input`); if (c) c.focus();
@@ -62,7 +63,9 @@
 
     async function entrou() {
       intencao.tira(); msg('Procurando sua compra…'); vai('conta');
-      if (await conta.restaura()) return fecha();
+      const tem = await conta.restaura();
+      if (conta.itens && quer === 'restaura') { if (tela.hidden) return; vai('conta'); return msg(conta.falhou() ? ERROS.rede : tem ? 'Suas compras já estão no jogo.' : naoAchou()); }
+      if (tem) return fecha();
       if (!['aberta', 'fechada'].includes(conta.venda())) await conta.carregaVenda();
       if (tela.hidden) return; const v = conta.venda(); vai(v === 'aberta' ? 'pagar' : 'conta');
       msg(conta.falhou() ? ERROS.rede : quer === 'restaura' ? naoAchou() : { aberta: '', fechada: ERROS.venda_fechada }[v] ?? ERROS.rede);
@@ -86,7 +89,7 @@
     }
     const F = {
       fecha,
-      google: () => ocupado('google', async () => { msg('Abrindo o Google…'); intencao.poe(quer); if (await conta.entraGoogle() !== 'ok') { intencao.tira(); msg(ERROS.erro); } }),
+      google: () => ocupado('google', async () => { msg('Abrindo o Google…'); intencao.poe(conta.itens ? quer + '|' + conta.alvo() : quer); if (await conta.entraGoogle() !== 'ok') { intencao.tira(); msg(ERROS.erro); } }),
       comEmail: () => { msg(''); vai('email'); },
       entrar: () => ocupado('entrar', async () => resposta(await conta.entraSenha(campo('email').value, campo('senha').value), 'cadastro', 'Digite aqui para confirmar o e-mail.')),
       criar: () => ocupado('criar', async () => resposta(await conta.criaConta(campo('email').value, campo('senha').value), 'cadastro', 'Digite aqui para confirmar.')),
@@ -102,13 +105,13 @@
 
     let ja = conta.liberado();
     conta.aoMudar(() => {
-      if (!conta.liberado() || ja) return; ja = true;
-      const v = d.createElement('div'); v.className = 'lc-festa'; v.setAttribute('role', 'status'); v.textContent = liberou; d.body.append(v); root.setTimeout(() => v.remove(), 6000);
+      if (!conta.liberado() || ja || (conta.itens && !conta.alvo())) return; ja = true;
+      const v = d.createElement('div'); v.className = 'lc-festa'; v.setAttribute('role', 'status'); v.textContent = diz(liberou); d.body.append(v); root.setTimeout(() => v.remove(), 6000);
       if (tela.hidden) aoFechar(true); else if (passo !== 'codigo' && passo !== 'nova') fecha();   // no meio da senha nova: fecha depois de salvar
     });
-    const abre = q => { quer = q; msg(''); if (conta.liberado()) return vai('conta'); if (!conta.email()) return vai('entrar'); if (q === 'restaura') return entrou(); vai('pagar'); F.pagar(); };
-    conta.pronto.then(() => { const q = intencao.tira(); if (q && conta.email() && !conta.liberado()) { quer = q; entrou(); } });   // voltou do Google
-    return { compra: () => abre('compra'), jaComprei: () => abre('restaura'), minhaConta: () => { msg(''); vai('conta'); }, aberta: () => !tela.hidden };
+    const abre = (q, item) => { quer = q; msg(''); if (conta.itens) { conta.quer(item); ja = conta.liberado(); if (q === 'restaura') return conta.email() ? entrou() : vai('entrar'); } if (conta.liberado()) return vai('conta'); if (!conta.email()) return vai('entrar'); if (q === 'restaura') return entrou(); vai('pagar'); F.pagar(); };
+    conta.pronto.then(() => { const [q, item] = (intencao.tira() || '').split('|'); if (q && conta.itens) { conta.quer(item); ja = conta.liberado(); } if (q && conta.email() && (!conta.liberado() || q === 'restaura' && conta.itens)) { quer = q; entrou(); } });   // voltou do Google
+    return { compra: item => abre('compra', item), jaComprei: () => abre('restaura'), minhaConta: () => { msg(''); vai('conta'); }, aberta: () => !tela.hidden };
   }
   const api = { cria, pergunta };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LojaTela = api;
