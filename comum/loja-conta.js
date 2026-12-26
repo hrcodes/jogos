@@ -43,10 +43,11 @@
       return true;
     }
     // o que sumiu do banco só sai do aparelho se houve devolução: login de outra conta ou erro nosso não tira nada de ninguém
+    // (e só logo ao abrir, porque recarrega: no meio da partida fica para a próxima vez)
     async function buscaItens() {
       const l = await pede(); falhou = !l; if (!l) return abriu();
       const novas = Object.fromEntries(l.map(x => [x.item, x.chave])), sumiram = Object.keys(chaves).filter(k => !novas[k]); let tirou = false;
-      if (sumiram.length) { tirou = !!root.Devolucao && await root.Devolucao.houve({ sb, jogo }); if (!tirou) for (const k of sumiram) novas[k] = chaves[k]; }
+      if (sumiram.length) { tirou = !!root.Devolucao && root.performance.now() < 8000 && await root.Devolucao.houve({ sb, jogo }); if (!tirou) for (const k of sumiram) novas[k] = chaves[k]; }
       if (JSON.stringify(novas) !== JSON.stringify(chaves)) { chaves = novas; guarda.poe(GUARDADO, JSON.stringify(chaves)); avisa(); }
       if (tirou) root.Devolucao.mostra(() => root.location.reload());
       return abriu();

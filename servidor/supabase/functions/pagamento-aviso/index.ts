@@ -10,7 +10,7 @@ import { atrasado, avalia, devolvido, leAviso, vale } from "./regras.mjs";
 
 const COMPRADORES: Record<string, string> = { batalha: "batalha_compradores", barquinho: "barquinho_compradores", monstros: "monstros_compradores", ninja: "ninja_compradores" };
 // jogos que vendem por item: a compra é (email, item), e "todas" vale por todos
-const POR_ITEM: Record<string, { itens: string; compras: string }> = { cobra: { itens: "cobra_itens", compras: "cobra_compras" } };
+const POR_ITEM: Record<string, { itens: string; compras: string; chaves: string; presente: string }> = { cobra: { itens: "cobra_itens", compras: "cobra_compras", chaves: "cobra_chaves", presente: "arco" } };
 const ok = (msg = "ok", status = 200) => new Response(msg, { status });
 
 async function assinaturaValida(req: Request, id: string, segredo: string) {

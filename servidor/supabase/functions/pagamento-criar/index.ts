@@ -11,7 +11,7 @@ const CORS = {
 };
 const COMPRADORES: Record<string, string> = { batalha: "batalha_compradores", barquinho: "barquinho_compradores", monstros: "monstros_compradores", ninja: "ninja_compradores" };
 // jogos que vendem por item: a compra é (email, item), e "todas" vale por todos
-const POR_ITEM: Record<string, { itens: string; compras: string }> = { cobra: { itens: "cobra_itens", compras: "cobra_compras" } };
+const POR_ITEM: Record<string, { itens: string; compras: string; chaves: string; presente: string }> = { cobra: { itens: "cobra_itens", compras: "cobra_compras", chaves: "cobra_chaves", presente: "arco" } };
 const responde = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
@@ -44,6 +44,10 @@ Deno.serve(async (req) => {
     const { data: tem, error } = await servico.from(porItem.compras).select("item").eq("email", email);
     if (error) return responde({ erro: "erro" }, 500);                            // sem saber o que a pessoa tem, não cobra
     if ((tem || []).some((c) => c.item === item || c.item === "todas")) return responde({ ja_comprou: true });
+    // sem a chave no banco a pessoa pagaria e não receberia: não vende
+    const [{ data: ch }, { data: todos }] = await Promise.all([servico.from(porItem.chaves).select("item"), servico.from(porItem.itens).select("item")]);
+    const entrega = item === "todas" ? [...(todos || []).map((t) => t.item).filter((t) => t !== "todas"), porItem.presente] : [item];
+    if (!entrega.every((e) => (ch || []).some((c) => c.item === e))) return responde({ erro: "venda_fechada" }, 403);
     venda = { id: `${jogo}-${item}`, titulo: `${cfg.nome} - ${i.nome}`, preco: i.preco, ref: `${jogo}|${email}|${item}` };
   } else {
     const { data: ja } = await servico.from(tabela).select("email").eq("email", email).maybeSingle();

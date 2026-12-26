@@ -3,10 +3,10 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const ler = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
 // a função pagamento-criar inteira, com banco e Mercado Pago de mentira
-function criar({ aberta = true, tem = [], caiu = false, item = {}, email = 'Mae@x.co' } = {}) {
+function criar({ aberta = true, tem = [], caiu = false, item = {}, chaves = ['vulcao', 'arco'], email = 'Mae@x.co' } = {}) {
   const js = require('node:module').stripTypeScriptTypes(ler('servidor/supabase/functions/pagamento-criar/index.ts').replace(/^import .*$/gm, '')), pedidos = []; let atende;
   const b = { jogos: [{ slug: 'cobra', nome: 'Cobra', preco: 4.9, venda_aberta: aberta, url: 'https://x/' }, { slug: 'monstros', nome: 'Monstros', preco: 4.9, venda_aberta: true, url: 'https://x/' }], monstros_compradores: [],
-    cobra_itens: [{ item: 'vulcao', nome: 'Vulcão', preco: 4.9, a_venda: true, ...item }, { item: 'todas', nome: 'Todas', preco: 19.9, a_venda: true }], cobra_compras: tem.map(i => ({ email: 'mae@x.co', item: i })) };
+    cobra_itens: [{ item: 'vulcao', nome: 'Vulcão', preco: 4.9, a_venda: true, ...item }, { item: 'todas', nome: 'Todas', preco: 19.9, a_venda: true }], cobra_compras: tem.map(i => ({ email: 'mae@x.co', item: i })), cobra_chaves: chaves.map(i => ({ item: i })) };
   const from = t => { const f = [], acha = () => b[t].filter(l => f.every(g => g(l))), q = { select: () => q, eq: (k, v) => (f.push(l => l[k] === v), q), single: async () => ({ data: acha()[0] || null }), maybeSingle: async () => ({ data: acha()[0] || null }), then: ok => ok(caiu ? { data: null, error: {} } : { data: acha(), error: null }) }; return q; };
   new Function('Deno', 'createClient', 'fetch', js)({ env: { get: () => 'x' }, serve: f => { atende = f; } }, () => ({ from, auth: { getUser: async () => ({ data: { user: { email } } }) } }), async (u, o) => { pedidos.push(JSON.parse(o.body)); return { ok: true, json: async () => ({ init_point: 'https://www.mercadopago.com.br/x' }) }; });
   return { pedidos, pede: async corpo => { const r = await atende(new Request('https://x/f', { method: 'POST', headers: { Authorization: 'Bearer t' }, body: JSON.stringify(corpo) })); return [r.status, await r.json()]; } };
@@ -18,6 +18,7 @@ test('cobrança por item: preço e nome vêm do banco, a referência leva o item
 });
 test('não cobra: item que não existe, fora de venda, venda fechada, já comprado, dono do pacote ou banco fora do ar', async () => {
   for (const [c, corpo, esperado] of [[{}, { jogo: 'cobra' }, [400, { erro: 'item' }]], [{}, { jogo: 'cobra', item: 'arco' }, [400, { erro: 'item' }]], [{ item: { a_venda: false } }, { jogo: 'cobra', item: 'vulcao' }, [403, { erro: 'venda_fechada' }]], [{ aberta: false }, { jogo: 'cobra', item: 'vulcao' }, [403, { erro: 'venda_fechada' }]],
+    [{ chaves: ['arco'] }, { jogo: 'cobra', item: 'vulcao' }, [403, { erro: 'venda_fechada' }]], [{ chaves: ['vulcao'] }, { jogo: 'cobra', item: 'todas' }, [403, { erro: 'venda_fechada' }]], [{ chaves: ['arco'] }, { jogo: 'cobra', item: 'todas' }, [403, { erro: 'venda_fechada' }]],
     [{ tem: ['vulcao'] }, { jogo: 'cobra', item: 'vulcao' }, [200, { ja_comprou: true }]], [{ tem: ['todas'] }, { jogo: 'cobra', item: 'vulcao' }, [200, { ja_comprou: true }]], [{ caiu: true }, { jogo: 'cobra', item: 'vulcao' }, [500, { erro: 'erro' }]]]) {
     const a = criar(c); assert.deepEqual(await a.pede(corpo), esperado, JSON.stringify([c, corpo])); assert.equal(a.pedidos.length, 0); }
   const b = criar({ tem: ['vulcao'] }); assert.equal((await b.pede({ jogo: 'cobra', item: 'todas' }))[0], 200, 'quem tem uma pode levar o pacote, pelo preço cheio'); assert.equal(b.pedidos[0].items[0].unit_price, 19.9);
@@ -33,8 +34,8 @@ test('banco: venda fechada, tabelas travadas, e nenhuma chave escrita no reposit
 
 // a conta (comum/loja-conta.js) vendendo por item, com um Supabase de mentira
 const respira = () => new Promise(r => setTimeout(r, 15)), K = i => ({ item: i, chave: 'k-' + i });
-function conta({ email = 'a@b.co', linhas = [], pagos = [], guardado = null, busca = '' } = {}) {
-  const caixa = new Map(guardado ? [['cobra.pago', JSON.stringify(guardado)]] : []), r = { linhas, pagos, caiu: false, corpos: [], recarregou: 0, avisou: 0, caixa }, w = { URLSearchParams, performance: { now: () => 1 }, setTimeout: f => setImmediate(f), location: { href: 'https://x.io/cobra/', search: busca, reload: () => r.recarregou++ }, localStorage: { getItem: k => caixa.get(k) ?? null, setItem: (k, v) => caixa.set(k, v), removeItem: k => caixa.delete(k) } };
+function conta({ email = 'a@b.co', linhas = [], pagos = [], guardado = null, busca = '', agora = 1 } = {}) {
+  const caixa = new Map(guardado ? [['cobra.pago', JSON.stringify(guardado)]] : []), r = { linhas, pagos, caiu: false, corpos: [], recarregou: 0, avisou: 0, caixa }, w = { URLSearchParams, performance: { now: () => agora }, setTimeout: f => setImmediate(f), location: { href: 'https://x.io/cobra/', search: busca, reload: () => r.recarregou++ }, localStorage: { getItem: k => caixa.get(k) ?? null, setItem: (k, v) => caixa.set(k, v), removeItem: k => caixa.delete(k) } };
   const resp = d => Promise.resolve(r.caiu ? { data: null, error: {} } : { data: d, error: null });
   w.supabase = { createClient: () => ({ from: t => ({ select: () => t === 'cobra_chaves' ? resp(r.linhas) : t === 'cobra_itens' ? resp([{ item: 'vulcao', preco: 4.9 }, { item: 'todas', preco: 19.9 }]) : { eq: () => t === 'pagamentos' ? resp(r.pagos) : { maybeSingle: () => resp({ preco: 4.9, venda_aberta: true }) } } }),
     auth: { getSession: async () => ({ data: { session: email ? { user: { email } } : null } }), onAuthStateChange() {}, signOut: async () => ({}) }, functions: { invoke: async (n, o) => { r.corpos.push(o.body); return { data: { ja_comprou: true } }; } } }) };
@@ -53,6 +54,7 @@ test('comprou outra: a espera do pagamento só termina com o item certo', async 
 test('estorno de uma tira só ela e avisa; internet ruim, erro ou outra conta não tiram nada', async () => {
   const g = { vulcao: 'k-vulcao', mar: 'k-mar' }, a = conta({ guardado: g, linhas: [K('mar')], pagos: [{ status: 'refunded' }] }); await a.c.pronto; await respira(); assert.deepEqual([a.c.chave('vulcao'), a.c.chave('mar'), a.avisou, a.recarregou], ['', 'k-mar', 1, 1]);
   const b = conta({ guardado: g, linhas: [K('mar')], pagos: [{ status: 'approved' }] }); await b.c.pronto; await respira(); assert.deepEqual([b.c.chave('vulcao'), b.avisou], ['k-vulcao', 0]);
+  const d = conta({ guardado: g, linhas: [K('mar')], pagos: [{ status: 'refunded' }], agora: 9000 }); await d.c.pronto; await respira(); assert.deepEqual([d.c.chave('vulcao'), d.recarregou], ['k-vulcao', 0], 'já está jogando: fica para a próxima vez');
   const c = conta({ guardado: g }); c.caiu = true; await c.c.pronto; await respira(); assert.deepEqual([c.c.chave('mar'), c.avisou, c.c.falhou()], ['k-mar', 0, true]);
 });
 test('o site guarda os arquivos da Cobra no aparelho uma vez só: o sw.js não copia .bin', () => { assert.match(ler('sw.js'), /\\\.\(mp4\|[^)]*\|bin\)\$/); });
