@@ -15,6 +15,11 @@ test('todo jogo inclui o convite e chama no final', () => {
   }
 });
 
+test('a Capivara (um arquivo só) convida na última fase', () => {
+  const t = ler('capivara-street/index.html');
+  assert.ok(t.indexOf('comum/convite.js') > 0 && t.includes('if (ult && !perdeuLuta && window.Convite) window.Convite.mostra('));
+});
+
 test('só pergunta uma vez se a pessoa ainda está no final (o último pedido vale)', async () => {
   const quem = []; mostra(() => { quem.push('a'); return false; }, 5); mostra(() => { quem.push('b'); return false; }, 5);
   await espera(40); assert.deepEqual(quem, ['b']);

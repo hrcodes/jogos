@@ -51,7 +51,8 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
   no rodapé (decisão do Helder, 2026-12-02: sem cookie e sem dado pessoal, não é obrigatório).
 - Fases (2026-12-02): cada jogo manda `<Jogo> F<n>: começou`, `perdeu` e `venceu` (com fase e modo) — mostra
   até onde as pessoas chegam e onde travam. Tentar de novo depois de perder não conta como novo começo. Em
-  jogo novo: uma função `conta(acao)` igual à dos outros dois.
+  jogo novo: uma função `conta(acao)` igual à dos outros dois. A Capivara Street, que tem 1000 fases, só conta marcos
+  (`Capivara: passou da fase 1, 3, 5, 10, 20, 50, 100…`), para não gastar a cota de eventos do plano grátis.
 - Direcional de celular (2026-12-02): `comum/joystick.js`, o mesmo para todos os jogos — bolinha que nasce onde o
   dedo encosta, em vez de botões de seta. Jogo novo com movimento usa ele.
 - Cartão do link (2026-12-03): foto, título e descrição que aparecem ao mandar o site no WhatsApp são as tags `og:` do
@@ -101,6 +102,7 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
 | Batalha das Torres | `batalha-das-torres/` | completo (2026-12-12): estratégia de ligar castelos, 100 fases (8 à mão + 92 geradas) em 10 mundos, ajuda uma vez por fase, torres, artilharia, tanques e aviões; vídeo de propaganda; Three.js guardado na pasta |
 | Ataque dos Monstros | `ataque-dos-monstros/` | completo (2026-12-24): os brinquedos protegem o sono da criança; 30 fases, 15 monstros e o Rei Papão; 10 grátis e o resto pago, com as fases pagas fora deste repositório; vídeo de propaganda |
 | Torre | `torre/` | completo (2026-12-24): 100% grátis; empilhar andares com um toque, sem fim, com "Desafiar um amigo" |
+| Capivara Street | `capivara-street/` | completo (2026-12-26): 100% grátis; atravessar a rua até a família, 1000 fases, uma novidade a cada 100 (trem, rio, moto, semáforo, chuva, neblina, jacaré, ambulância), com "Desafiar um amigo"; pasta gerada fora deste repositório, não edite à mão |
 | Cobra | `cobra/` | completo (2026-12-26): a cobrinha ultrarrealista; 6 terrenos grátis, liberados jogando, e 8 Lendárias pagas (uma por R$ 4,90 ou todas por R$ 19,90), que ficam aqui trancadas; pasta gerada fora deste repositório, não edite à mão |
 
 **Julia-Naruta** — prévia do vídeo de propaganda ([em pé](julia-naruta/video/saida/propaganda.mp4) · [deitado](julia-naruta/video/saida/propaganda-16x9.mp4)):
