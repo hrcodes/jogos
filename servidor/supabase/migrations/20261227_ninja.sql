@@ -21,6 +21,7 @@ create policy "só quem comprou lê as fases pagas" on public.ninja_fases for se
 -- o site só lê; quem escreve é o servidor
 revoke all on public.ninja_compradores, public.ninja_fases from anon, authenticated;
 grant select on public.ninja_compradores, public.ninja_fases to authenticated;
+grant all on public.ninja_compradores, public.ninja_fases to service_role;
 
 insert into public.jogos (slug, nome, preco, fases_gratis, venda_aberta, url)
 values ('ninja', 'Ninja das Sombras', 4.90, 5, false, 'https://hrogamesx.com.br/ninja-das-sombras/');
