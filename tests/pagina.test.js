@@ -189,7 +189,7 @@ test('cartão do link (WhatsApp): título, descrição e foto que existe e é le
 });
 
 // lançou jogo novo? ponha o card em primeiro na vitrine dele, com NEW (só os personalizados não têm), e aponte o aviso "NOVO" para ele
-const NOVO = 'cobra', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'], GRATIS = ['torre'];
+const NOVO = 'cobra', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'], GRATIS = ['cobra', 'torre'], SO_SKINS = ['cobra']   /* o jogo todo é grátis e só vende skins */;
 const vitrine = c => { const i = html.indexOf(`<section class="vitrine ${c}"`); return html.slice(i, html.indexOf('</section>', i)); };
 const jogosDe = c => [...vitrine(c).matchAll(/<a href="([^"/]+)\/"/g)].map(m => m[1]);
 
@@ -202,10 +202,9 @@ test('ordem das vitrines: personalizados, em destaque (começam grátis) e, por 
 
 test('"Jogos em destaque": diz que começa grátis; o preço aparece uma vez, na frase da seção, e é o mesmo da loja de cada jogo; os cards não falam em número de fases grátis', () => {
   const LOJAS = { 'ataque-dos-monstros': 'src/loja.js', 'batalha-das-torres': 'src/loja-site.js', 'barquinho-3d': 'src/loja-site.js' };
-  assert.deepEqual(jogosDe('comece').sort(), ['cobra', ...Object.keys(LOJAS)].sort());   // a Cobra vende por Lendária: preços no banco e no catálogo dela
+  assert.deepEqual(jogosDe('comece').sort(), Object.keys(LOJAS).sort());
   const precos = vitrine('comece').match(/R\$&nbsp;[\d,]+/g); assert.equal(precos.length, 1);
   for (const [j, f] of Object.entries(LOJAS)) assert.equal(ler(`${j}/${f}`).match(/\bPRECO(?:_PADRAO)? = 'R\$(?:\\u00a0|\s)([\d,]+)'/)[1], precos[0].split(';')[1], j);
-  assert.match(ler('cobra/index.html'), /4[.,]9/);
   assert.ok(vitrine('comece').includes('>Jogos em destaque</h2>') && vitrine('comece').includes('Comece grátis:'));
   assert.ok(!/fases grátis/.test(html));
 });
@@ -213,7 +212,7 @@ test('"Jogos em destaque": diz que começa grátis; o preço aparece uma vez, na
 test('"100% grátis": só jogo sem loja, que abre e joga, desafia um amigo e no fim convida para um pago e para o site', () => {
   assert.deepEqual(jogosDe('gratis'), GRATIS);
   const pagos = jogosDe('comece');
-  for (const j of GRATIS) {
+  for (const j of GRATIS.filter(j => !SO_SKINS.includes(j))) {
     const t = ler(`${j}/index.html`);
     assert.ok(!/supabase|loja/i.test(t), `${j}: tem loja`);
     assert.ok(t.includes('>Desafiar um amigo</button>') && t.includes('src/desafio.js'), j);
