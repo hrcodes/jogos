@@ -11,7 +11,7 @@ const UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website
 const html = ler('index.html');
 
 test('Umami no head da vitrine e de cada jogo', () => {
-  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html', 'barquinho-3d/index.html', 'batalha-das-torres/index.html', 'ataque-dos-monstros/index.html', 'torre/index.html', 'cobra/index.html']) {
+  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html', 'barquinho-3d/index.html', 'batalha-das-torres/index.html', 'ataque-dos-monstros/index.html', 'torre/index.html', 'cobra/index.html', 'capivara-street/index.html']) {
     const t = ler(f);
     const i = t.indexOf(UMAMI);
     assert.ok(i > 0 && i < t.indexOf('</head>'), `${f} sem o script do Umami no head`);
@@ -20,7 +20,7 @@ test('Umami no head da vitrine e de cada jogo', () => {
 
 test('eventos do Umami nos cliques da vitrine', () => {
   for (const ev of ['Abriu encomenda', 'WhatsApp: Quero o meu', 'Instagram', 'LinkedIn', 'E-mail',
-    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Jogar: Barquinho 3D', 'Jogar: Batalha das Torres', 'Jogar: Ataque dos Monstros', 'Jogar: Torre', 'Jogar: Cobra', 'Vídeo: Ataque dos Monstros', 'Vídeo: Batalha das Torres', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta', 'Vídeo: Barquinho 3D'])
+    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Jogar: Barquinho 3D', 'Jogar: Batalha das Torres', 'Jogar: Ataque dos Monstros', 'Jogar: Torre', 'Jogar: Cobra', 'Jogar: Capivara Street', 'Vídeo: Ataque dos Monstros', 'Vídeo: Batalha das Torres', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta', 'Vídeo: Barquinho 3D'])
     assert.ok(html.includes(`data-umami-event="${ev}"`), `falta o evento "${ev}"`);
   // cada card de jogo: todo link de jogo tem evento
   for (const m of html.matchAll(/<a href="([\w-]+\/)"([^>]*)>/g))
@@ -189,7 +189,7 @@ test('cartão do link (WhatsApp): título, descrição e foto que existe e é le
 });
 
 // lançou jogo novo? ponha o card em primeiro na vitrine dele, com NEW (só os personalizados não têm), e aponte o aviso "NOVO" para ele
-const NOVO = 'cobra', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'], GRATIS = ['cobra', 'torre'], SO_SKINS = ['cobra']   /* o jogo todo é grátis e só vende skins */;
+const NOVO = 'capivara-street', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'], GRATIS = ['capivara-street', 'cobra', 'torre'], SO_SKINS = ['cobra']   /* o jogo todo é grátis e só vende skins */;
 const vitrine = c => { const i = html.indexOf(`<section class="vitrine ${c}"`); return html.slice(i, html.indexOf('</section>', i)); };
 const jogosDe = c => [...vitrine(c).matchAll(/<a href="([^"/]+)\/"/g)].map(m => m[1]);
 
@@ -212,7 +212,13 @@ test('"Jogos em destaque": diz que começa grátis; o preço aparece uma vez, na
 test('"100% grátis": só jogo sem loja, que abre e joga, desafia um amigo e no fim convida para um pago e para o site', () => {
   assert.deepEqual(jogosDe('gratis'), GRATIS);
   const pagos = jogosDe('comece');
-  for (const j of GRATIS.filter(j => !SO_SKINS.includes(j))) {
+  // a Capivara é um arquivo só e escreve os convites na hora: os links saem do código dela
+  const cap = ler('capivara-street/index.html'), jogos = cap.match(/NOMES = \{([^}]+)\}/)[1];
+  assert.ok(!/supabase|loja/i.test(cap), 'capivara-street: tem loja');
+  assert.ok(cap.includes("'Desafiar um amigo'") && cap.includes('wa.me/?text='), 'capivara-street: desafiar');
+  assert.ok(cap.includes("SITE = 'https://hrogamesx.com.br/'") && cap.includes('<a class="todos" href="${SITE}"') && cap.includes('>Conheça nossos outros jogos</a>') && cap.includes('href="${SITE}${j}/"'), 'capivara-street: convite para o site e para os jogos');
+  for (const p of pagos) assert.ok(jogos.includes(p), `capivara-street: falta o convite para ${p}`);
+  for (const j of GRATIS.filter(j => !SO_SKINS.includes(j) && j !== 'capivara-street')) {
     const t = ler(`${j}/index.html`);
     assert.ok(!/supabase|loja/i.test(t), `${j}: tem loja`);
     assert.ok(t.includes('>Desafiar um amigo</button>') && t.includes('src/desafio.js'), j);
