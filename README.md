@@ -101,6 +101,7 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
 | Batalha das Torres | `batalha-das-torres/` | completo (2026-12-12): estratégia de ligar castelos, 100 fases (8 à mão + 92 geradas) em 10 mundos, ajuda uma vez por fase, torres, artilharia, tanques e aviões; vídeo de propaganda; Three.js guardado na pasta |
 | Ataque dos Monstros | `ataque-dos-monstros/` | completo (2026-12-24): os brinquedos protegem o sono da criança; 30 fases, 15 monstros e o Rei Papão; 10 grátis e o resto pago, com as fases pagas fora deste repositório; vídeo de propaganda |
 | Torre | `torre/` | completo (2026-12-24): 100% grátis; empilhar andares com um toque, sem fim, com "Desafiar um amigo" |
+| Cobra | `cobra/` | completo (2026-12-26): a cobrinha ultrarrealista; 6 terrenos grátis, liberados jogando, e 8 Lendárias pagas (uma por R$ 4,90 ou todas por R$ 19,90), que ficam aqui trancadas; pasta gerada fora deste repositório, não edite à mão |
 
 **Julia-Naruta** — prévia do vídeo de propaganda ([em pé](julia-naruta/video/saida/propaganda.mp4) · [deitado](julia-naruta/video/saida/propaganda-16x9.mp4)):
 
