@@ -22,3 +22,5 @@ ataque-dos-monstros/video/node_modules
 # app Android: www/ é gerado por npm run web; build do Gradle
 apps/batalha-das-torres/www/
 apps/batalha-das-torres/node_modules/
+# fases pagas: só no banco
+pago.json

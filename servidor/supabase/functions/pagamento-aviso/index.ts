@@ -3,11 +3,12 @@
 // com o valor certo e a referência "<jogo>|<email>" que o pagamento-criar gravou. Devolvido ou contestado: tira o acesso.
 // A contestação chega por um tópico próprio, ligado no painel do Mercado Pago (Webhooks > Contestações).
 // Segredos: MP_ACCESS_TOKEN (obrigatório) e MP_WEBHOOK_SECRET (opcional; se existir, confere a assinatura x-signature).
+// Ao subir: verify_jwt = false (o Mercado Pago não manda login; com true, os jogos à venda param de liberar) e junto com regras.mjs.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { atrasado, avalia, devolvido, leAviso, vale } from "./regras.mjs";
 
-const COMPRADORES: Record<string, string> = { batalha: "batalha_compradores", barquinho: "barquinho_compradores", monstros: "monstros_compradores" };
+const COMPRADORES: Record<string, string> = { batalha: "batalha_compradores", barquinho: "barquinho_compradores", monstros: "monstros_compradores", ninja: "ninja_compradores" };
 const ok = (msg = "ok", status = 200) => new Response(msg, { status });
 
 async function assinaturaValida(req: Request, id: string, segredo: string) {

@@ -52,7 +52,7 @@ test('os três jogos pagos conferem a devolução, e a tela de compra diz o praz
 // a função inteira, com banco e Mercado Pago de mentira
 function servidor() {
   const fonte = ler('servidor/supabase/functions/pagamento-aviso/index.ts').replace(/^import .*$/gm, ''), js = require('node:module').stripTypeScriptTypes(fonte);
-  const b = { jogos: [{ slug: 'monstros', preco: 4.9 }], pagamentos: [], monstros_compradores: [], mp: {}, cai: '' }; let atende;
+  const b = { jogos: [{ slug: 'monstros', preco: 4.9 }, { slug: 'ninja', preco: 4.9 }], pagamentos: [], monstros_compradores: [], ninja_compradores: [], mp: {}, cai: '' }; let atende;
   const tabela = t => { let linhas = () => b[t], f = [], op = null; const erro = () => b.cai === t + ':' + (op || 'select') ? {} : null, acha = () => linhas().filter(l => f.every(g => g(l)));
     const q = { select: () => q, eq: (k, v) => (f.push(l => l[k] === v), q), not: (k, _, v) => (f.push(l => (l[k] ?? null) !== v), q), delete: () => (op = 'delete', q),
       maybeSingle: async () => ({ data: acha()[0] || null, error: erro() }), single: async () => ({ data: acha()[0], error: erro() }),
@@ -78,4 +78,10 @@ test('servidor: pendente, atrasado ou preço antigo não tiram; falha do banco p
 test('voltou do pagamento já com o jogo aberto: confere a devolução; e o app Android não leva isso', () => {
   for (const f of ['batalha-das-torres/src/loja-site.js', 'barquinho-3d/src/loja-site.js', 'comum/loja-conta.js']) assert.match(ler(f), /if \(!liberado && \/\[\?&\]\(status/, f);
   const { adapta } = require('../apps/batalha-das-torres/scripts/monta-www.js'); assert.doesNotMatch(adapta(ler('batalha-das-torres/index.html')), /devolucao/);
+});
+test('Ninja das Sombras: compra libera, devolução tira, e não mistura com os outros jogos', async () => {
+  const b = await servidor(), n = { external_reference: 'ninja|Mae@x.co' }; assert.deepEqual(await b.avisa(31, n), [200, 'liberado']); assert.deepEqual([b.ninja_compradores.map(c => c.email), b.tem()], [['mae@x.co'], '']);
+  await b.avisa(31, { ...n, status: 'refunded', date_last_updated: '2026-12-30T00:00:00Z' }); assert.equal(b.ninja_compradores.length, 0);
+  const mapa = f => ler(`servidor/supabase/functions/${f}/index.ts`).match(/COMPRADORES[^{]*(\{[^}]*\})/)[1]; assert.equal(mapa('pagamento-criar'), mapa('pagamento-aviso'), 'as duas funções conhecem os mesmos jogos');
+  const m = ler('servidor/supabase/migrations/20261227_ninja.sql'); assert.equal(m.match(/enable row level security/g).length, 2); assert.match(m, /'ninja', 'Ninja das Sombras', 4\.90, 5, false/); assert.match(m, /revoke all/);
 });
