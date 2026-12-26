@@ -125,7 +125,7 @@ h1 span{color:var(--luz);text-shadow:0 4px 0 #c96a12,0 8px 0 var(--roxo2),0 12px
 #licao .balao{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:16px;width:max-content;max-width:calc(100vw - 150px);padding:12px 20px;border-radius:22px;background:var(--claro);color:var(--roxo);font-size:clamp(17px,4.8vh,22px);line-height:1.2;box-shadow:0 6px 0 #a99be8,0 14px 30px #0008}
 #licao .balao.novo{animation:balao .4s var(--mola)}@keyframes balao{from{opacity:0;transform:translate(-50%,30px) scale(.9)}}
 #licao .balao .botao{pointer-events:auto;color:#fff;font-size:20px;padding:8px 20px 10px;min-height:44px;white-space:nowrap;flex:none}
-#pular{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));pointer-events:auto;min-height:44px;padding:0 14px;text-decoration:underline;opacity:.85}
+#pular{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(38px + env(safe-area-inset-bottom)*.5);pointer-events:auto;min-height:44px;padding:0 14px;text-decoration:underline;opacity:.85}
 
 #vira{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;justify-content:center;gap:26px;background:var(--fundo);font:400 28px/1.2 var(--titulo);text-align:center}
 #vira i{width:74px;height:128px;border:6px solid var(--claro);border-radius:16px;position:relative;animation:vira 2.2s var(--mola) infinite}#vira i::after{content:"";position:absolute;left:50%;bottom:6px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--luz)}
@@ -200,5 +200,6 @@ h1 span{color:var(--luz);text-shadow:0 4px 0 #c96a12,0 8px 0 var(--roxo2),0 12px
 <script src="src/cenario.js?v=1"></script>
 <script src="src/animacoes.js?v=1"></script>
 <script src="src/main.js?v=3"></script>
+<script src="../comum/marca.js?v=1"></script>
 </body>
 </html>

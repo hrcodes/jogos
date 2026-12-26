@@ -10,3 +10,4 @@
 | Vitrine: seção "Jogos em destaque" (começam grátis), com o preço na frase da seção, sem número de fases grátis | publicado em 2026-12-24 | `README.md`, "Seções" |
 | Seção "100% grátis" | publicado em 2026-12-24, com a Torre; faltam Junta Monstrinhos, Encaixe de Blocos e Palavra do Dia | `README.md`, "Seções" |
 | Torre, com "Desafiar um amigo" (imagem, texto e link que abre o desafio) | publicado em 2026-12-24 | `torre/README.md` |
+| Marca d'água (logo e hrogamesx.com.br) em todos os jogos | publicado em 2026-12-26; falta o app Android da Batalha | `README.md`, "Marca d'água" |

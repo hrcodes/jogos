@@ -12,6 +12,7 @@ test('index do app: sem Umami, sem convite, loja antes do main', () => {
   const h = fs.readFileSync(path.join(www, 'index.html'), 'utf8');
   assert.ok(!h.includes('umami'), 'sobrou o Umami');
   assert.ok(!h.includes('convite.js'), 'sobrou o convite do site');
+  assert.ok(!h.includes('marca.js'), 'sobrou a marca d\'água, que não vai no www');
   const loja = h.indexOf('loja.js'), main = h.indexOf('src/main.js');
   assert.ok(loja > 0 && loja < main, 'loja.js precisa vir antes do main.js');
   const edicao = h.indexOf('edicao.js'), atualiza = h.indexOf('atualiza.js');
