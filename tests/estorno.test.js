@@ -52,11 +52,11 @@ test('os três jogos pagos conferem a devolução, e a tela de compra diz o praz
 // a função inteira, com banco e Mercado Pago de mentira
 function servidor() {
   const fonte = ler('servidor/supabase/functions/pagamento-aviso/index.ts').replace(/^import .*$/gm, ''), js = require('node:module').stripTypeScriptTypes(fonte);
-  const b = { jogos: [{ slug: 'monstros', preco: 4.9 }, { slug: 'ninja', preco: 4.9 }], pagamentos: [], monstros_compradores: [], ninja_compradores: [], mp: {}, cai: '' }; let atende;
+  const b = { jogos: [{ slug: 'monstros', preco: 4.9 }, { slug: 'ninja', preco: 4.9 }, { slug: 'cobra', preco: 4.9 }], pagamentos: [], monstros_compradores: [], ninja_compradores: [], cobra_compras: [], cobra_itens: [{ item: 'vulcao', preco: 4.9, preco_min: 4.9 }, { item: 'galaxia', preco: 4.9, preco_min: 4.9 }, { item: 'todas', preco: 29.9, preco_min: 19.9 }], mp: {}, cai: '' }; let atende;
   const tabela = t => { let linhas = () => b[t], f = [], op = null; const erro = () => b.cai === t + ':' + (op || 'select') ? {} : null, acha = () => linhas().filter(l => f.every(g => g(l)));
     const q = { select: () => q, eq: (k, v) => (f.push(l => l[k] === v), q), not: (k, _, v) => (f.push(l => (l[k] ?? null) !== v), q), delete: () => (op = 'delete', q),
       maybeSingle: async () => ({ data: acha()[0] || null, error: erro() }), single: async () => ({ data: acha()[0], error: erro() }),
-      upsert: async (n, o = {}) => { op = 'upsert'; if (erro()) return { error: {} }; const k = o.onConflict || 'id', a = b[t].find(l => l[k] === n[k]); if (!a) b[t].push({ ...n }); else if (!o.ignoreDuplicates) Object.assign(a, n); return { error: null }; },
+      upsert: async (n, o = {}) => { op = 'upsert'; if (erro()) return { error: {} }; const k = (o.onConflict || 'id').split(','), a = b[t].find(l => k.every(c => l[c] === n[c])); if (!a) b[t].push({ ...n }); else if (!o.ignoreDuplicates) Object.assign(a, n); return { error: null }; },
       then: ok => { const e = erro(), l = acha(); if (op === 'delete' && !e) b[t] = b[t].filter(x => !l.includes(x)); ok({ data: l, error: e }); } }; return q; };
   return regras.then(r => {
     new Function('Deno', 'createClient', 'fetch', 'atrasado', 'avalia', 'devolvido', 'leAviso', 'vale', js)({ env: { get: k => k === 'MP_WEBHOOK_SECRET' ? '' : 'x' }, serve: f => { atende = f; } }, () => ({ from: tabela }), async u => { const p = b.mp[u.split('/').pop()]; return { ok: !!p, json: async () => p }; }, r.atrasado, r.avalia, r.devolvido, r.leAviso, r.vale);
@@ -84,4 +84,12 @@ test('Ninja das Sombras: compra libera, devolução tira, e não mistura com os 
   await b.avisa(31, { ...n, status: 'refunded', date_last_updated: '2026-12-30T00:00:00Z' }); assert.equal(b.ninja_compradores.length, 0);
   const mapa = f => ler(`servidor/supabase/functions/${f}/index.ts`).match(/COMPRADORES[^{]*(\{[^}]*\})/)[1]; assert.equal(mapa('pagamento-criar'), mapa('pagamento-aviso'), 'as duas funções conhecem os mesmos jogos');
   const m = ler('servidor/supabase/migrations/20261227_ninja.sql'); assert.equal(m.match(/enable row level security/g).length, 2); assert.match(m, /'ninja', 'Ninja das Sombras', 4\.90, 5, false/); assert.match(m, /revoke all/);
+});
+test('Cobra: cada item é uma compra; o estorno de um não mexe nos outros, e o preço de antes do aumento ainda vale', async () => {
+  const b = await servidor(), r = i => ({ external_reference: 'cobra|Mae@x.co|' + i }), tem = () => b.cobra_compras.map(c => c.item + c.pagamento_id).join();
+  assert.deepEqual(await b.avisa(41, r('vulcao')), [200, 'liberado']); await b.avisa(42, r('galaxia')); assert.equal(tem(), 'vulcao41,galaxia42'); assert.equal(b.pagamentos[0].item, 'vulcao');
+  await b.avisa(41, { ...r('vulcao'), status: 'refunded' }); assert.equal(tem(), 'galaxia42', 'a Galáxia não segura o Vulcão');
+  await b.avisa(43, r('vulcao')); await b.avisa(44, r('vulcao')); await b.avisa(43, { ...r('vulcao'), status: 'refunded' }); assert.equal(tem(), 'galaxia42,vulcao44', 'pagou duas vezes: fica com a outra');
+  await b.avisa(45, { ...r('todas'), transaction_amount: 4.9 }); assert.ok(!tem().includes('todas'), 'preço de uma não leva todas'); await b.avisa(46, { ...r('todas'), transaction_amount: 19.9 }); assert.ok(tem().includes('todas46'), 'link de antes do aumento');
+  for (const ref of ['cobra|mae@x.co', 'cobra|mae@x.co|arco', 'cobra|mae@x.co|vulcao|x', 'monstros|mae@x.co|vulcao', 'cobra||vulcao']) { const antes = tem(); assert.equal((await b.avisa(50, { external_reference: ref }))[0], 200, ref); assert.equal(tem(), antes, ref); assert.equal(b.tem(), '', ref); }
 });

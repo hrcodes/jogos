@@ -1,6 +1,6 @@
 /* Service worker da HRO Games X (escopo: todo o site /jogos/). Deixa o site e os jogos instaláveis e jogáveis sem internet.
    Estratégia: rede primeiro (o site no ar sempre vence, então mudança publicada chega na hora); sem rede ou com rede
-   lenta, usa o que já foi guardado. Cada arquivo do site que o navegador pede fica guardado (menos vídeos e APKs, que
+   lenta, usa o que já foi guardado. Cada arquivo do site que o navegador pede fica guardado (menos vídeos, APKs e as Lendárias da Cobra, que
    são grandes). Endereços de fora (fontes do Google, Umami) passam direto, sem guardar.
    Mudou a lista do INSTALA? Aumente a VERSAO. */
 const VERSAO = 'hro-v17-marca';
@@ -11,7 +11,7 @@ const INSTALA = [                          // guardados ao instalar, para o Bata
   'batalha-das-torres/lib/three-0.170.0.min.js', 'batalha-das-torres/lib/supabase-2.121.0.min.js',
   ...['logica-site', 'biomas', 'tutorial', 'final', 'abertura', 'loja-site', 'main'].map(n => `batalha-das-torres/src/${n}.js`),
 ];
-const guardavel = url => url.origin === self.location.origin && !/\.(mp4|apk|aab|zip|patch|bundle)$/i.test(url.pathname);
+const guardavel = url => url.origin === self.location.origin && !/\.(mp4|apk|aab|zip|patch|bundle|bin)$/i.test(url.pathname);
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSAO).then(c => Promise.all(INSTALA.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
