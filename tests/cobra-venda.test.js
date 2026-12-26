@@ -47,7 +47,7 @@ test('por item: cada um com seu preço e seu acesso; as chaves ficam no aparelho
   const b = conta({ email: '', guardado: { vulcao: 'k-vulcao' } }); assert.equal(b.c.chave('vulcao'), 'k-vulcao', 'antes da rede'); await a.c.sai(); assert.equal(a.caixa.size, 0);
 });
 test('comprou outra: a espera do pagamento só termina com o item certo', async () => {
-  const a = conta({ linhas: [K('vulcao')] }); await a.c.pronto; a.c.quer('mar'); const fim = a.c.esperaPagamento(); await respira(); a.linhas = [K('vulcao'), K('mar')]; assert.equal(await fim, true); assert.equal(a.c.chave('mar'), 'k-mar');
+  const a = conta({ linhas: [K('vulcao')] }); await a.c.pronto; a.c.quer('mar'); const fim = a.c.esperaPagamento(); await new Promise(setImmediate); a.linhas = [K('vulcao'), K('mar')]; assert.equal(await fim, true); assert.equal(a.c.chave('mar'), 'k-mar');
   const b = conta({ linhas: [K('mar')], busca: '?status=approved&external_reference=cobra%7Ca@b.co%7Cmar' }); assert.equal(b.c.alvo(), 'mar', 'pagou na mesma aba'); await b.c.pronto; assert.ok(b.c.liberado());
 });
 test('estorno de uma tira só ela e avisa; internet ruim, erro ou outra conta não tiram nada', async () => {

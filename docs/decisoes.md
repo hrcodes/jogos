@@ -21,3 +21,18 @@ Mercado Pago a cada abertura (fica de plano B, se o aviso de estorno não chegar
 
 **Falta provar.** Uma compra real devolvida, para confirmar que o aviso chega. A contestação não dá para provar assim, e o tópico
 "Contestações" precisa ser ligado no painel do Mercado Pago.
+
+## ADR 2: A Cobra vende por item, com os arquivos trancados no site (2026-12-26)
+
+**Contexto.** A Cobra vende 8 Lendárias a R$ 4,90 e o pacote a R$ 19,90. São 6,6 MB de imagens; o Helder não quer custo mensal até haver rentabilidade, e basta dificultar a cópia.
+
+**Decisão.**
+- Cada Lendária é um arquivo criptografado no próprio site (AES-GCM). O banco guarda só a chave (`cobra_chaves`), que a RLS entrega a quem tem o item ou "todas".
+- A compra é (e-mail, item), em `cobra_compras`. Preço, nome e "à venda" ficam em `cobra_itens`; `preco_min` aceita quem gerou o link antes de um aumento.
+- As duas funções de pagamento ganham o mapa `POR_ITEM`; a referência do Mercado Pago passa a ser `cobra|<email>|<item>`. O estorno tira só aquele item. Por item não há boleto (taxa de R$ 3,49).
+- `comum/loja-conta.js` e `loja-tela.js` aceitam venda por item; os outros jogos não mudam.
+- "Todas" são as 8 de hoje, quem já tem uma paga o pacote cheio, e a Arco-íris só vem no pacote.
+
+**Descartado.** Arquivos no banco ou no Supabase Storage (o tráfego grátis acaba); Railway (o uso incluído já está no fim).
+
+**Aceito.** Quem comprou consegue repassar a chave. Trocar a chave só protege versões novas.
