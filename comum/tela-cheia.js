@@ -34,25 +34,26 @@
     b.style.top = baixo ? 'auto' : `calc(${B}px + env(safe-area-inset-top))`;
     b.style.bottom = baixo ? `calc(${B}px + env(safe-area-inset-bottom))` : 'auto';
   };
-  // o botão do jogo que está no canto (visível e encostando no lugar do botão); se tiver mais de um, o mais de dentro
-  const vizinho = () => {
-    canto(); const c = b.getBoundingClientRect(); let r = null;
-    for (const s of junto) {
-      const e = d.querySelector(s); if (!e) continue;
-      const q = e.getBoundingClientRect();
-      if (!q.width || !q.height || q.bottom <= 0 || q.top >= innerHeight || getComputedStyle(e).visibility === 'hidden') continue;
-      const encosta = q.left < c.right + V && q.right > c.left - V && q.top < c.bottom + V && q.bottom > c.top - V;
-      if (!encosta && !r) continue;
-      if (!r || (abaixo ? q.bottom > r.bottom : (esq ? q.right > r.right : q.left < r.left))) r = q;
-    }
-    return r;
-  };
-  function posiciona() {
-    const r = junto.length && b.isConnected && vizinho(); if (!r) return;
-    const w = raiz.clientWidth;
+  const ao = r => {                                           // ao lado (ou abaixo) do botão do jogo r
     b.style.top = `${abaixo ? r.bottom + V : r.top + (r.height - T) / 2}px`; b.style.bottom = 'auto';
     if (esq) { b.style.left = `${abaixo ? r.left : r.right + V}px`; b.style.right = 'auto'; }
-    else { b.style.right = `${w - (abaixo ? r.right : r.left - V)}px`; b.style.left = 'auto'; }
+    else { b.style.right = `${raiz.clientWidth - (abaixo ? r.right : r.left - V)}px`; b.style.left = 'auto'; }
+  };
+  // começa no canto; se um botão do jogo (visível) está no lugar, vai para o lado dele, e repete enquanto encostar em outro
+  function posiciona() {
+    if (!junto.length || !b.isConnected) return;
+    canto();
+    const livres = junto.map(s => d.querySelector(s)).filter(e => {
+      if (!e) return false; const q = e.getBoundingClientRect();
+      return q.width && q.height && q.bottom > 0 && q.top < innerHeight && getComputedStyle(e).visibility !== 'hidden';
+    });
+    for (let mudou = true; mudou;) {
+      mudou = false; const c = b.getBoundingClientRect();
+      for (const [i, e] of livres.entries()) {
+        const q = e.getBoundingClientRect();
+        if (q.left < c.right + V && q.right > c.left - V && q.top < c.bottom + V && q.bottom > c.top - V) { ao(q); livres.splice(i, 1); mudou = true; break; }
+      }
+    }
   }
   const desenha = () => {
     const c = cheia();

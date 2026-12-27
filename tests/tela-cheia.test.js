@@ -67,9 +67,11 @@ test('data-junto: com a pausa no canto, vai para a esquerda dela; sem pausa, fic
   const longe = roda({ dataset: { junto: '#pausa' }, vizinhos: { '#pausa': caixa(150, 12) } }).b;   // pausa no meio (computador): não muda
   assert.match(longe.style.right, /^calc\(10px/);
 });
-test('data-junto com dois botões lado a lado: passa dos dois', () => {
-  const { b } = roda({ dataset: { junto: '#pausa,#som' }, vizinhos: { '#pausa': caixa(338, 8), '#som': caixa(290, 8) } });
-  assert.equal(b.style.right, `${390 - (290 - 8)}px`);
+test('data-junto com dois botões lado a lado: passa dos dois, em qualquer ordem', () => {
+  for (const junto of ['#pausa,#som', '#som,#pausa']) {
+    const { b } = roda({ dataset: { junto }, vizinhos: { '#som': caixa(338, 8), '#pausa': caixa(290, 8) } });
+    assert.equal(b.style.right, `${390 - (290 - 8)}px`, junto);
+  }
 });
 test('data-lado="abaixo": embaixo do botão, alinhado à direita dele', () => {
   const { b } = roda({ dataset: { junto: '#pausar', lado: 'abaixo' }, vizinhos: { '#pausar': caixa(334, 14) } });
