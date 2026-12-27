@@ -1,5 +1,6 @@
 // Publicação na Cloudflare: Workers só com arquivos estáticos (grátis, sem código rodando).
-// O build monta .site/ a partir do git. Publicar:  npx wrangler deploy
+// O build monta .site/ a partir do git. Cada push na main publica sozinho (Workers Builds conectado ao repo).
+// Publicar à mão, se precisar:  npx wrangler deploy
 {
   "name": "hrogamesx",
   "compatibility_date": "2026-12-01",
