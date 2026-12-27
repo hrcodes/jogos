@@ -65,6 +65,10 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
 - Marca d'água (2026-12-26): `comum/marca.js`, em todos os jogos: logo e hrogamesx.com.br embaixo, à esquerda, para todo print mostrar
   de onde é. Força média, aprovada pelo Helder; não recebe toque. Jogo novo: inclua o script no fim do `<body>` e deixe esse canto
   livre (as opções de lugar estão no arquivo). O app Android da Batalha ainda não tem.
+- Tela cheia (2026-12-27): `comum/tela-cheia.js`, em todos os jogos: ícone no canto de cima à direita que liga e desliga a tela cheia;
+  `data-junto` diz quais botões do jogo ocupam esse canto no celular, e o ícone vai para o lado deles. No iPhone, que não deixa página em
+  tela cheia, o ícone mostra os passos para pôr o jogo na Tela de Início. Cada jogo tem `manifest.webmanifest` e `icone-*.png` próprios
+  (recortes da arte em `img/`, feitos com `python3 ferramentas/icones-jogos.py`), então o ícone instalado é o do jogo.
 - Testes da vitrine e do direcional: `node --test tests/` na raiz.
 - Card com vídeo (2026-11-29, Piscina do Douglinhas): prévia muda em loop (mp4 pequeno, não GIF) e
   botão "▶ Ver vídeo" que abre o vídeo completo com som numa janela — só baixa no clique; em pé no

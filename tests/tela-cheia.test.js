@@ -3,7 +3,7 @@ const test = require('node:test'), assert = require('node:assert'), fs = require
 const raiz = path.join(__dirname, '..'), ler = f => fs.readFileSync(path.join(raiz, f), 'utf8'), fonte = ler('comum/tela-cheia.js');
 
 // página falsa: o bastante para o script rodar; `vizinhos` são os botões do jogo, com a caixa de cada um
-function roda({ dataset = {}, pode = true, app = false, vizinhos = {}, largura = 390 } = {}) {
+function roda({ dataset = {}, pode = true, app = false, vizinhos = {}, largura = 390, ua = 'Android', standalone } = {}) {
   const ouve = {}, pedidos = [];
   const novo = tag => {
     const e = { tag, style: {}, attrs: {}, ouve: {}, isConnected: false, setAttribute(k, v) { this.attrs[k] = v; }, blur() { this.focado = false; },
@@ -22,10 +22,10 @@ function roda({ dataset = {}, pode = true, app = false, vizinhos = {}, largura =
     documentElement: { clientWidth: largura, requestFullscreen(o) { pedidos.push(['entra', o]); doc.fullscreenElement = this; return Promise.resolve(); } },
     exitFullscreen() { pedidos.push(['sai']); doc.fullscreenElement = null; return Promise.resolve(); },
     body: { filhos: [], appendChild(e) { this.filhos.push(e); e.isConnected = true; } },
-    createElement: novo, addEventListener: (n, f) => { ouve[n] = f; },
+    createElement: novo, addEventListener: (n, f) => { ouve[n] = f; }, getElementById: id => doc.body.filhos.find(e => e.id === id) || null,
     querySelector: s => vizinhos[s] ? { getBoundingClientRect: () => vizinhos[s] } : null
   };
-  const w = { document: doc, innerHeight: 800, matchMedia: () => ({ matches: app }), addEventListener() {}, setInterval() {}, getComputedStyle: () => ({ visibility: 'visible' }) };
+  const w = { navigator: { userAgent: ua, standalone }, document: doc, innerHeight: 800, matchMedia: () => ({ matches: app }), addEventListener() {}, setInterval() {}, getComputedStyle: () => ({ visibility: 'visible' }) };
   w.window = w; vm.runInNewContext(fonte, w);
   return { w, doc, b: doc.body.filhos[0], ouve, pedidos };
 }
@@ -49,9 +49,24 @@ test('o toque no botão não vira jogada e não deixa o foco nele', () => {
   for (const n of ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'click']) b.ouve[n](ev);
   assert.equal(parou, 5); assert.equal(impediu, 1);
 });
-test('navegador sem tela cheia (iPhone) ou app instalado em tela cheia: não aparece', () => {
+test('navegador sem tela cheia (fora do iPhone) ou app instalado em tela cheia: não aparece', () => {
   const a = roda({ pode: false }); assert.equal(a.doc.body.filhos.length, 0); assert.equal(a.w.TelaCheia.pode, false);
   const b = roda({ app: true }); assert.equal(b.doc.body.filhos.length, 0);
+});
+test('iPhone: o botão mostra os passos da Tela de Início; aberto pelo ícone, some', () => {
+  const { b, doc, pedidos } = roda({ pode: false, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X)' });
+  assert.ok(b); b.ouve.click({ stopPropagation() {} });
+  const folha = doc.body.filhos[1]; assert.equal(folha.id, 'tela-cheia-passos'); assert.match(folha.innerHTML, /Adicionar à Tela de Início/); assert.equal(pedidos.length, 0);
+  assert.equal(roda({ pode: false, ua: 'iPhone', standalone: true }).doc.body.filhos.length, 0);
+});
+test('cada jogo tem nome e ícone próprios na Tela de Início', () => {
+  const jogos = [...new Set([...ler('index.html').matchAll(/<a href="([\w-]+)\/"/g)].map(m => m[1]))];
+  for (const j of jogos) {
+    const h = ler(j + '/index.html'), m = JSON.parse(ler(j + '/manifest.webmanifest'));
+    assert.match(h, /<link rel="manifest" href="manifest\.webmanifest">/, j); assert.match(h, /<link rel="apple-touch-icon" href="icone-apple-180\.png">/, j);
+    assert.match(h, /apple-mobile-web-app-title/, j); assert.equal(m.start_url, './', j);
+    for (const f of ['icone-apple-180.png', ...m.icons.map(i => i.src)]) assert.ok(fs.existsSync(path.join(raiz, j, f)), `${j}/${f}`);
+  }
 });
 test('o navegador recusar não quebra o jogo', () => {
   const { b, doc } = roda(); doc.documentElement.requestFullscreen = () => Promise.reject(new Error('não'));
