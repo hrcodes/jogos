@@ -1,0 +1,79 @@
+/* Botão de tela cheia da HRO Games X: um ícone pequeno no canto, igual em todos os jogos, para quem quiser jogar em tela cheia.
+ * Pedido do Helder em 2026-12-27. Liga e desliga; o ícone muda quando a tela cheia entra ou sai (também pelo Esc ou pelo voltar do celular).
+ * Onde o navegador não deixa a página ficar em tela cheia (iPhone, alguns navegadores dentro de apps), o botão nem aparece.
+ * Aberto como app instalado em tela cheia, também não aparece.
+ *
+ * Entra como script no fim do body (../comum/tela-cheia.js?v=1). Opções, na própria tag:
+ *   data-canto="direita-cima"  onde fica: direita-cima (padrão), esquerda-cima, direita-baixo, esquerda-baixo
+ *   data-junto="#pausa,#som"   botões do jogo nesse canto: quando um deles está no lugar do botão (celular), o botão vai para o lado dele
+ *   data-lado="abaixo"         vai para baixo do botão do jogo, em vez da esquerda (quando à esquerda tem barra ou placar) */
+(function () {
+  'use strict';
+  const d = document, raiz = d.documentElement;
+  const pede = raiz.requestFullscreen || raiz.webkitRequestFullscreen;
+  const sai = d.exitFullscreen || d.webkitExitFullscreen;
+  const pode = !!(d.fullscreenEnabled || d.webkitFullscreenEnabled) && !!pede && !!sai;
+  const app = !!(window.matchMedia && matchMedia('(display-mode: fullscreen)').matches);
+  const cheia = () => !!(d.fullscreenElement || d.webkitFullscreenElement);
+  window.TelaCheia = { pode: pode && !app, cheia };
+  if (!pode || app) return;
+
+  const ds = (d.currentScript || { dataset: {} }).dataset;
+  const [lado, alto] = (ds.canto || 'direita-cima').split('-'), esq = lado === 'esquerda', baixo = alto === 'baixo';
+  const junto = (ds.junto || '').split(',').map(s => s.trim()).filter(Boolean), abaixo = ds.lado === 'abaixo';
+  const T = 38, B = 10, V = 8;                               // T: tamanho; B: distância da borda; V: vão até o botão do jogo
+  const ABRE = '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>';
+  const FECHA = '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>';
+  const b = d.createElement('button');
+  b.id = 'tela-cheia-hro'; b.type = 'button';
+  b.style.cssText = `position:fixed;z-index:40;width:${T}px;height:${T}px;margin:0;padding:0;border:0;border-radius:11px;background:rgba(0,0,0,.32);color:#fff;`
+    + 'display:grid;place-items:center;cursor:pointer;opacity:.8;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;box-shadow:none;outline:none';
+  const canto = () => {
+    b.style.left = esq ? `calc(${B}px + env(safe-area-inset-left))` : 'auto';
+    b.style.right = esq ? 'auto' : `calc(${B}px + env(safe-area-inset-right))`;
+    b.style.top = baixo ? 'auto' : `calc(${B}px + env(safe-area-inset-top))`;
+    b.style.bottom = baixo ? `calc(${B}px + env(safe-area-inset-bottom))` : 'auto';
+  };
+  // o botão do jogo que está no canto (visível e encostando no lugar do botão); se tiver mais de um, o mais de dentro
+  const vizinho = () => {
+    canto(); const c = b.getBoundingClientRect(); let r = null;
+    for (const s of junto) {
+      const e = d.querySelector(s); if (!e) continue;
+      const q = e.getBoundingClientRect();
+      if (!q.width || !q.height || q.bottom <= 0 || q.top >= innerHeight || getComputedStyle(e).visibility === 'hidden') continue;
+      const encosta = q.left < c.right + V && q.right > c.left - V && q.top < c.bottom + V && q.bottom > c.top - V;
+      if (!encosta && !r) continue;
+      if (!r || (abaixo ? q.bottom > r.bottom : (esq ? q.right > r.right : q.left < r.left))) r = q;
+    }
+    return r;
+  };
+  function posiciona() {
+    const r = junto.length && b.isConnected && vizinho(); if (!r) return;
+    const w = raiz.clientWidth;
+    b.style.top = `${abaixo ? r.bottom + V : r.top + (r.height - T) / 2}px`; b.style.bottom = 'auto';
+    if (esq) { b.style.left = `${abaixo ? r.left : r.right + V}px`; b.style.right = 'auto'; }
+    else { b.style.right = `${w - (abaixo ? r.right : r.left - V)}px`; b.style.left = 'auto'; }
+  }
+  const desenha = () => {
+    const c = cheia();
+    b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (c ? FECHA : ABRE) + '</svg>';
+    b.title = c ? 'Sair da tela cheia' : 'Tela cheia';
+    b.setAttribute('aria-label', b.title);
+  };
+  // o toque no botão não vira jogada: não passa para o jogo e não deixa o botão com o foco (senão a barra de espaço o apertaria de novo)
+  for (const ev of ['pointerdown', 'touchstart', 'mousedown']) b.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'mousedown') e.preventDefault(); }, { passive: ev !== 'mousedown' });
+  b.addEventListener('keydown', e => e.stopPropagation());
+  b.addEventListener('click', e => {
+    e.stopPropagation(); b.blur();
+    try {
+      const r = cheia() ? sai.call(d) : pede.call(raiz, { navigationUI: 'hide' });
+      if (r && r.catch) r.catch(() => {});
+    } catch (erro) { /* o navegador recusou: segue sem tela cheia */ }
+  });
+  const muda = () => { desenha(); posiciona(); };
+  d.addEventListener('fullscreenchange', muda); d.addEventListener('webkitfullscreenchange', muda);
+  desenha(); canto();
+  d.body.appendChild(b);
+  // os botões do jogo aparecem e somem conforme a tela (menu, partida, pausa): confere de vez em quando
+  if (junto.length) { posiciona(); addEventListener('resize', posiciona); setInterval(posiciona, 400); }
+})();
