@@ -24,3 +24,6 @@ apps/batalha-das-torres/www/
 apps/batalha-das-torres/node_modules/
 # fases pagas: só no banco
 pago.json
+# cópia do site para a Cloudflare (node ferramentas/monta-cloudflare.mjs)
+.site/
+.wrangler/

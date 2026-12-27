@@ -1,0 +1,10 @@
+// Publicação na Cloudflare: Workers só com arquivos estáticos (grátis, sem código rodando).
+// O build monta .site/ a partir do git. Cada push na main publica sozinho (Workers Builds conectado ao repo).
+// Publicar à mão, se precisar:  npx wrangler deploy
+{
+  "name": "hrogamesx",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "build": { "command": "node ferramentas/monta-cloudflare.mjs" },
+  "assets": { "directory": ".site" }
+}
