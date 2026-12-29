@@ -1543,7 +1543,7 @@
   $('bProxima').onclick = () => comeca(Math.min(faseAtual + 1, L.FASES.length - 1));
   $('bDeNovo').onclick = () => comeca(faseAtual);
   $('bVoltaMenu').onclick = menu;
-  // "Siga a gente": Instagram, YouTube e TikTok da HRO Games X no alto do menu; abrem só depois da trava para adultos (Final.portao)
+  // "Siga a gente": Instagram, YouTube e TikTok da HRO Games X no alto do menu
   if (window.Final) {
     const ICONE = {
       insta: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="#fff" stroke="none"/></svg>',
@@ -1552,7 +1552,7 @@
     };
     const redes = [['rInsta', 'Instagram da HRO Games X', ICONE.insta, Final.INSTAGRAM], ['rYoutube', 'YouTube da HRO Games X', ICONE.youtube, Final.YOUTUBE], ['rTiktok', 'TikTok da HRO Games X', ICONE.tiktok, Final.TIKTOK]].filter(r => r[3]);
     $('redes').innerHTML = '<span class="siga">Siga a gente</span>' + redes.map(([id, nome, svg]) => `<button id="${id}" aria-label="${nome}" title="${nome}">${svg}</button>`).join('');
-    for (const [id, , , url] of redes) $(id).onclick = () => Final.portao(url, ehApp);
+    for (const [id, , , url] of redes) $(id).onclick = () => Final.abreLink(url, ehApp);
   }
 
   // ---------- loja (só no app Android) ----------
@@ -1673,7 +1673,7 @@
       });
       for (const id of ['lEmail', 'lSenha', 'lCodigo', 'lNova'])                     // tecla no campo não vira comando do jogo
         $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ({ lEmail: $('bEntrar'), lSenha: $('bEntrar'), lCodigo: $('bCodigo'), lNova: $('bNova') })[id].click(); });
-      // pagar: o link do Mercado Pago abre atrás da trava para adultos; ao voltar, o jogo confere sozinho
+      // pagar: abre o Mercado Pago direto; ao voltar, o jogo confere sozinho
       Loja.pagaSite = async () => {
         if (!Loja.email()) { Loja.mostraEntrar('compra'); return; }
         $('bCompra').disabled = true; msg('Preparando o pagamento…');
@@ -1682,7 +1682,7 @@
         if (r.ja) { msg(''); fecha(); return; }
         if (r.link) {
           msg('Depois de pagar, volte para o jogo. As fases abrem sozinhas.');
-          Final.portao(r.link, false);
+          const aba = window.open(r.link, '_blank'); if (aba) aba.opener = null; else { location.href = r.link; return; }   // aba bloqueada: vai na mesma
           if (await Loja.esperaPagamento()) { msg(''); fecha(); }
           return;
         }

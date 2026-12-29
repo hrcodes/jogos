@@ -21,18 +21,6 @@ test('totalEstrelas soma tudo e aguenta tabela vazia', () => {
   assert.strictEqual(F.totalEstrelas(null), 0);
 });
 
-test('pergunta da trava tem 3 opções diferentes e uma certa', () => {
-  for (let i = 0; i < 50; i++) {
-    const q = F.pergunta();
-    assert.strictEqual(q.opcoes.length, 3);
-    assert.strictEqual(new Set(q.opcoes).size, 3);
-    assert.ok(q.opcoes.includes(q.certa));
-    const [a, b] = q.texto.split(' × ').map(Number);
-    assert.strictEqual(a * b, q.certa);
-    assert.ok(a >= 6 && a <= 9 && b >= 6 && b <= 9);
-  }
-});
-
 test('links do final são da HRO Games X', () => {
   assert.match(F.INSTAGRAM, /^https:\/\/www\.instagram\.com\/hrogamesx\/$/);
   assert.match(F.PLAY, /^https:\/\/play\.google\.com\/store\/apps\/developer\?id=HRO\+Games$/);
@@ -42,8 +30,9 @@ test('YouTube, quando preenchido, é um endereço do youtube.com', () => {
   if (F.YOUTUBE) assert.match(F.YOUTUBE, /^https:\/\/(www\.)?youtube\.com\//);
 });
 
-test('trava: depois de errar, só tenta de novo quando a espera acabar', () => {
-  assert.strictEqual(F.podeTentar(1000, 0), true);
-  assert.strictEqual(F.podeTentar(1000, 1000 + F.ESPERA), false);
-  assert.strictEqual(F.podeTentar(1000 + F.ESPERA, 1000 + F.ESPERA), true);
+test('redes sociais abrem direto, sem conta de matemática; no app, pelo Android', () => {
+  const abas = [], w = { open: (...a) => abas.push(a), location: { href: '' } };
+  new Function('window', 'module', require('fs').readFileSync(require('path').join(__dirname, '../src/final.js'), 'utf8'))(w, undefined);
+  w.Final.abreLink(w.Final.INSTAGRAM, false); assert.deepStrictEqual(abas, [[w.Final.INSTAGRAM, '_blank', 'noopener']]); assert.strictEqual(w.location.href, '');
+  w.Final.abreLink(w.Final.YOUTUBE, true); assert.strictEqual(w.location.href, w.Final.YOUTUBE); assert.strictEqual(abas.length, 1);
 });

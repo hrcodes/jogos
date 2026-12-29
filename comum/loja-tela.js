@@ -1,16 +1,11 @@
 /* A janela da compra: entrar (Google ou e-mail e senha), pagar e "já comprei". A conta e o banco ficam em loja-conta.js.
- * O link do pagamento passa por uma trava para adultos (uma conta de vezes).
+ * O botão de pagar abre o Mercado Pago direto, sem conta de matemática no caminho (pedido do Helder em 2026-12-29).
  *   const Tela = LojaTela.cria({ conta, jogo, titulo, liberou, aoFechar })
  * titulo e liberou podem ser funções. Na venda por item, Tela.compra(item) diz o que a pessoa quer levar.
  *   Tela.compra() e Tela.jaComprei() abrem a janela já no passo certo; Tela.minhaConta() mostra o e-mail e o Sair.
  * Cores: variáveis --lc-fundo, --lc-texto, --lc-botao, --lc-sombra e --lc-titulo (fonte), com padrão aqui. */
 (function (root) {
   'use strict';
-  const ESPERA = 5000;                                               // errou a conta: segundos até vir outra
-  function pergunta(sorte = Math.random) {
-    const a = 6 + Math.floor(sorte() * 4), b = 6 + Math.floor(sorte() * 4), certa = a * b, i = Math.floor(sorte() * 3), l = [certa + a, certa - b]; l.splice(i, 0, certa);
-    return { texto: `${a} × ${b}`, certa, opcoes: l };
-  }
   const CSS = `
 .lc{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:10px;background:#0009;touch-action:none;animation:lc-f .2s}
 .lc[hidden],.lc [hidden]{display:none!important}
@@ -22,7 +17,7 @@
 .lc .lc-b:disabled::after{content:"";width:16px;height:16px;margin-left:10px;border:3px solid currentColor;border-right-color:#0000;border-radius:50%;animation:lc-g .7s linear infinite}@keyframes lc-g{to{transform:rotate(1turn)}}
 .lc input{display:block;width:100%;min-height:46px;margin-top:8px;padding:8px 12px;border-radius:14px;border:2px solid #0003;font:700 17px system-ui,sans-serif;text-align:center;color:#222;background:#fff;user-select:text;-webkit-user-select:text}
 .lc .lc-l{min-height:40px;padding:4px 10px;border:0;background:none;color:inherit;font:700 15px/1.2 inherit;text-decoration:underline;cursor:pointer}
-.lc .lc-m{min-height:1.35em;font-size:15px}.lc .lc-q{font-size:13px;opacity:.8;overflow-wrap:anywhere}.lc .lc-o{display:flex;gap:8px}
+.lc .lc-m{min-height:1.35em;font-size:15px}.lc .lc-q{font-size:13px;opacity:.8;overflow-wrap:anywhere}
 .lc-festa{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;width:max-content;max-width:90vw;padding:12px 20px;border-radius:18px;background:#18a88f;color:#fff;font:400 19px/1.25 var(--lc-titulo,system-ui);text-align:center;box-shadow:0 8px 24px #0008;animation:lc-f .3s}
 @media (orientation:landscape) and (max-height:480px){.lc-c{width:min(560px,94vw);padding:12px 18px}.lc h2{font-size:22px}.lc .lc-b{min-height:44px;margin-top:7px}.lc .lc-d{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.lc p{margin:3px 0}}
 @media (prefers-reduced-motion:reduce){.lc,.lc-c,.lc-festa{animation:none}}`;
@@ -39,23 +34,22 @@
       <div data-p="codigo"><p data-t="codigo"></p><input name="codigo" inputmode="numeric" autocomplete="one-time-code" placeholder="Código" aria-label="Código do e-mail" maxlength="10"><button class="lc-b" data-f="codigo">Confirmar</button></div>
       <div data-p="nova"><p>Escolha uma senha nova.</p><input name="nova" type="password" placeholder="Senha nova (6 ou mais)" autocomplete="new-password" aria-label="Senha nova"><button class="lc-b" data-f="nova">Salvar senha</button></div>
       <div data-p="pagar"><button class="lc-b" data-f="pagar"></button><p class="lc-q">Não gostou? Devolvemos em até 7 dias: hrogamesx@gmail.com</p></div>
-      <div data-p="adulto"><p data-t="conta"></p><div class="lc-o"></div></div>
       <div data-p="espera"><p>Pague na aba do Mercado Pago e volte aqui. O jogo abre sozinho.</p></div>
       <div data-p="conta"></div>
       <p class="lc-m" role="status"></p><p class="lc-q lc-e"></p><button class="lc-l" data-f="sair">Sair da conta</button><button class="lc-l" data-f="fecha">Voltar</button></div>`;
     d.body.append(tela);
     const $ = s => tela.querySelector(s), campo = n => $(`[name=${n}]`), msg = t => { $('.lc-m').textContent = t || ''; };
-    let passo = 'entrar', quer = 'compra', tipoCodigo = 'cadastro', relogio = 0, travadoAte = 0;
+    let passo = 'entrar', quer = 'compra', tipoCodigo = 'cadastro';
 
     function vai(p) {
-      passo = p; root.clearTimeout(relogio);
+      passo = p;
       for (const e of tela.querySelectorAll('[data-p]')) e.hidden = e.dataset.p !== p;
       const e = conta.email(); $('h2').textContent = conta.liberado() && !conta.itens ? 'Jogo completo!' : quer === 'conta' ? 'Minha conta' : diz(titulo);
       $('[data-f=pagar]').textContent = `Pagar ${conta.preco()} (Pix ou cartão)`;
-      $('.lc-e').textContent = e ? `Entrou como ${e}` : ''; $('[data-f=sair]').hidden = !e || p === 'adulto'; tela.hidden = false;
+      $('.lc-e').textContent = e ? `Entrou como ${e}` : ''; $('[data-f=sair]').hidden = !e; tela.hidden = false;
       const c = $(`[data-p=${p}] input`); if (c) c.focus();
     }
-    const fecha = () => { root.clearTimeout(relogio); if (tela.hidden) return; tela.hidden = true; for (const c of tela.querySelectorAll('input')) if (c.name !== 'email') c.value = ''; aoFechar(conta.liberado()); };
+    const fecha = () => { if (tela.hidden) return; tela.hidden = true; for (const c of tela.querySelectorAll('input')) if (c.name !== 'email') c.value = ''; aoFechar(conta.liberado()); };
     // o que a pessoa queria ao entrar: guardado porque o Google recarrega a página
     const CHAVE = jogo + '.intencao', intencao = { poe: v => { try { root.sessionStorage.setItem(CHAVE, v); } catch (e) { /* sem storage */ } }, tira: () => { try { const v = root.sessionStorage.getItem(CHAVE); root.sessionStorage.removeItem(CHAVE); return v; } catch (e) { return null; } } };
     const ocupado = async (nome, f) => { const b = $(`[data-f=${nome}]`); if (b.disabled) return; b.disabled = true; try { await f(); } finally { b.disabled = false; } };
@@ -74,19 +68,10 @@
     const pedeCodigo = (tipo, texto) => { tipoCodigo = tipo; vai('codigo'); campo('codigo').value = ''; $('[data-t=codigo]').textContent = `Mandamos um código para ${campo('email').value.trim()}. ${texto}`; msg('Não achou? Olhe no spam.'); };
     const resposta = async (r, tipo, texto) => { if (r === 'ok') return entrou(); if (r === 'codigo' || r === 'confirmar') return pedeCodigo(tipo, texto); msg(ERROS[r] || ERROS.erro); };
 
-    // trava para adultos: errou, espera uns segundos e vem outra conta
-    function adulto(link) {
-      const mostra = () => {
-        vai('adulto'); const falta = Math.ceil((travadoAte - Date.now()) / 1000), o = $('.lc-o'); msg('');
-        if (falta > 0) { o.replaceChildren(); $('[data-t=conta]').textContent = `Não é essa. Outra conta em ${falta}…`; relogio = root.setTimeout(mostra, 300); return; }
-        const q = pergunta(); $('[data-t=conta]').textContent = `Para adultos: quanto é ${q.texto}?`;
-        o.replaceChildren(...q.opcoes.map(n => { const b = d.createElement('button'); b.className = 'lc-b leve'; b.textContent = n; b.onclick = () => {
-          if (n !== q.certa) { travadoAte = Date.now() + ESPERA; return mostra(); }
-          const aba = root.open(link, '_blank'); if (aba) aba.opener = null; else { root.location.href = link; return; }   // aba bloqueada: vai na mesma
-          vai('espera'); msg('Esperando o pagamento…'); conta.esperaPagamento().then(ok => { if (!ok && passo === 'espera' && !tela.hidden) { vai('pagar'); msg('Já pagou? Pode levar alguns minutos. Depois toque em "Já comprei".'); } });
-        }; return b; }));
-      };
-      mostra();
+    // o navegador bloqueou a aba nova: o pagamento abre nesta mesma, e o Mercado Pago traz a pessoa de volta
+    function paga(link) {
+      const aba = root.open(link, '_blank'); if (aba) aba.opener = null; else { root.location.href = link; return; }
+      vai('espera'); msg('Esperando o pagamento…'); conta.esperaPagamento().then(ok => { if (!ok && passo === 'espera' && !tela.hidden) { vai('pagar'); msg('Já pagou? Pode levar alguns minutos. Depois toque em "Já comprei".'); } });
     }
     const F = {
       fecha,
@@ -97,7 +82,7 @@
       esqueci: () => ocupado('esqueci', async () => resposta(await conta.esqueci(campo('email').value), 'senha', 'Com ele você escolhe uma senha nova.')),
       codigo: () => ocupado('codigo', async () => { const r = await conta.confirmaCodigo(campo('email').value, campo('codigo').value, tipoCodigo); if (r !== 'ok') return msg(ERROS[r] || ERROS.erro); msg(''); if (tipoCodigo === 'senha') vai('nova'); else await entrou(); }),
       nova: () => ocupado('nova', async () => resposta(await conta.novaSenha(campo('nova').value))),
-      pagar: () => ocupado('pagar', async () => { msg('Preparando o pagamento…'); const r = await conta.linkPagamento(); if (tela.hidden) return; if (r.ja) return fecha(); if (r.link) return adulto(r.link); msg(ERROS[r.erro] || ERROS.erro); }),
+      pagar: () => ocupado('pagar', async () => { msg('Preparando o pagamento…'); const r = await conta.linkPagamento(); if (tela.hidden) return; if (r.ja) return fecha(); if (r.link) return paga(r.link); msg(ERROS[r.erro] || ERROS.erro); }),
       sair: () => ocupado('sair', async () => { await conta.sai(); root.location.reload(); }),        // recarrega para tirar a parte paga da memória
     };
     for (const b of tela.querySelectorAll('[data-f]')) b.onclick = () => F[b.dataset.f]();
@@ -116,6 +101,6 @@
     const minhaConta = () => { quer = 'conta'; msg(''); vai(conta.email() ? 'conta' : 'entrar'); if (!conta.email()) conta.pronto.then(() => { if (conta.email() && !tela.hidden && quer === 'conta' && passo === 'entrar') vai('conta'); }); };
     return { compra: item => abre('compra', item), jaComprei: () => abre('restaura'), minhaConta, aberta: () => !tela.hidden };
   }
-  const api = { cria, pergunta };
+  const api = { cria };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LojaTela = api;
 })(typeof window !== 'undefined' ? window : globalThis);
