@@ -21,6 +21,17 @@
     const r = rs[0];
     return { titulo: modo === 'treino' && !r.erros ? 'Aprendeu tudo!' : r.pctAcertos === 100 ? 'Perfeito!' : r.pctAcertos >= 80 ? 'Muito bom!' : 'Resultado', recado: `Tempo: ${D.tempo(a.ds)}`, ganhou: 0 };
   }
-  const api = { linha, resultado };
+  // dupla: um celularzinho com a metade em que a pessoa jogou acesa e uma setinha nela (ideia do Helder).
+  // Em pé, azul embaixo e vermelho em cima; deitado, azul à esquerda e vermelho à direita
+  const LADOS = {
+    embaixo: ['M36 34h28v17a5 5 0 0 1-5 5H41a5 5 0 0 1-5-5z', 'M92 45H74m7-7-7 7 7 7'], 'em cima': ['M36 30V13a5 5 0 0 1 5-5h18a5 5 0 0 1 5 5v17z', 'M92 19H74m7-7-7 7 7 7'],
+    'à esquerda': ['M48 30v28H29a5 5 0 0 1-5-5V35a5 5 0 0 1 5-5z', 'M36 2v18m-7-7 7 7 7-7'], 'à direita': ['M52 30v28h19a5 5 0 0 0 5-5V35a5 5 0 0 0-5-5z', 'M64 2v18m-7-7 7 7 7-7'],
+  };
+  function celular(nome, deitado) {
+    const onde = nome === 'Azul' ? (deitado ? 'à esquerda' : 'embaixo') : deitado ? 'à direita' : 'em cima', [metade, seta] = LADOS[onde];
+    const corpo = deitado ? '<rect x="20" y="26" width="60" height="36" rx="9"/>' : '<rect x="32" y="2" width="36" height="60" rx="9"/>';
+    return `<svg class="cel" viewBox="0 0 100 64" role="img" aria-label="jogou ${onde}"><g class="corpo">${corpo}</g><path class="metade" d="${metade}"/><path class="seta" d="${seta}"/></svg>`;
+  }
+  const api = { linha, resultado, celular };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Textos = api;
 })(typeof window !== 'undefined' ? window : globalThis);
