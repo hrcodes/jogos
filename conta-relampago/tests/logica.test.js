@@ -104,7 +104,7 @@ test('relatório: cada conta diz o que apareceu, o que a pessoa disse e, só se 
 });
 test('resultado: quem venceu, em dupla e no desafio; decidido no tempo mostra os décimos; parar no meio não tem vencedor', () => {
   const r = (acertos, ms) => ({ acertos, erros: 10 - acertos, pctAcertos: acertos * 10, ms }), dois = (a, b, parou) => T.resultado({ modo: 'dois', rs: [a, b], parou });
-  assert.equal(dois(r(9, 9000), r(8, 100)).titulo, 'Azul venceu!'); assert.equal(dois(r(7, 1), r(8, 9000)).titulo, 'Laranja venceu!'); assert.equal(dois(r(8, 5010), r(8, 5020)).titulo, 'Empate!');
+  assert.equal(dois(r(9, 9000), r(8, 100)).titulo, 'Azul venceu!'); assert.equal(dois(r(7, 1), r(8, 9000)).titulo, 'Vermelho venceu!'); assert.equal(dois(r(8, 5010), r(8, 5020)).titulo, 'Empate!');
   assert.match(dois(r(8, 5000), r(8, 5400)).recado, /mais rápido/); assert.equal(dois(r(9, 1), r(1, 1), true).ganhou, 0);
   const d = T.resultado({ modo: 'desafio', rs: [r(9, 20100)], amigo: { acertos: 9, ds: 204 } }); assert.equal(d.titulo, 'Você venceu!'); assert.equal(d.recado, 'Você: 9 em 20,1 s. Seu amigo: 9 em 20,4 s.');
   assert.equal(T.resultado({ modo: 'desafio', rs: [r(5, 1)], amigo: { acertos: 6, ds: 999 } }).titulo, 'Seu amigo venceu!'); assert.equal(T.resultado({ modo: 'treino', rs: [r(10, 1)] }).titulo, 'Aprendeu tudo!'); assert.equal(D.tempo(604, true), '1 min 00,4 s');
