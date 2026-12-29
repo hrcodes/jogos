@@ -265,7 +265,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   /* uma vitrine embaixo da outra: em destaque (3 grandes), grátis (5 pequenos por linha) e personalizados */
   .vitrine.pers,.vitrine.comece{padding:20px 16px}
   .card-video .new{bottom:auto;top:10px;right:10px;font-size:11px;padding:6px 9px 5px}.card-video .play{left:10px;bottom:10px;font-size:14px;padding:6px 13px}
-  .grid{grid-template-columns:1fr 1fr;gap:14px}.comece .grid{grid-template-columns:repeat(3,1fr)}.gratis .grid{grid-template-columns:repeat(5,1fr);gap:12px}.pers .grid{grid-template-columns:repeat(2,minmax(0,420px))}
+  .grid{grid-template-columns:1fr 1fr;gap:14px}.comece .grid{grid-template-columns:repeat(4,1fr)}.gratis .grid{grid-template-columns:repeat(5,1fr);gap:12px}.pers .grid{grid-template-columns:repeat(2,minmax(0,420px))}
   .card-video a{padding:12px 14px 14px;gap:4px}
   .card-video b{font-size:20px}.gratis .card-video b{font-size:16px}
   .card-video a>span:not(.jogar):not(.chamada):not(.selo):not(.selos){font-size:14px;line-height:1.45}
@@ -373,7 +373,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   </header>
   <p class="m"><b>Abriu, jogou.</b> Sem baixar nada e sem anúncios!</p>
   <button class="instalar" type="button" id="instalar" hidden data-umami-event="Instalar: HRO Games X">📲 Instalar no celular</button>
-  <a class="novidade" href="#gratis" data-umami-event="Novidade: Capivara Street"><b>NOVO</b>Capivara Street</a>
+  <a class="novidade" href="#comece" data-umami-event="Novidade: Ninja das Sombras"><b>NOVO</b>Ninja das Sombras</a>
   <section class="contato" aria-label="Recado do criador">
     <img src="img/helder.jpg" alt="Foto do Helder" width="76" height="76">
     <div class="quem"><span class="tag">👋 Recado do criador</span><b>Oi, eu sou o Helder!</b><p class="convite">Quer um jogo <i>desses </i>com a sua cara<i> ou com a cara de quem você ama</i>?</p><a class="ver-pers" href="#personalizados" data-umami-event="Ver personalizados (topo)">👀 Veja pessoas que viraram jogos</a></div>
@@ -384,7 +384,13 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
       <h2 id="t-comece">Jogos em destaque</h2>
       <p class="sub"><b>Comece grátis:</b> jogue as primeiras fases de graça. Jogo completo por R$&nbsp;4,90.</p>
       <div class="grid">
-      <div class="card-video" data-video="ataque-dos-monstros/video/saida/">
+      <div class="card-video">
+        <div class="previa">
+          <span class="new">NEW</span>
+          <video src="ninja-das-sombras/video/saida/previa.mp4" poster="ninja-das-sombras/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
+        </div>
+        <a href="ninja-das-sombras/" data-umami-event="Jogar: Ninja das Sombras"><b>Ninja das Sombras</b><span class="selo">Comece grátis</span><span class="chamada">Um ninja contra milhares: você salva a irmã?</span><span class="jogar">Jogar agora</span></a>
+      </div>      <div class="card-video" data-video="ataque-dos-monstros/video/saida/">
         <div class="previa">
           <span class="new">NEW</span>
           <video src="ataque-dos-monstros/video/saida/previa.mp4" poster="ataque-dos-monstros/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
