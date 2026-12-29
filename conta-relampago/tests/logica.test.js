@@ -118,3 +118,8 @@ test('instala no celular com nome e ícone próprios, em tela inteira', () => {
   assert.equal(m.display, 'fullscreen'); assert.equal(m.start_url, './');
   for (const [f, n] of [...m.icons.map(i => [i.src, +i.sizes.split('x')[0]]), ['icone-apple-180.png', 180]]) { const b = fs.readFileSync(path.join(d, f)); assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [n, n], f); }
 });
+test('dupla: o celularzinho do resultado mostra a metade em que cada um jogou', () => {
+  const v = (n, d) => T.celular(n, d).match(/aria-label="([^"]+)"/)[1], metade = (n, d) => T.celular(n, d).match(/class="metade" d="([^"]+)"/)[1];
+  assert.deepEqual([v('Azul', false), v('Vermelho', false), v('Azul', true), v('Vermelho', true)], ['jogou embaixo', 'jogou em cima', 'jogou à esquerda', 'jogou à direita']);
+  assert.equal(new Set([metade('Azul', false), metade('Vermelho', false), metade('Azul', true), metade('Vermelho', true)]).size, 4);
+});

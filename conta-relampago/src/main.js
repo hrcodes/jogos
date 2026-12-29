@@ -161,7 +161,7 @@
     const venceu = jogo.modo === 'desafio' && res.ganhou > 0; let recado = res.recado;
     if (dois) {
       const b = rs[1], g = res.ganhou;
-      const lado = (x, nome, ganhou) => `<div class="${nome.toLowerCase()} ${ganhou ? 'ganhou' : ''}">${nome}<strong>${x.pctAcertos}%<sub>(${x.acertos})</sub></strong>${x.pctErros}% (${x.erros}) ${x.erros === 1 ? 'erro' : 'erros'}<br>${D.tempo(Math.round(x.ms / 100), res.justo)}</div>`;
+      const deitado = matchMedia('(orientation:landscape)').matches, lado = (x, nome, ganhou) => `<div class="${nome.toLowerCase()} ${ganhou ? 'ganhou' : ''}">${T.celular(nome, deitado)}${nome}<strong>${x.pctAcertos}%<sub>(${x.acertos})</sub></strong>${x.pctErros}% (${x.erros}) ${x.erros === 1 ? 'erro' : 'erros'}<br>${D.tempo(Math.round(x.ms / 100), res.justo)}</div>`;
       $('#f-placar').innerHTML = `<div class="lados">${lado(r, 'Azul', g > 0)}${lado(b, 'Vermelho', g < 0)}</div>`;
       $('#f-relatorio').innerHTML = relatorio(r, 'Azul') + relatorio(b, 'Vermelho');
     } else {
