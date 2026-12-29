@@ -11,7 +11,7 @@ const UMAMI = '<script defer src="https://cloud.umami.is/script.js" data-website
 const html = ler('index.html');
 
 test('Umami no head da vitrine e de cada jogo', () => {
-  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html', 'barquinho-3d/index.html', 'batalha-das-torres/index.html', 'ataque-dos-monstros/index.html', 'torre/index.html', 'cobra/index.html', 'capivara-street/index.html', 'ninja-das-sombras/index.html']) {
+  for (const f of ['index.html', 'julia-naruta/index.html', 'piscina-do-douglinhas/index.html', 'barquinho-3d/index.html', 'batalha-das-torres/index.html', 'ataque-dos-monstros/index.html', 'torre/index.html', 'cobra/index.html', 'capivara-street/index.html', 'ninja-das-sombras/index.html', 'conta-relampago/index.html']) {
     const t = ler(f);
     const i = t.indexOf(UMAMI);
     assert.ok(i > 0 && i < t.indexOf('</head>'), `${f} sem o script do Umami no head`);
@@ -20,7 +20,7 @@ test('Umami no head da vitrine e de cada jogo', () => {
 
 test('eventos do Umami nos cliques da vitrine', () => {
   for (const ev of ['Abriu encomenda', 'WhatsApp: Quero o meu', 'Instagram', 'LinkedIn', 'E-mail',
-    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Jogar: Barquinho 3D', 'Jogar: Batalha das Torres', 'Jogar: Ataque dos Monstros', 'Jogar: Torre', 'Jogar: Cobra', 'Jogar: Capivara Street', 'Jogar: Ninja das Sombras', 'Vídeo: Ataque dos Monstros', 'Vídeo: Batalha das Torres', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta', 'Vídeo: Barquinho 3D'])
+    'Jogar: Piscina do Douglinhas', 'Jogar: Julia-Naruta', 'Jogar: Barquinho 3D', 'Jogar: Batalha das Torres', 'Jogar: Ataque dos Monstros', 'Jogar: Torre', 'Jogar: Cobra', 'Jogar: Capivara Street', 'Jogar: Ninja das Sombras', 'Jogar: Conta Relâmpago', 'Vídeo: Ataque dos Monstros', 'Vídeo: Batalha das Torres', 'Vídeo: Piscina do Douglinhas', 'Vídeo: Julia-Naruta', 'Vídeo: Barquinho 3D'])
     assert.ok(html.includes(`data-umami-event="${ev}"`), `falta o evento "${ev}"`);
   // cada card de jogo: todo link de jogo tem evento
   for (const m of html.matchAll(/<a href="([\w-]+\/)"([^>]*)>/g))
@@ -189,7 +189,7 @@ test('cartão do link (WhatsApp): título, descrição e foto que existe e é le
 });
 
 // lançou jogo novo? ponha o card em primeiro na vitrine dele, com NEW (só os personalizados não têm), e aponte o aviso "NOVO" para ele
-const NOVO = 'ninja-das-sombras', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'], GRATIS = ['capivara-street', 'cobra', 'torre'], SO_SKINS = ['cobra']   /* o jogo todo é grátis e só vende skins */;
+const NOVO = 'conta-relampago', PERSONALIZADOS = ['julia-naruta', 'piscina-do-douglinhas'], GRATIS = ['conta-relampago', 'capivara-street', 'cobra', 'torre'], SO_SKINS = ['cobra']   /* o jogo todo é grátis e só vende skins */;
 const vitrine = c => { const i = html.indexOf(`<section class="vitrine ${c}"`); return html.slice(i, html.indexOf('</section>', i)); };
 const jogosDe = c => [...vitrine(c).matchAll(/<a href="([^"/]+)\/"/g)].map(m => m[1]);
 
@@ -242,6 +242,10 @@ test('o jogo mais novo vem primeiro na vitrine dele, todos menos os personalizad
 test('o "Quero o meu" da vitrine de personalizados abre a encomenda', () => {
   assert.ok(vitrine('pers').includes('data-abre-encomenda'));
   assert.ok(/querySelectorAll\('\[data-abre-encomenda\]'\)[^\n]*getElementById\('abre-encomenda'\)\.click\(\)/.test(html));
+});
+
+test('o link #encomenda abre a janela da encomenda, e o Conta Relâmpago usa ele', () => {
+  assert.ok(html.includes("location.hash === '#encomenda') addEventListener('load'") && ler('conta-relampago/index.html').includes('href="../#encomenda"'));
 });
 
 test('jogos com avatar de gente avisam na tela inicial que dá para ver a foto', () => {

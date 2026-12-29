@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<script>if (location.protocol === 'http:' && /(^|\.)hrogamesx\.com\.br$/.test(location.hostname)) location.replace('https:' + location.href.slice(5));</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5f3dc4">
+<title>Conta Relâmpago</title>
+<meta name="description" content="A conta está certa ou errada? Responda antes do tempo acabar. ⚡ Por HRO Games X">
+<!-- cartão do link no WhatsApp e nas redes; mudou a imagem? aumente o ?v= -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="HRO Games X">
+<meta property="og:url" content="https://hrogamesx.com.br/conta-relampago/">
+<meta property="og:title" content="🎮 Conta Relâmpago | HRO Games X">
+<meta property="og:description" content="A conta está certa ou errada? Responda antes do tempo acabar. ⚡ Por HRO Games X">
+<meta property="og:image" content="https://hrogamesx.com.br/img/compartilhar-conta-relampago.jpg?v=1">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Um cartão com a conta 8 × 7 = 54 e os botões Errada e Certa">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../img/marca/logo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="561af630-d906-4919-968e-3b5ab3d055a1" data-domains="hrcodes.github.io,hrogamesx.com.br" data-exclude-search="true" data-exclude-hash="true"></script>
+<link rel="stylesheet" href="src/estilo.css?v=1">
+</head>
+<body>
+<div id="fundo" aria-hidden="true"></div>
+
+<main id="inicio" class="tela">
+  <a class="marca" href="../" data-umami-event="Conta: foi para o site (início)"><img src="../img/marca/logo.svg" alt="">HRO Games X</a>
+  <div class="meio"></div>
+  <h1>Conta <br>Relâmpago</h1>
+  <p id="frase">A conta está certa ou errada?</p>
+  <div class="mostra" aria-hidden="true"><b>8 × 7</b><b>= 54</b></div>
+  <p id="recorde" class="menor"></p>
+  <button id="b-tudo" class="ir" type="button">Jogar tudo<small>100 contas</small></button>
+  <div class="dupla"><button id="b-escolhe" class="leve" type="button">Escolher contas</button><button id="b-dois" class="leve" type="button">2 no mesmo celular</button></div>
+  <div class="meio"></div>
+</main>
+
+<section id="escolhe" class="tela" hidden aria-labelledby="e-t">
+  <button class="volta" id="b-volta" type="button">Voltar</button>
+  <h2 id="e-t">Escolher contas</h2>
+  <div class="linha"><b>Quais?</b><button id="b-todas" class="texto" type="button"></button></div>
+  <div id="fases" role="group" aria-label="Quais contas"></div>
+  <div class="linha"><b>Quantas?</b></div>
+  <div id="quantas" role="radiogroup" aria-label="Quantas contas"></div>
+  <p id="e-resumo" class="menor" role="status"></p>
+  <button id="b-comeca" class="ir" type="button">Começar</button>
+</section>
+
+<section id="jogo" hidden aria-label="Jogo"><div id="mesas"></div><button id="pausa-b" type="button" aria-label="Pausar"></button></section>
+
+<section id="pausa" class="tela" hidden aria-label="Pausado">
+  <h2>Pausado</h2>
+  <button id="b-continua" class="ir" type="button">Continuar</button>
+  <button id="b-para" class="leve" type="button">Parar e ver o resultado</button>
+  <button id="b-som" class="leve" type="button"></button>
+  <button id="b-sai" class="texto" type="button">Sair</button>
+</section>
+
+<section id="fim" class="tela" hidden aria-label="Resultado">
+  <h2 id="f-t" tabindex="-1"></h2>
+  <div id="f-placar"></div>
+  <p id="f-r" class="menor" role="status"></p>
+  <button id="b-treina" class="ir" type="button" hidden></button>
+  <div class="dupla"><button id="b-denovo" class="leve" type="button">Jogar de novo</button><button id="b-manda" class="zap" type="button">Desafiar um amigo</button></div>
+  <button id="b-inicio" class="texto" type="button">Início</button>
+  <div id="f-relatorio"></div>
+  <a class="site" href="../" data-umami-event="Conta: conheça nossos outros jogos"><b>Conheça nossos outros jogos</b>
+    <span class="fotos"><img src="../ninja-das-sombras/video/saida/previa.jpg" alt="Ninja das Sombras"><img src="../ataque-dos-monstros/video/saida/previa.jpg" alt="Ataque dos Monstros"><img src="../barquinho-3d/video/saida/previa.jpg" alt="Barquinho 3D"></span>
+    <span class="entra">Ver todos os jogos</span></a>
+  <a class="pers" href="../#encomenda" data-umami-event="Conta: versão personalizada"><b>Quer uma versão personalizada?</b><span>Veja no nosso site</span></a>
+  <a class="mais" href="../ninja-das-sombras/" data-umami-event="Conta: foi para o Ninja das Sombras">Gostou? Jogue Ninja das Sombras</a>
+</section>
+
+<script src="../comum/instalar.js?v=1"></script>
+<script src="src/logica.js?v=1"></script>
+<script src="src/desafio.js?v=1"></script>
+<script src="src/textos.js?v=1"></script>
+<script src="src/som.js?v=1"></script>
+<script src="src/main.js?v=1"></script>
+<script src="../comum/marca.js?v=1"></script>
+<script src="../comum/tela-cheia.js?v=1" data-junto="#pausa-b"></script>
+</body>
+</html>

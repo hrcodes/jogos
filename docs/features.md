@@ -16,3 +16,5 @@
 | Marca d'água (logo e hrogamesx.com.br) em todos os jogos | publicado em 2026-12-26; falta o app Android da Batalha | `README.md`, "Marca d'água" |
 | Compartilhar: ícone pequeno na linha do nome, no cartão de cada jogo da página inicial (no celular abre a janela do aparelho; no computador copia o link). Não entra dentro dos jogos | publicado em 2026-12-29 | pedido do Helder em 2026-12-29 |
 | Frases novas nos cartões de Ninja, Monstros, Batalha e Barquinho | publicado em 2026-12-29 | pedido do Helder em 2026-12-29 |
+| Conta Relâmpago, 100% grátis: 10 fases, escolha de contas, tela dividida, relatório, treino do que errou e desafio com as mesmas contas | pronto em 2026-12-29, falta o Helder aprovar e publicar | `conta-relampago/README.md` |
+| Link `#encomenda` na página inicial abre a janela da versão personalizada | pronto em 2026-12-29, sai com o Conta Relâmpago | `conta-relampago/README.md` |

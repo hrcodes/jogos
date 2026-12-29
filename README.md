@@ -103,6 +103,7 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
 | Ataque dos Monstros | `ataque-dos-monstros/` | completo (2026-12-24): os brinquedos protegem o sono da criança; 30 fases, 15 monstros e o Rei Papão; 10 grátis e o resto pago, com as fases pagas fora deste repositório; vídeo de propaganda |
 | Torre | `torre/` | completo (2026-12-24): 100% grátis; empilhar andares com um toque, sem fim, com "Desafiar um amigo" |
 | Capivara Street | `capivara-street/` | completo (2026-12-26): 100% grátis; atravessar a rua até a família, 1000 fases, uma novidade a cada 100 (trem, rio, moto, semáforo, chuva, neblina, jacaré, ambulância), com "Desafiar um amigo"; pasta gerada fora deste repositório, não edite à mão |
+| Conta Relâmpago | `conta-relampago/` | completo (2026-12-29): 100% grátis; a conta está certa ou errada?, 10 fases de 10 contas sorteadas, escolha de fases e quantidade, dois no mesmo celular, relatório com a resposta certa, treino do que errou e "Desafiar um amigo" com as mesmas contas |
 | Cobra | `cobra/` | completo (2026-12-26): a cobrinha ultrarrealista; 6 terrenos grátis, liberados jogando, e 8 Lendárias pagas (uma por R$ 4,90 ou todas por R$ 19,90), que ficam aqui trancadas; pasta gerada fora deste repositório, não edite à mão |
 
 **Julia-Naruta** — prévia do vídeo de propaganda ([em pé](julia-naruta/video/saida/propaganda.mp4) · [deitado](julia-naruta/video/saida/propaganda-16x9.mp4)):
