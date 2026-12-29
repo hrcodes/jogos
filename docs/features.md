@@ -12,4 +12,5 @@
 | Torre, com "Desafiar um amigo" (imagem, texto e link que abre o desafio) | publicado em 2026-12-24 | `torre/README.md` |
 | Cobra: loja por item (8 Lendárias e pacote), arquivos trancados no site | banco e funções no ar em 2026-12-26, jogo na página inicial; falta uma compra real | `docs/decisoes.md`, ADR 2 |
 | Capivara Street, 100% grátis: 1000 fases, "Desafiar um amigo" e convite na última fase | publicado em 2026-12-26 | `README.md`, tabela de jogos |
+| Compra sem conta de matemática: o botão de pagar abre o Mercado Pago direto, em todos os jogos pagos | aguarda publicação, 2026-12-29 | pedido do Helder: era mais um passo que irritava |
 | Marca d'água (logo e hrogamesx.com.br) em todos os jogos | publicado em 2026-12-26; falta o app Android da Batalha | `README.md`, "Marca d'água" |

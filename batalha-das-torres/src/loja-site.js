@@ -125,7 +125,7 @@
       esquece();
       avisa();
     },
-    // cria a cobrança e devolve o link do Mercado Pago (o jogo abre atrás da trava para adultos)
+    // cria a cobrança e devolve o link do Mercado Pago
     async linkPagamento() {
       const { data, error } = await sb.functions.invoke('pagamento-criar', { body: { jogo: JOGO } });
       if (data && data.ja_comprou) { await buscaFases(); return { ja: true }; }

@@ -94,7 +94,6 @@ test('jogo: no site, links para fora abrem em aba nova e a loja do site tem entr
   assert.match(m, /const ehApp = !!\(Loja && !Loja\.web\);/);
   assert.ok(!m.includes('portao(url, !!Loja)') && !m.includes('app: !!Loja'), 'site não pode se passar por app');
   for (const id of ['lojaEntrar', 'bGoogle', 'lojaQuem']) assert.ok(m.includes(`id="${id}"`), `falta #${id}`);
-  assert.match(m, /Final\.portao\(r\.link, false\)/, 'pagamento passa pela trava para adultos');
 });
 
 test('site: entra com o Google ou com qualquer e-mail e senha; esqueci a senha manda código', () => {

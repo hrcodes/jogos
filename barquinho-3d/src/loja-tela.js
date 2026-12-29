@@ -1,6 +1,6 @@
 /* Tela da loja do Barquinho 3D no site: entrar (Google ou e-mail e senha), pagar o 7º mar e "já comprei".
    A conta e o banco ficam em loja-site.js (window.Loja); aqui é só o desenho e os botões.
-   O link do pagamento passa por uma trava para adultos (uma conta de vezes), como no Batalha das Torres.
+   O botão de comprar abre o Mercado Pago direto. A trava para adultos (uma conta de vezes) é só dos links das redes sociais.
    Uso: LojaTela.abre(depois) — depois(liberou) roda quando a tela fecha. */
 (function (root) {
   'use strict';
@@ -141,7 +141,7 @@
     if (r.ja) { msg(''); fecha(); return; }
     if (r.link) {
       msg('Depois de pagar, volte para o jogo. Tudo abre sozinho.');
-      portao(r.link);
+      const aba = root.open(r.link, '_blank'); if (aba) aba.opener = null; else { root.location.href = r.link; return; }   // aba bloqueada: vai na mesma
       if (await Loja.esperaPagamento()) { msg(''); fecha(); }
       return;
     }
@@ -154,7 +154,7 @@
     msg(naoAchou()); pinta();
   };
 
-  // trava para adultos: uma conta de vezes com 3 respostas; errou, espera 5 s e vem outra conta
+  // trava para adultos nos links das redes sociais: uma conta de vezes com 3 respostas; errou, espera 5 s e vem outra conta
   const ESPERA = 5000; let travadoAte = 0;
   const pergunta = () => {
     const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4), certa = a * b;

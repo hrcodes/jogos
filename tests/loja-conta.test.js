@@ -46,10 +46,6 @@ test('link de pagamento: só abre endereço do Mercado Pago, e o erro do servido
   for (const ruim of ['https://mercadopago.com.br.golpe.io/x', 'http://www.mercadopago.com.br/x', 'javascript:alert(1)', 'https://golpe.io/mercadopago.com/']) assert.deepEqual(await link({ data: { link: ruim } }), { erro: 'erro' }, ruim);
   assert.deepEqual(await link({ error: { context: { json: async () => ({ erro: 'venda_fechada' }) } } }), { erro: 'venda_fechada' }); assert.deepEqual(await link({ data: { ja_comprou: true } }), { ja: true });
 });
-test('trava para adultos: sempre três respostas diferentes, com a certa no meio delas', () => {
-  const { pergunta } = require('../comum/loja-tela.js'); const lugares = new Set();
-  for (let i = 0; i < 500; i++) { const q = pergunta(); assert.equal(new Set(q.opcoes).size, 3, q.texto); assert.ok(q.opcoes.includes(q.certa)); lugares.add(q.opcoes.indexOf(q.certa)); } assert.equal(lugares.size, 3);
-});
 test('as duas funções de pagamento e o banco conhecem os mesmos jogos', () => {
   const mapa = f => ler(`servidor/supabase/functions/${f}/index.ts`).match(/COMPRADORES[^{]*(\{[^}]*\})/)[1]; assert.equal(mapa('pagamento-criar'), mapa('pagamento-aviso'));
   const sql = fs.readdirSync(path.join(__dirname, '../servidor/supabase/migrations')).map(f => ler('servidor/supabase/migrations/' + f)).join('\n');
@@ -75,15 +71,22 @@ function janela(conta) {
   const p = acha(/data-p="(\w+)"/g).map(x => no({ p: x })), f = acha(/data-f="(\w+)"/g).map(x => no({ f: x })), campos = acha(/ name="(\w+)"/g).map(x => no({ name: x })), soltos = {};
   const tela = { ...no(), querySelector: s => { let m; if (/ input$/.test(s)) return null; if ((m = s.match(/^\[data-f=(\w+)\]$/))) return f.find(e => e.dataset.f === m[1]); if ((m = s.match(/^\[name=(\w+)\]$/))) return campos.find(e => e.name === m[1]); return soltos[s] ||= no(); },
     querySelectorAll: s => s === '[data-p]' ? p : s === '[data-f]' ? f : campos };
-  const w = { document: { createElement: t => t === 'div' && !w.fez ? (w.fez = tela) : no(), head: no(), body: no() }, setTimeout: () => 0, clearTimeout() {}, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} } }, fechou = [];
+  const w = { document: { createElement: t => t === 'div' && !w.fez ? (w.fez = tela) : no(), head: no(), body: no() }, setTimeout: () => 0, clearTimeout() {}, sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} }, location: { href: '' }, abas: [], open: l => (w.abas.push(l), w.bloqueia ? null : (w.aba = { opener: w })) }, fechou = [];
   new Function('window', ler('comum/loja-tela.js'))(w); const T = w.LojaTela.cria({ conta, jogo: 'jogo', titulo: 'T', liberou: 'L', aoFechar: l => fechou.push(l) });
-  return { T, tela, fechou, toca: n => f.find(e => e.dataset.f === n).onclick(), passo: () => p.find(e => !e.hidden).dataset.p, texto: () => soltos['.lc-m'].textContent };
+  return { T, tela, fechou, w, toca: n => f.find(e => e.dataset.f === n).onclick(), passo: () => p.find(e => !e.hidden).dataset.p, texto: () => soltos['.lc-m'].textContent };
 }
 const contaFalsa = mais => { const c = { l: false, e: '', o: [], liberado: () => c.l, falhou: () => false, venda: () => 'aberta', preco: () => 'R$ 4,90', email: () => c.e, pronto: Promise.resolve(), aoMudar: f => c.o.push(f), carregaVenda: async () => {}, restaura: async () => c.l, chegou() { c.l = true; c.o.forEach(f => f(true)); }, ...mais }; return c; };
 test('senha nova: a compra chega no meio e a janela espera a pessoa salvar', async () => {
   const c = contaFalsa({ esqueci: async () => 'codigo', confirmaCodigo: async () => { c.e = 'a@b.co'; return 'ok'; }, novaSenha: async () => 'ok' }), j = janela(c);
   j.T.jaComprei(); await j.toca('comEmail'); await j.toca('esqueci'); assert.equal(j.passo(), 'codigo'); await j.toca('codigo'); assert.equal(j.passo(), 'nova');
   c.chegou(); assert.equal(j.tela.hidden, false, 'fechou antes de salvar'); assert.equal(j.passo(), 'nova'); await j.toca('nova'); await respira(); assert.equal(j.tela.hidden, true); assert.deepEqual(j.fechou, [true]);
+});
+test('comprar vai direto ao Mercado Pago, sem conta de matemática; aba bloqueada abre na mesma', async () => {
+  const mais = { e: 'a@b.co', linkPagamento: async () => ({ link: 'https://mp/x' }), esperaPagamento: () => new Promise(() => {}) };
+  const j = janela(contaFalsa(mais)); j.T.compra(); await respira(); assert.deepEqual(j.w.abas, ['https://mp/x']); assert.equal(j.w.aba.opener, null); assert.equal(j.passo(), 'espera'); assert.equal(j.w.location.href, '');
+  const k = janela(contaFalsa(mais)); k.w.bloqueia = true; k.T.compra(); await respira(); assert.equal(k.w.location.href, 'https://mp/x');
+  assert.doesNotMatch(ler('comum/loja-tela.js'), /quanto é/);
+  for (const f of ['batalha-das-torres/src/main.js', 'barquinho-3d/src/loja-tela.js']) { const t = ler(f); assert.doesNotMatch(t, /portao\(r\.link/, f); assert.match(t, /\.open\(r\.link, '_blank'\); if \(aba\) aba\.opener = null; else \{ (root\.)?location\.href = r\.link; return; \}/, f); }
 });
 test('já comprei: sem compra, sem rede e venda fechada dizem coisas diferentes', async () => {
   const diz = async (mais, abre = 'jaComprei') => { const j = janela(contaFalsa({ e: 'a@b.co', ...mais })); j.T[abre](); await respira(); return j.texto(); };

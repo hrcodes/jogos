@@ -1,7 +1,7 @@
 /* Final do jogo: a comemoração de quem vence a fase 100.
  * Mostra "Você conquistou as 100 ilhas!", o total de estrelas, o "Em breve: Batalha das Torres 2"
  * e os botões do Instagram e do YouTube da HRO Games X atrás de uma trava para adultos.
- * A trava (portao) também é usada pelos ícones do menu: todo link para fora passa por ela.
+ * A trava (portao) também é usada pelos ícones do menu: todo link de rede social passa por ela (o pagamento, não).
  * As funções puras (estrelas e trava) rodam no Node para os testes; mostra() e portao() só rodam no navegador. */
 (function (root) {
   'use strict';

@@ -1673,7 +1673,7 @@
       });
       for (const id of ['lEmail', 'lSenha', 'lCodigo', 'lNova'])                     // tecla no campo não vira comando do jogo
         $(id).addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ({ lEmail: $('bEntrar'), lSenha: $('bEntrar'), lCodigo: $('bCodigo'), lNova: $('bNova') })[id].click(); });
-      // pagar: o link do Mercado Pago abre atrás da trava para adultos; ao voltar, o jogo confere sozinho
+      // pagar: abre o Mercado Pago direto; ao voltar, o jogo confere sozinho
       Loja.pagaSite = async () => {
         if (!Loja.email()) { Loja.mostraEntrar('compra'); return; }
         $('bCompra').disabled = true; msg('Preparando o pagamento…');
@@ -1682,7 +1682,7 @@
         if (r.ja) { msg(''); fecha(); return; }
         if (r.link) {
           msg('Depois de pagar, volte para o jogo. As fases abrem sozinhas.');
-          Final.portao(r.link, false);
+          const aba = window.open(r.link, '_blank'); if (aba) aba.opener = null; else { location.href = r.link; return; }   // aba bloqueada: vai na mesma
           if (await Loja.esperaPagamento()) { msg(''); fecha(); }
           return;
         }
