@@ -41,7 +41,7 @@
   // tambores: compasso de 8 tempos. F = forte, f = fraco, a = aro
   const RITMO = ['F..f..F.', 'F..f.fF.', 'F.fFa.Ff', 'FafFafFF'];
   function quadro(S) {
-    if (!au || au.state !== 'running') return; const joga = S && S.fase === 'jogando'; const quieto = mudo || document.hidden; if (!S || quieto) { for (const k of new Set([...Object.keys(fundo), ...Object.keys(cena)])) continuo(k, quieto ? 0 : cena[k] || 0); return; }
+    if (!au || au.state !== 'running') return; const joga = S && S.fase === 'jogando' && !S.final; const quieto = mudo || document.hidden; if (!S || quieto) { for (const k of new Set([...Object.keys(fundo), ...Object.keys(cena)])) continuo(k, quieto ? 0 : cena[k] || 0); return; }
     povo = S.c.povo; const quente = S.inim.reduce((n, e) => n + (e.fogo > 0), 0); continuo('fogo', joga ? Math.min(.5, (S.armas.fogo ? .12 : 0) + quente * .007 + (S.c.id === 'forja' ? .14 : 0)) : 0); continuo('chuva', CHUVA.test(S.c.id) ? .3 : S.c.id === 'onda' ? .09 + .07 * Math.sin(S.t * .7) : 0); continuo('vento', CHUVA.test(S.c.id) ? .05 : .1);
     const nv = S.chefe ? 3 : Math.min(3, S.t / 51 | 0), dur = 60 / (S.chefe ? 132 : 92 + nv * 9) / 2; if (!joga) { prox = 0; return; } if (prox < agora() - .3) prox = agora() + .1;
     while (prox < agora() + .15) { const b = batida % 32, r = b >= 28 ? 'FfFFfFFF'[b - 24] : RITMO[nv][b % 8]; if (r === 'F') solta('taiko', .3 + nv * .04, .95, .16, prox, -.15); else if (r === 'f') solta('taiko', .15 + nv * .03, 1.3, .1, prox, .3); else if (r === 'a') solta('aro', .09, 1, .12, prox, .4); batida++; prox += dur; }

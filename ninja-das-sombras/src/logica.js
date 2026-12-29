@@ -150,6 +150,7 @@
   function passo(S, dt, ix, iy) { S.ev.length = 0; if (S.apagou || S.segura && S.chefe) return S;       // a tela apagou, ou a imagem dele se perdeu no meio da luta: tudo espera
     dt = Math.min(dt, .05); if (S.lento > 0) { S.lento -= dt; dt *= .22; } const n = Math.ceil(dt * VEL / .034) || 1; for (let i = 0; i < n && S.fase === 'jogando'; i++) tique(S, dt / n, ix, iy); if (S.fase === 'perdeu' || S.fase === 'venceu') S.furioso = 0; return S; }
   function tique(S, rt, ix, iy) {
+    if (S.final) { ix = iy = 0; S.furioso = 0; }      // o chefão caiu: Ren para e baixa as armas
     const dt = rt * VEL; S.t += rt; const p = S.p, c = S.c, A = S.armas, R = S.rel, n0 = Math.hypot(ix, iy); if (n0 > 1) { ix /= n0; iy /= n0; }
     // a câmera se afasta com o tempo; na luta final chega um pouco mais perto
     S.visao += ((S.chefe ? S.chefe.r > 5 ? 74 : 61 : 46 + Math.min(1, hora(S) / 260) * 26) - S.visao) * Math.min(1, rt * .8);
@@ -197,6 +198,7 @@
       if (S.final && e.tipo !== 9 && d < ((S.finalDur || 1.9) - S.final - (S.corte || S.mao ? 1.7 : 0)) * 30) { e.vida = 0; if (S.corte) e.fogo = 9; S.abates++; fx(S, 'morte', e.x, e.y, e.r, .5, { e }); }
     }
     monta(S);
+    if (!S.final) {
     // espadas
     S.giro += dt * (2.5 + A.espada * .08) * (S.furioso > 0 ? 1.7 : 1); R.cadeia -= dt; const zl = alcance(S);
     for (const [x, y] of laminas(S)) area(S, x, y, 1.25 * zl, e => { if (e.bate > 0) return; e.bate = .24; if (A.fogo) e.fogo = 2.5; fere(S, e, 6 + A.espada * 1.5); S.ev.push('corte'); if (A.trovao && R.cadeia <= 0) { R.cadeia = .34 - A.trovao * .08; cadeia(S, e, 2 + A.trovao * 2, 10 + A.trovao * 8); } if (e.tipo < 9 && e.tipo !== 3) { const d = Math.hypot(e.x - p.x, e.y - p.y) || 1; e.x += (e.x - p.x) / d * .5; e.y += (e.y - p.y) / d * .5; } });
@@ -211,6 +213,7 @@
     if (A.kunai && (R.kunai -= dg) <= 0) { R.kunai = 3.1 - A.kunai * .25; const n = 6 + A.kunai * 2, a = S.r() * 6; for (let i = 0; i < n; i++) tiro(S, p.x, p.y, a + i * 6.2832 / n, 13, { r: .45, k: 2, dano: 20 + A.kunai * 10, bum: 1.8 + A.kunai * .18, dur: .95 }); }
     // clones das sombras
     S.aliados.forEach((a, i) => { a.alvo = a.alvo && a.alvo.vida > 0 && (a.muda -= dt) > 0 ? a.alvo : (a.muda = 1.2, perto(S, p.x + Math.cos(i * 2.4) * 5, p.y + Math.sin(i * 2.4) * 5, 6)); const e = a.alvo, q = i * 2.4 + S.t * .6, tx = e ? e.x : p.x + Math.cos(q) * 3.5, ty = e ? e.y : p.y + Math.sin(q) * 3.5, d = Math.hypot(tx - a.x, ty - a.y); if (d > 25) { a.x = p.x; a.y = p.y; } else if (d > .5) { const v = Math.min(13, d * 6); a.x += (tx - a.x) / d * v * dt; a.y += (ty - a.y) / d * v * dt; a.olha = Math.sign(tx - a.x) || 1; } if ((a.t -= da) <= 0 && e && d < 2.2) { a.t = .5; explode(S, a.x, a.y, a.k === 'liberto' ? 3 : 2.4, (14 + p.nivel) * (a.k === 'liberto' ? 2.2 : 1), 'golpe'); } });
+    }
     // tiros
     for (const q of S.tiros) {
       const kt = rt * (q.k || (q.mau ? 1.6 : VEL)); q.t += kt; if (q.raposa && q.t > .35) { if (!q.alvo || q.alvo.vida <= 0 || q.ja.has(q.alvo)) q.alvo = perto(S, q.x, q.y, 12, q.ja); if (q.alvo) { const a = Math.atan2(q.alvo.y - q.y, q.alvo.x - q.x); q.vx += (Math.cos(a) * 17 - q.vx) * .16; q.vy += (Math.sin(a) * 17 - q.vy) * .16; q.a = Math.atan2(q.vy, q.vx); } } if (q.curva) { const c = Math.cos(q.curva * rt), n = Math.sin(q.curva * rt); [q.vx, q.vy] = [q.vx * c - q.vy * n, q.vx * n + q.vy * c]; q.a = Math.atan2(q.vy, q.vx); } if (q.segue && q.t < 2.4) { const v = Math.hypot(q.vx, q.vy), d = Ch.dif(Math.atan2(p.y - q.y, p.x - q.x), q.a); q.a += Math.max(-q.segue * rt, Math.min(q.segue * rt, d)); q.vx = Math.cos(q.a) * v; q.vy = Math.sin(q.a) * v; } if (q.retorna) { const b = q.retorna, dx = b.x - q.x, dy = b.y - q.y, d = Math.hypot(dx, dy) || 1; q.vx += dx / d * 19 * kt; q.vy += dy / d * 19 * kt; if (q.t > 1 && d < 3) q.t = 9; }
@@ -223,7 +226,7 @@
     for (const [x, y] of S.dobras.splice(0)) if (S.inim.length < S.max) { const e = cria(S, 1, x, y, { filhote: 1, r: .4 }); e.vida *= .35; e.v *= 1.15; }
     // almas, comida e nível
     const ima = 3.4 + A.ima * 1.6;
-    for (const a of S.almas) { const dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy) || 1; if (d < ima || a.vem) { a.vem = 1; const v = Math.min(d, 19 * dt); a.x += dx / d * v; a.y += dy / d * v; } if (d < .7) { p.xp += a.xp; a.foi = 1; S.ev.push('alma'); } else if (d > 70) a.foi = 1; }
+    for (const a of S.almas) { const dx = p.x - a.x, dy = p.y - a.y, d = Math.hypot(dx, dy) || 1; if (d < ima || a.vem) { a.vem = 1; const v = Math.min(d, 19 * dt); a.x += dx / d * v; a.y += dy / d * v; } if (d < .7) { p.xp += a.xp; a.foi = 1; if (!S.final) S.ev.push('alma'); } else if (d > 70) a.foi = 1; }
     S.almas = S.almas.filter(a => !a.foi); S.itens = S.itens.filter(i => { if (Math.hypot(i.x - p.x, i.y - p.y) > 1.4) return true; p.vida = Math.min(100, p.vida + 25); S.ev.push('nivel'); return false; });
     for (const f of S.fx) f.t += rt; S.fx = S.fx.filter(f => f.t < f.dur);
     if (S.final && (S.final -= rt) <= 0) { S.final = 0; S.fase = 'venceu'; return S; }

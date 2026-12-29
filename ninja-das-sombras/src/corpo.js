@@ -9,17 +9,19 @@
   const proj = (fi, f, s, u) => { const c = Math.cos(fi), n = Math.sin(fi), y = f * n + s * c; return [f * c - s * n, y * .5 - u * .87, y * .87 + u * .5]; };
 
   function mesa(c, fi) {
-    const L = [], P = p => proj(fi, p[0], p[1], p[2]);
+    let T = null, kf = 1; const L = [], P = p => { if (T) p = T(p); return proj(fi, p[0], p[1], p[2]); }, fr = f => f > 0 ? f * kf : f;
     const b = {
       P,
+      // daqui em diante, tudo passa por f; k = quanto o que está pintado na frente do corpo ainda aparece (0 = ele está de bruços)
+      vira(f, k = 1) { T = f; kf = k; },
       // osso roliço: do ponto p (raio r) ao ponto q (raio s)
-      osso(p, r, q, s, cor, frente = 0) { const A = P(p), B = P(q); L.push([(A[2] + B[2]) / 2 + frente, () => {
+      osso(p, r, q, s, cor, frente = 0) { const A = P(p), B = P(q); L.push([(A[2] + B[2]) / 2 + fr(frente), () => {
         const a = Math.atan2(B[1] - A[1], B[0] - A[0]); let nx = -Math.sin(a), ny = Math.cos(a); if (nx * LUZ[0] + ny * LUZ[1] < 0) { nx = -nx; ny = -ny; } const m = Math.max(r, s), x = (A[0] + B[0]) / 2, y = (A[1] + B[1]) / 2, k = c.createLinearGradient(x + nx * m, y + ny * m, x - nx * m, y - ny * m);
         k.addColorStop(0, tom(cor, .26)); k.addColorStop(.3, tom(cor, .02)); k.addColorStop(1, tom(cor, -.62)); c.fillStyle = k; c.beginPath(); c.arc(A[0], A[1], r, a + PI / 2, a + PI * 1.5); c.arc(B[0], B[1], s, a - PI / 2, a + PI / 2); c.closePath(); c.fill(); }]); },
-      bola(p, r, cor, frente = 0, ry = r) { const A = P(p); L.push([A[2] + frente, () => { const k = c.createRadialGradient(A[0] - r * .35, A[1] - ry * .45, r * .05, A[0], A[1], r * 1.1); k.addColorStop(0, tom(cor, .34)); k.addColorStop(.45, tom(cor, .02)); k.addColorStop(1, tom(cor, -.55)); c.fillStyle = k; c.beginPath(); c.ellipse(A[0], A[1], r, ry, 0, 0, PI * 2); c.fill(); }]); },
+      bola(p, r, cor, frente = 0, ry = r) { const A = P(p); L.push([A[2] + fr(frente), () => { const k = c.createRadialGradient(A[0] - r * .35, A[1] - ry * .45, r * .05, A[0], A[1], r * 1.1); k.addColorStop(0, tom(cor, .34)); k.addColorStop(.45, tom(cor, .02)); k.addColorStop(1, tom(cor, -.55)); c.fillStyle = k; c.beginPath(); c.ellipse(A[0], A[1], r, ry, 0, 0, PI * 2); c.fill(); }]); },
       // placa: some se estiver virada para trás ("um lado só"), e clareia conforme encara a luz
       placa(pts, cor, o = {}) { const Q = pts.map(P); let d = 0, ar = 0; Q.forEach((q, i) => { const w = Q[(i + 1) % Q.length]; d += q[2]; ar += q[0] * w[1] - w[0] * q[1]; }); const v1 = [Q[1][0] - Q[0][0], Q[1][1] - Q[0][1]], brilho = o.fixo ? 0 : .26 * Math.cos(Math.atan2(v1[1], v1[0]) * 2) - .06;
-        L.push([d / Q.length + (o.frente || 0), () => { c.fillStyle = tom(o.avesso && ar < 0 ? o.avesso : cor, brilho); c.beginPath(); for (const q of Q) c.lineTo(q[0], q[1]); c.closePath(); c.fill(); if (o.fio) { c.strokeStyle = o.fio === 1 ? c.fillStyle : o.fio; c.lineWidth = o.lf || .035; c.lineJoin = 'round'; c.stroke(); } }]); },
+        L.push([d / Q.length + fr(o.frente || 0), () => { c.fillStyle = tom(o.avesso && ar < 0 ? o.avesso : cor, brilho); c.beginPath(); for (const q of Q) c.lineTo(q[0], q[1]); c.closePath(); c.fill(); if (o.fio) { c.strokeStyle = o.fio === 1 ? c.fillStyle : o.fio; c.lineWidth = o.lf || .035; c.lineJoin = 'round'; c.stroke(); } }]); },
       // lâmina: sai de p na direção d, com curva, fio claro e guarda
       lamina(p, d, l, o = {}) { const A = P(p), B = P(soma(p, d, l)), M = (A[2] + B[2]) / 2 + (o.frente || 0), dx = B[0] - A[0], dy = B[1] - A[1], t = Math.hypot(dx, dy) || .01, ux = dx / t, uy = dy / t, lado = o.lado || 1, nx = -uy * lado, ny = ux * lado, w = o.w || .075, cv = t * .09;
         L.push([M, () => { const X = (q, n) => [A[0] + ux * t * q + nx * n, A[1] + uy * t * q + ny * n], lin = (cor, ls) => { c.fillStyle = cor; c.beginPath(); for (const [q, n] of ls) c.lineTo(...X(q, n)); c.closePath(); c.fill(); }, cu = q => -cv * 4 * q * (1 - q) * .8 + cv * q * q;
@@ -49,7 +51,7 @@
   }
   // REN: quimono, cabelo comprido ao vento e duas katanas; na fúria, armadura. "sil" pinta em silhueta (para a história)
   function ren(c, fi, q, corre, pal) {
-    const C = Object.assign({}, REN, pal), b = mesa(c, fi), a = q * PI * 2, z = pernas(b, q, corre, C.furia ? { alt: 1.08, passo: .78, larg: .2, r: .185, cor: C.base, canela: C.couro, placa: C.aco, joelho: C.ouro, bota: C.capa } : { alt: 1.08, passo: .78, larg: .2, r: .215, cor: C.base, canela: C.couro, bota: C.capa }), tr = corre ? .4 : .1, gi = corre ? Math.sin(a) * .16 : 0;
+    const C = Object.assign({}, REN, pal), b = mesa(c, fi), a = q * PI * 2, z = C.queda !== undefined ? cai(b, C) : pernas(b, q, corre, C.furia ? { alt: 1.08, passo: .78, larg: .2, r: .185, cor: C.base, canela: C.couro, placa: C.aco, joelho: C.ouro, bota: C.capa } : { alt: 1.08, passo: .78, larg: .2, r: .215, cor: C.base, canela: C.couro, bota: C.capa }), tr = corre ? .4 : .1, gi = corre ? Math.sin(a) * .16 : 0;
     const peito = [tr * .72, 0, 1.72 + z], cab = [tr + .16, 0, 2.27 + z - (corre ? .05 : 0)];
     b.osso([0, -.13, 1.1 + z], .23, [0, .13, 1.1 + z], .23, C.base); b.osso([.02, 0, 1.16 + z], .25, peito, .33, C.base);
     b.osso([peito[0], -.2, peito[2] + .02], .29, [peito[0], .2, peito[2] + .02], .29, C.couro, .02);
@@ -69,6 +71,24 @@
     else { const ls = []; for (let i = 0; i < 6; i++) { const l = [], q2 = i / 5; for (let j = 0; j < 7; j++) { const v = j / 6 * 2 - 1, on = Math.sin(a * (corre ? 1 : 0) + i * 1.1 + j * .8) * .09 * q2 * (corre ? 1.4 : .6), rasgo = i === 5 ? (j % 2 ? .26 : -.04) + (j === 2 ? .16 : 0) : 0; l.push([peito[0] - .24 - (corre ? 1.35 : .42) * q2 + rasgo * (corre ? .8 : .1) + on * .5 - Math.abs(v) * -.1, v * (.36 + q2 * .3), 1.98 + z - (corre ? 1.02 : 1.62) * q2 ** (corre ? 1.25 : 1) + on + rasgo * (corre ? .3 : .8)]); } ls.push(l); }
     b.pano(ls, C.capa, C.forro, { frente: -.05 }); b.osso([peito[0] - .06, -.26, 2.03 + z], .15, [peito[0] - .06, .26, 2.03 + z], .15, C.faixa, .04); b.osso([peito[0] + .16, -.12, 2.02 + z], .13, [peito[0] + .16, .12, 2.02 + z], .13, C.faixa, .04); }
     cabeca(b, cab, C); if (C.furia) armadura(b, cab, peito, z, gi, C); b.fecha();
+  }
+  // a derrota: k de 0 (em pé) a 1 (de joelhos) e a 2 (de bruços). Pinta pernas, braços e espadas no lugar certo e deixa o tronco girando pelo quadril
+  function cai(b, C) {
+    const k = C.queda, a = Math.min(1, k), d = Math.max(0, k - 1), tres = (x, y, z) => x.map((v, i) => v + (y[i] - v) * a + (z[i] - y[i]) * d), [qf, qu, gira, pesc] = tres([0, 1.08, 0, 0], [.16, .62, .2, .55], [.72, .33, 1.52, .1]);
+    const roda = (p, f0, u0, g, F, U) => { const f = p[0] - f0, u = p[2] - u0, c = Math.cos(g), n = Math.sin(g); return [F + f * c + u * n, p[1], U + u * c - f * n]; }, tronco = p => roda(p[2] > 2 ? roda(p, .08, 2, pesc, .08, 2) : p, 0, 1.08, gira, qf, qu), chao = p => [p[0], p[1], Math.max(.08, p[2])];
+    for (const s of [-1, 1]) {
+      const quadril = [qf, s * .17, qu], joelho = tres([.13, s * .26, .62], [.36, s * .24, .16], [.2, s * .2, .15]), pe = tres([.04, s * .35, .09], [-.14, s * .26, .1], [-.32, s * .24, .1]); b.osso(quadril, .215, joelho, .168, C.base); b.osso(joelho, .16, pe, .108, C.couro); b.osso(pe, .12, soma(pe, tres([.24, 0, -.02], [-.18, 0, -.01], [-.24, 0, -.02])), .09, C.capa);
+      // um braço cai para a frente, o outro ao longo do corpo
+      const o = tronco([.07, s * .5, 1.84]), m = chao(tres([.42, s * .8, 1.22], [.42, s * .74, .46], s > 0 ? [2.05, .74, .1] : [.95, -.92, .1])), v = [0, 1, 2].map(i => m[i] - o[i]), c = Math.hypot(...v), dobra = Math.sqrt(Math.max(0, .27 - c * c / 4)); let h = [-.35, s * .8, -.55 + d * .5]; const pr = (h[0] * v[0] + h[1] * v[1] + h[2] * v[2]) / (c * c || 1); h = h.map((x, i) => x - v[i] * pr); const r = Math.hypot(...h) || 1, cot = chao(o.map((x, i) => x + v[i] / 2 + h[i] / r * dobra));
+      b.osso(o, .17, cot, .13, C.base); b.osso(cot, .14, m, .16, C.base); b.bola(m, .115, C.pele, .04);
+      // as espadas escapam das mãos quando os joelhos batem no chão
+      const g = suave(Math.max(0, Math.min(1, (a - .55) / .45))), e = mistura(m, [.5, s * 1.02, .05], g), l = mistura([.5, s * .62, -.36], [.72, s * .5, 0], g), n = Math.hypot(...l); b.lamina(e, l.map(x => x / n), 1.55, { lado: s, guarda: C.ouro, cor: C.lam });
+    }
+    b.vira(tronco, 1 - d); return 0;
+  }
+  // a vitória: depois de baixar as armas, um braço se estende com a mão aberta. k = quanto ele já estendeu, s0 = qual braço
+  function recebe(antes, calma, k, s0) {
+    return antes.map(b => { const s = b.s, pega = s === s0 ? k : 0, o = [.072, s * .5, 1.84], m = mistura([.2, s * .3, -.74], [.86, s * .08, -.02], pega), l = [.42, s * .34, -.84], c = Math.hypot(...m), dobra = Math.sqrt(Math.max(0, .27 - c * c / 4)); let h = [-.35, s * .8, -.55]; const pr = (h[0] * m[0] + h[1] * m[1] + h[2] * m[2]) / (c * c || 1); h = h.map((x, i) => x - m[i] * pr); const r = Math.hypot(...h) || 1; return { s, w: 1, ombro: mistura(b.ombro, o, calma), cot: mistura(b.cot, o.map((x, i) => x + m[i] / 2 + h[i] / r * dobra), calma), mao: mistura(b.mao, soma(o, m), calma), lam: (v => { const n = Math.hypot(...v) || 1; return v.map(x => x / n); })(mistura(b.lam, l, calma)), tem: false, livre: pega > .02 }; });
   }
   // quimono: gola branca cruzada no peito, lapela, faixa e a barra que abre e balança na corrida
   function quimono(b, t, z, a, corre, C) {
@@ -273,5 +293,5 @@
   }
   // povo da fase -> [pintor, aparências por papel, cor do contorno]
   const POVOS = { oni: [oni, t => ONIS[t].length, (C, t, v) => ONIS[t][v].pele], zumbi: [zumbi, () => 2, (C, t, v) => ZUMBIS.pele[v]], robo: [robo, () => 2, (C, t, v) => ROBOS.luz[v]], sombra: [espectro, () => 2, C => C.rim], ninja: [(c, t, fi, q, C) => sombra(c, t, fi, q, C), () => 1, C => C.rim] };
-  g.Corpo = { F: { mesa, pernas, membro, garra, caixa, soma, meio, tom }, POVOS, FURIA, oni, ren, bracos, peca, PECAS, sombra, proj, tom, REN }; if (typeof module !== 'undefined') module.exports = g.Corpo;
+  g.Corpo = { F: { mesa, pernas, membro, garra, caixa, soma, meio, tom }, POVOS, FURIA, oni, ren, bracos, recebe, peca, PECAS, sombra, proj, tom, REN }; if (typeof module !== 'undefined') module.exports = g.Corpo;
 })(typeof window !== 'undefined' ? window : globalThis);
