@@ -188,7 +188,7 @@ function marca() {
 }
 for (const m in MODOS) { const b = document.createElement('button'); b.dataset.v = m; b.textContent = MODOS[m].nome; b.onclick = e => { if (e.detail) b.blur(); const vai = () => { dados.modo = m; guarda(); menu(); }; if (travada(0, m)) { abreLoja(null, vai); return; } vai(); }; $('modos').append(b); }
 FASES.forEach((F, i) => { const b = document.createElement('button'); b.dataset.v = i; b.textContent = i + 1; b.setAttribute('aria-label', `Fase ${i + 1}: ${F.nome}`); b.onclick = e => { if (e.detail) b.blur(); if (travada(i)) { abreLoja(i); return; } dados.fase = i; guarda(); menu(); }; $('fases').append(b); });
-// "Siga a gente": Instagram, YouTube e TikTok da HRO Games X, pequeno no canto do menu; abre só depois da trava para adultos
+// "Siga a gente": Instagram, YouTube e TikTok da HRO Games X, pequeno no canto do menu
 if (window.LojaTela) {
   const REDES = [
     ['Instagram', 'https://www.instagram.com/hrogamesx/', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1" fill="currentColor" stroke="none"/></svg>'],
@@ -197,7 +197,7 @@ if (window.LojaTela) {
   ];
   const s = document.createElement('div'); s.id = 'siga'; s.hidden = true;
   s.innerHTML = '<span>Siga a gente</span>' + REDES.map(([nome, , svg]) => `<button aria-label="${nome} da HRO Games X" title="${nome}">${svg}</button>`).join('');
-  s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => window.LojaTela.portao(REDES[i][1]); });
+  s.querySelectorAll('button').forEach((b, i) => { b.onclick = () => window.open(REDES[i][1], '_blank', 'noopener'); });
   document.body.append(s);
 }
 if (Loja && window.LojaTela) {                     // site: botão da loja no menu e a tela volta sozinha depois do Google

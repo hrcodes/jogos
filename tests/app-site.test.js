@@ -92,7 +92,7 @@ test('funções do pagamento: confere no Mercado Pago, valor e referência, e n�
 test('jogo: no site, links para fora abrem em aba nova e a loja do site tem entrada por Google ou e-mail', () => {
   const m = ler('batalha-das-torres/src/main.js');
   assert.match(m, /const ehApp = !!\(Loja && !Loja\.web\);/);
-  assert.ok(!m.includes('portao(url, !!Loja)') && !m.includes('app: !!Loja'), 'site não pode se passar por app');
+  assert.ok(!m.includes('abreLink(url, !!Loja)') && !m.includes('app: !!Loja'), 'site não pode se passar por app');
   for (const id of ['lojaEntrar', 'bGoogle', 'lojaQuem']) assert.ok(m.includes(`id="${id}"`), `falta #${id}`);
 });
 

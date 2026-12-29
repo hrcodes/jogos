@@ -85,8 +85,8 @@ test('comprar vai direto ao Mercado Pago, sem conta de matemática; aba bloquead
   const mais = { e: 'a@b.co', linkPagamento: async () => ({ link: 'https://mp/x' }), esperaPagamento: () => new Promise(() => {}) };
   const j = janela(contaFalsa(mais)); j.T.compra(); await respira(); assert.deepEqual(j.w.abas, ['https://mp/x']); assert.equal(j.w.aba.opener, null); assert.equal(j.passo(), 'espera'); assert.equal(j.w.location.href, '');
   const k = janela(contaFalsa(mais)); k.w.bloqueia = true; k.T.compra(); await respira(); assert.equal(k.w.location.href, 'https://mp/x');
-  assert.doesNotMatch(ler('comum/loja-tela.js'), /quanto é/);
-  for (const f of ['batalha-das-torres/src/main.js', 'barquinho-3d/src/loja-tela.js']) { const t = ler(f); assert.doesNotMatch(t, /portao\(r\.link/, f); assert.match(t, /\.open\(r\.link, '_blank'\); if \(aba\) aba\.opener = null; else \{ (root\.)?location\.href = r\.link; return; \}/, f); }
+  for (const f of ['comum/loja-tela.js', 'batalha-das-torres/src/final.js', 'batalha-das-torres/src/main.js', 'barquinho-3d/src/loja-tela.js', 'barquinho-3d/src/main.js']) assert.doesNotMatch(ler(f), /quanto é \$|portao/, f);
+  for (const f of ['batalha-das-torres/src/main.js', 'barquinho-3d/src/loja-tela.js']) { const t = ler(f); assert.match(t, /\.open\(r\.link, '_blank'\); if \(aba\) aba\.opener = null; else \{ (root\.)?location\.href = r\.link; return; \}/, f); }
 });
 test('já comprei: sem compra, sem rede e venda fechada dizem coisas diferentes', async () => {
   const diz = async (mais, abre = 'jaComprei') => { const j = janela(contaFalsa({ e: 'a@b.co', ...mais })); j.T[abre](); await respira(); return j.texto(); };
