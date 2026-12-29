@@ -16,7 +16,9 @@ const FORA = [
   /^(batalha-das-torres|barquinho-3d)\/src\/logica\.js$/,
 ];
 // o endereço de teste não pode aparecer no Google no lugar do site de verdade
-const CABECALHOS = "https://:projeto.:conta.workers.dev/*\n  X-Robots-Tag: noindex\n";
+const CABECALHOS = "https://:projeto.:conta.workers.dev/*\n  X-Robots-Tag: noindex\n" +
+  // vídeos das redes: o Chrome do Held puxa o arquivo cheio de dentro do TikTok e do YouTube Studio
+  "/midia/*\n  Access-Control-Allow-Origin: *\n";
 export const vai = f => !FORA.some(r => r.test(f));
 
 // só o que está no git: arquivo solto na pasta (.env, rascunho) nunca é publicado
