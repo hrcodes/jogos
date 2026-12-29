@@ -92,3 +92,11 @@ test('já comprei: sem compra, sem rede e venda fechada dizem coisas diferentes'
   const diz = async (mais, abre = 'jaComprei') => { const j = janela(contaFalsa({ e: 'a@b.co', ...mais })); j.T[abre](); await respira(); return j.texto(); };
   assert.match(await diz({}), /Não achamos compra em a@b.co/); assert.match(await diz({ falhou: () => true }), /Não deu para conferir/); assert.match(await diz({ venda: () => 'fechada' }), /Não achamos/);
 });
+test('Minha conta: sem login abre no botão de entrar; com login mostra a conta; entrar por ali não oferece compra', async () => {
+  const c = contaFalsa({ entraSenha: async () => { c.e = 'a@b.co'; return 'ok'; } }), j = janela(c);
+  j.T.minhaConta(); assert.equal(j.passo(), 'entrar', 'abria vazia, só com Voltar'); await respira(); assert.equal(j.passo(), 'entrar');
+  await j.toca('comEmail'); await j.toca('entrar'); await respira(); assert.deepEqual([j.passo(), j.texto(), j.tela.hidden], ['conta', '', false]);
+  const d = janela(contaFalsa({ e: 'a@b.co' })); d.T.minhaConta(); assert.equal(d.passo(), 'conta');
+  // tocou antes de o login salvo ser lido
+  let leu; const e = contaFalsa({ pronto: new Promise(r => { leu = r; }) }), k = janela(e); k.T.minhaConta(); assert.equal(k.passo(), 'entrar'); e.e = 'a@b.co'; leu(); await respira(); assert.equal(k.passo(), 'conta');
+});

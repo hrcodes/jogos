@@ -44,7 +44,7 @@
     function vai(p) {
       passo = p;
       for (const e of tela.querySelectorAll('[data-p]')) e.hidden = e.dataset.p !== p;
-      const e = conta.email(); $('h2').textContent = conta.liberado() && !conta.itens ? 'Jogo completo!' : diz(titulo);
+      const e = conta.email(); $('h2').textContent = conta.liberado() && !conta.itens ? 'Jogo completo!' : quer === 'conta' ? 'Minha conta' : diz(titulo);
       $('[data-f=pagar]').textContent = `Pagar ${conta.preco()} (Pix ou cartão)`;
       $('.lc-e').textContent = e ? `Entrou como ${e}` : ''; $('[data-f=sair]').hidden = !e; tela.hidden = false;
       const c = $(`[data-p=${p}] input`); if (c) c.focus();
@@ -59,6 +59,7 @@
       intencao.tira(); msg('Procurando sua compra…'); vai('conta');
       const tem = await conta.restaura();
       if (conta.itens && quer === 'restaura') { if (tela.hidden) return; vai('conta'); return msg(conta.falhou() ? ERROS.rede : tem ? 'Suas compras já estão no jogo.' : naoAchou()); }
+      if (quer === 'conta') { if (tela.hidden) return; vai('conta'); return msg(conta.falhou() ? ERROS.rede : ''); }   // só queria entrar: não oferece compra
       if (tem) return fecha();
       if (!['aberta', 'fechada'].includes(conta.venda())) await conta.carregaVenda();
       if (tela.hidden) return; const v = conta.venda(); vai(v === 'aberta' ? 'pagar' : 'conta');
@@ -96,7 +97,9 @@
     });
     const abre = (q, item) => { quer = q; msg(''); if (conta.itens) { conta.quer(item); ja = conta.liberado(); if (q === 'restaura') return conta.email() ? entrou() : vai('entrar'); } if (conta.liberado()) return vai('conta'); if (!conta.email()) return vai('entrar'); if (q === 'restaura') return entrou(); vai('pagar'); F.pagar(); };
     conta.pronto.then(() => { const [q, item] = (intencao.tira() || '').split('|'); if (q && conta.itens) { conta.quer(item); ja = conta.liberado(); } if (q && conta.email() && (!conta.liberado() || q === 'restaura' && conta.itens)) { quer = q; entrou(); } });   // voltou do Google
-    return { compra: item => abre('compra', item), jaComprei: () => abre('restaura'), minhaConta: () => { msg(''); vai('conta'); }, aberta: () => !tela.hidden };
+    // sem ninguém na conta, abre no passo de entrar; se o login salvo ainda estava sendo lido, troca quando ele chegar
+    const minhaConta = () => { quer = 'conta'; msg(''); vai(conta.email() ? 'conta' : 'entrar'); if (!conta.email()) conta.pronto.then(() => { if (conta.email() && !tela.hidden && quer === 'conta' && passo === 'entrar') vai('conta'); }); };
+    return { compra: item => abre('compra', item), jaComprei: () => abre('restaura'), minhaConta, aberta: () => !tela.hidden };
   }
   const api = { cria };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LojaTela = api;
