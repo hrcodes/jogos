@@ -193,9 +193,9 @@ const NOVO = 'capivara-street', PERSONALIZADOS = ['julia-naruta', 'piscina-do-do
 const vitrine = c => { const i = html.indexOf(`<section class="vitrine ${c}"`); return html.slice(i, html.indexOf('</section>', i)); };
 const jogosDe = c => [...vitrine(c).matchAll(/<a href="([^"/]+)\/"/g)].map(m => m[1]);
 
-test('ordem das vitrines: personalizados, em destaque (começam grátis) e, por último, 100% grátis', () => {
-  assert.deepEqual([...html.matchAll(/<section class="vitrine (\w+)"/g)].map(m => m[1]), ['pers', 'comece', 'gratis']);
-  assert.ok(html.indexOf('class="vitrine pers"') > 0 && html.indexOf('class="vitrine pers"') < html.indexOf('class="vitrine comece"'));
+test('ordem das vitrines: em destaque (começam grátis), 100% grátis e, por último, personalizados', () => {
+  assert.deepEqual([...html.matchAll(/<section class="vitrine (\w+)"/g)].map(m => m[1]), ['comece', 'gratis', 'pers']);
+  assert.ok(html.includes('href="#personalizados"') && html.includes('id="personalizados"'), 'o link do topo leva aos personalizados');
   assert.deepEqual(jogosDe('pers').sort(), [...PERSONALIZADOS].sort());
   assert.ok(jogosDe('comece').length > 0 && !jogosDe('comece').some(j => PERSONALIZADOS.includes(j)));
 });
