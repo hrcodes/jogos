@@ -12,6 +12,9 @@ Joguinho 100% grátis (2026-12-29). Aparece uma conta pronta e a pessoa diz se e
   `desafio.js`, senão os links já enviados comparam contas diferentes (um teste avisa).
 - **Pausa:** quem volta recebe outra conta da mesma fase, e o tempo já gasto continua valendo; senão, dava para pausar e calcular com calma.
 - **Som** (`src/som.js`): tic-tac de marimba que acelera e fica mais agudo perto do fim; cada acerto seguido toca uma nota mais alta. Desliga na pausa.
+- **Tela inteira e instalar:** o ícone do canto (`comum/tela-cheia.js`) liga a tela inteira; o iPhone não deixa, então lá o caminho é instalar.
+  "Instalar no celular", no início (`comum/instalar.js`), abre o pedido do Android ou mostra os passos do iPhone; aberto pelo ícone, o jogo ocupa a tela toda.
+  A arte do ícone é `icone.svg`.
 - **No fim** (decisão do Helder): nada pago nem anúncio dentro do jogo; leva aos outros jogos e à versão personalizada (`../#encomenda`).
 - Só ficam no aparelho `conta.recorde`, `conta.escolha` e `conta.som`. Umami: `Conta: começou`, `terminou`, `parou no meio`, `desafiou um amigo`, `mandou TE VENCI`, `chegou por um desafio`.
 - Teclado: ← errada, → certa; em dupla, A e D para o azul e as setas para o laranja. Testes: `node --test conta-relampago/tests/`. Em `localhost`, `?demo` expõe `window.__conta`.

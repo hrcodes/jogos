@@ -5,6 +5,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#5f3dc4">
+<!-- app (PWA): instala pelo navegador; o service worker do site (../sw.js) deixa jogar sem internet -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Relâmpago">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Conta Relâmpago</title>
 <meta name="description" content="A conta está certa ou errada? Responda antes do tempo acabar. ⚡ Por HRO Games X">
 <!-- cartão do link no WhatsApp e nas redes; mudou a imagem? aumente o ?v= -->
@@ -38,6 +45,7 @@
   <p id="recorde" class="menor"></p>
   <button id="b-tudo" class="ir" type="button">Jogar tudo<small>100 contas</small></button>
   <div class="dupla"><button id="b-escolhe" class="leve" type="button">Escolher contas</button><button id="b-dois" class="leve" type="button">2 no mesmo celular</button></div>
+  <button id="b-instala" class="texto" type="button" hidden data-umami-event="Conta: instalar no celular">📲 Instalar no celular</button>
   <div class="meio"></div>
 </main>
 

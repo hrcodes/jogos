@@ -112,3 +112,9 @@ test('resultado: quem venceu, em dupla e no desafio; decidido no tempo mostra os
 test('voltar da pausa troca a conta por outra da mesma fase e variação, que não está na partida', () => {
   for (let s = 0; s < 50; s++) { const ls = L.sorteia(s, L.TODAS, 20, 2), q = ls[0][s % 20], n = L.troca(s, q, ls); assert.ok(n.fase === q.fase && n.tempo === q.tempo && n.plano === q.plano); assert.ok(!ls.flat().some(x => x.conta.chave === n.conta.chave)); }
 });
+test('instala no celular com nome e ícone próprios, em tela inteira', () => {
+  const fs = require('node:fs'), path = require('node:path'), d = path.join(__dirname, '..'), h = fs.readFileSync(path.join(d, 'index.html'), 'utf8'), m = JSON.parse(fs.readFileSync(path.join(d, 'manifest.webmanifest'), 'utf8'));
+  for (const t of ['rel="manifest" href="manifest.webmanifest"', 'rel="apple-touch-icon" href="icone-apple-180.png"', 'apple-mobile-web-app-title', 'id="b-instala"', 'comum/instalar.js', 'comum/tela-cheia.js']) assert.ok(h.includes(t), t);
+  assert.equal(m.display, 'fullscreen'); assert.equal(m.start_url, './');
+  for (const [f, n] of [...m.icons.map(i => [i.src, +i.sizes.split('x')[0]]), ['icone-apple-180.png', 180]]) { const b = fs.readFileSync(path.join(d, f)); assert.deepEqual([b.readUInt32BE(16), b.readUInt32BE(20)], [n, n], f); }
+});

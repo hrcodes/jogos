@@ -27,6 +27,8 @@
   $('#b-tudo').onclick = () => { if (desafio) comeca({ ...desafio, modo: 'desafio' }); else comeca({ modo: 'tudo', fases: L.TODAS, total: 100 }); };
   $('#b-escolhe').onclick = () => escolher(1); $('#b-dois').onclick = () => escolher(2);
 
+  if (window.Instalar) window.Instalar.botao($('#b-instala'));     // só aparece quando dá: Android pelo navegador, iPhone com os passos
+
   // ===== escolher fases e quantidade =====
   let jogadores = 1, marcadas = new Set(L.TODAS), quantas = 20;
   try { const g = JSON.parse(guarda.le('escolha')); if (g && g.f.length && g.f.every(f => L.TODAS.includes(f)) && L.QUANTAS.includes(g.q)) { marcadas = new Set(g.f); quantas = g.q; } } catch (e) { /* primeira vez */ }
