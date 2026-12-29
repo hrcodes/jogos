@@ -1,6 +1,6 @@
-// Botão de compartilhar dos cartões da página inicial: manda só o link do jogo.
+// Botão de compartilhar dos cartões da página inicial: manda o link do jogo, com uma frase curta.
 // Celular: janela de compartilhar do aparelho. Computador (ou sem essa janela): copia o link.
-(function (raiz) {
+(function (janela) {
   const ICONE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>';
 
   // devolve 'mandou', 'desistiu', 'copiou' ou 'falhou'
@@ -12,7 +12,7 @@
     try { await nav.clipboard.writeText(url); return 'copiou'; } catch { return 'falhou'; }
   }
 
-  function cartoes(doc) {
+  function cartoes(doc, raiz = janela) {
     for (const c of doc.querySelectorAll('.card-video')) {
       const a = c.querySelector('a'), nome = a.querySelector('b').textContent, b = doc.createElement('button'), aviso = doc.createElement('span');
       b.type = 'button'; b.className = 'manda'; b.innerHTML = ICONE; b.setAttribute('aria-label', `Compartilhar ${nome}`);
@@ -34,5 +34,5 @@
   }
 
   const api = { manda, cartoes };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.Compartilhar = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else janela.Compartilhar = api;
 })(typeof window !== 'undefined' ? window : globalThis);

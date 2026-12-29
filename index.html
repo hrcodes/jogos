@@ -174,7 +174,8 @@ dialog.encomenda .fechar{position:sticky;top:0;float:right;margin:calc(var(--s2)
 .card-video b{padding-right:calc(var(--icone) + 5px)}
 .manda{position:absolute;z-index:2;right:var(--lado);top:calc(100% + var(--topo));width:var(--icone);height:var(--icone);padding:0;display:grid;place-items:center;border:0;border-radius:4px;cursor:pointer;color:var(--muted);background:none;transition:transform .2s,color .2s}
 .manda svg{width:100%;height:100%}
-.manda::before{content:"";position:absolute;inset:-12px}
+.manda::before{content:"";position:absolute;inset:-12px -12px -10px -6px} /* à esquerda, pouco: ali é o nome, que joga */
+.card-video:has(.manda:active) .jogar{transform:none;box-shadow:0 4px 0 #c9962f}
 .manda:hover{color:var(--ink);transform:scale(1.12)}.manda:active{transform:scale(.9)}.manda[aria-busy=true]{opacity:.6}
 .card-video .copiado{position:absolute;z-index:3;right:6px;bottom:8px;white-space:nowrap;padding:2px 8px;border-radius:999px;color:#06263d;background:var(--sun);font:700 12px/1.5 Fredoka,system-ui,sans-serif;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;pointer-events:none}
 .gratis .card-video{--lado:12px;--topo:13px;--icone:15px}
