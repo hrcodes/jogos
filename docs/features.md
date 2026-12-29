@@ -14,3 +14,5 @@
 | Capivara Street, 100% grátis: 1000 fases, "Desafiar um amigo" e convite na última fase | publicado em 2026-12-26 | `README.md`, tabela de jogos |
 | Sem conta de matemática (trava para adultos): pagar e os ícones das redes sociais abrem direto, em todos os jogos | publicado em 2026-12-29; o app Android da Batalha só muda na próxima versão | pedido do Helder: não usar mais esse tipo de validação em nenhum projeto |
 | Marca d'água (logo e hrogamesx.com.br) em todos os jogos | publicado em 2026-12-26; falta o app Android da Batalha | `README.md`, "Marca d'água" |
+| Compartilhar: ícone pequeno na linha do nome, no cartão de cada jogo da página inicial (no celular abre a janela do aparelho; no computador copia o link). Não entra dentro dos jogos | publicado em 2026-12-29 | pedido do Helder em 2026-12-29 |
+| Frases novas nos cartões de Ninja, Monstros, Batalha e Barquinho | publicado em 2026-12-29 | pedido do Helder em 2026-12-29 |
