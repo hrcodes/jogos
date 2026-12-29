@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Protest+Revolution&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
-:root{color-scheme:dark;--k:#1d0b12;--k2:#2c121b;--v:#d6402b;--p:#ffe9c0;--o:#ffb15a;--sc:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--se:env(safe-area-inset-left,0px);--sd:env(safe-area-inset-right,0px);--t:'Protest Revolution','Arial Black',sans-serif}
+:root{color-scheme:dark;--lc-fundo:#ffe9c0;--lc-texto:#1d0b12;--lc-botao:#c2361f;--lc-sombra:#7a1d10;--lc-titulo:'Protest Revolution','Arial Black',sans-serif;--k:#1d0b12;--k2:#2c121b;--v:#d6402b;--p:#ffe9c0;--o:#ffb15a;--sc:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--se:env(safe-area-inset-left,0px);--sd:env(safe-area-inset-right,0px);--t:'Protest Revolution','Arial Black',sans-serif}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--k);color:var(--p);font:500 16px/1.5 'Zen Kaku Gothic New',system-ui,sans-serif;overflow-x:clip}
@@ -83,6 +83,8 @@ svg{width:24px;height:24px;fill:none;stroke:var(--p);stroke-width:2;stroke-linej
 /* aberto como app no iPhone: nada embaixo do relógio, da câmera ou da barrinha */
 #topo>div{left:max(5vw,16px,var(--se));right:max(5vw,16px,var(--sd));bottom:calc(28px + var(--sb))}#hud{padding:calc(12px + var(--sc)) calc(14px + var(--sd)) 12px calc(14px + var(--se))}#num{translate:var(--se) var(--sc)}#mais1,#mais2{translate:calc(0px - var(--sd)) var(--sc)}#vem{translate:0 var(--sc)}#pe{translate:0 calc(0px - var(--sb))}
 #caixa,#oferta,#obrigado{border:0 solid transparent;border-width:var(--sc) var(--sd) var(--sb) var(--se)}#instala{background:var(--k2);color:var(--p);min-height:54px}#topo .joga{gap:12px}
+/* a janela da compra (comum/loja-tela.js) tem fundo claro */
+.lc h2{color:var(--lc-texto)}.lc button{font-family:'Zen Kaku Gothic New',system-ui,sans-serif;font-weight:700}
 </style>
 <script>if (location.protocol === 'http:' && /(^|\.)hrogamesx\.com\.br$/.test(location.hostname)) location.replace('https:' + location.href.slice(5));</script>
 <meta name="description" content="Um ninja contra milhares! 15 fases e 15 chefões para salvar a irmã de Ren. Por HRO Games X">
