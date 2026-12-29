@@ -26,6 +26,7 @@
     certo: k => { const f = 440 * 2 ** (ESCALA[Math.min(Math.max(k, 1) - 1, 10)] / 12); nota(f, 0.28, 0.16); nota(f * 1.5, 0.25, 0.07, { atraso: 0.05 }); },
     // tic-tac de marimba: duas notas que se alternam; perto do fim fica mais agudo e um pouco mais forte. k = parte do tempo que resta
     tic: (tac, k) => { const f = (tac ? 392 : 523) * 2 ** (k < 0.2 ? 5 / 12 : k < 0.45 ? 2 / 12 : 0), v = 0.05 + 0.05 * (1 - k); nota(f, 0.11, v); nota(f * 4, 0.035, v * 0.35); },
+    conta: n => nota(n === 1 ? 659 : 440, 0.2, 0.13),              // 3, 2, 1
     errou: () => nota(260, 0.28, 0.14, { ate: 110, tipo: 'triangle' }),
     fase: () => [392, 523, 659].forEach((f, i) => nota(f, 0.22, 0.1, { atraso: i * 0.07 })),
     fim: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, 0.4, 0.12, { atraso: i * 0.1 })),

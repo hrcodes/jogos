@@ -15,7 +15,7 @@
     if (parou) return { titulo: 'Até aqui', recado: '', ganhou: 0 };
     if (modo === 'dois' || modo === 'desafio') {
       const b = modo === 'dois' ? lado(rs[1]) : amigo, ganhou = L.compara(a, b), justo = a.acertos === b.acertos && ganhou !== 0;   // decidido no tempo: mostra os décimos
-      if (modo === 'dois') return { titulo: ['Laranja venceu!', 'Empate!', 'Azul venceu!'][ganhou + 1], recado: justo ? 'Empate nos acertos: ganhou o mais rápido.' : '', ganhou, justo };
+      if (modo === 'dois') return { titulo: ['Vermelho venceu!', 'Empate!', 'Azul venceu!'][ganhou + 1], recado: justo ? 'Empate nos acertos: ganhou o mais rápido.' : '', ganhou, justo };
       return { titulo: ['Seu amigo venceu!', 'Empate!', 'Você venceu!'][ganhou + 1], recado: `Você: ${a.acertos} em ${D.tempo(a.ds, justo)}. Seu amigo: ${b.acertos} em ${D.tempo(b.ds, justo)}.`, ganhou, justo };
     }
     const r = rs[0];

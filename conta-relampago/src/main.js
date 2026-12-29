@@ -64,6 +64,13 @@
         this.b[v].addEventListener('click', e => { if (e.detail === 0) this.responde(v); });    // teclado e leitor de tela
       }
     }
+    // dupla: antes de começar, cada um vê a sua cor e a contagem, para no fim lembrar quem é quem
+    conta321() { this.estado = 'contagem'; this.falta = 3000; this.n = 0; this.palco.innerHTML = `<div class="quem">Você é o<b>${this.nome.toUpperCase()}</b><i></i></div>`; this.fala.textContent = `Você é o ${this.nome}`; this.numero(); }
+    numero() {
+      const n = Math.ceil(this.falta / 1000); if (n === this.n || n < 1) return;
+      this.n = n; const i = this.palco.querySelector('i').cloneNode(); i.className = 'bate'; i.textContent = n; this.palco.querySelector('i').replaceWith(i);
+      if (this === mesas[0]) Som.conta(n);
+    }
     proxima() {
       this.i++; const q = this.q = this.lista[this.i];
       if (!q) { this.estado = 'fim'; this.palco.innerHTML = '<div class="aviso">Pronto!<small>Esperando o outro…</small></div>'; this.barra.style.transform = 'scaleX(0)'; this.seg.textContent = ''; acabou(); return; }
@@ -72,7 +79,7 @@
       this.resta = q.tempo * 1000; this.poeBarra();
       if (!this.nome) cor(f.cor);
       // no treino as fases vêm misturadas: só o primeiro aviso
-      if (nova && (!this.i || (daFase >= 5 && jogo.modo !== 'treino'))) { this.estado = 'aviso'; this.falta = 1300; this.palco.innerHTML = `<div class="aviso">${f.nome}<small>${this.i ? 'Próxima fase' : 'Certa ou errada?'}</small></div>`; if (this.i) Som.fase(); } else this.abre();
+      if (nova && ((!this.i && !this.nome) || (this.i && daFase >= 5 && jogo.modo !== 'treino'))) { this.estado = 'aviso'; this.falta = 1300; this.palco.innerHTML = `<div class="aviso">${f.nome}<small>${this.i ? 'Próxima fase' : 'Certa ou errada?'}</small></div>`; if (this.i) Som.fase(); } else this.abre();
     }
     abre() {
       const [a, b, c] = this.q.linhas; this.estado = 'pergunta';
@@ -96,6 +103,7 @@
       if (ok) Som.certo(this.seguidas); else Som.errou();
     }
     passa(dt) {
+      if (this.estado === 'contagem') { this.falta -= dt; if (this.falta > 0) this.numero(); else this.proxima(); return; }
       if (this.estado === 'pergunta') { this.resta -= dt; this.poeBarra(); if (this.resta <= 0) this.responde(null); }
       else if (this.estado === 'aviso' || this.estado === 'resposta') { this.falta -= dt; if (this.falta <= 0) { if (this.estado === 'aviso') this.abre(); else this.proxima(); } }
     }
@@ -107,9 +115,9 @@
     Som.acorda(); jogo = { semente: semente(), ...j };
     const dois = jogo.modo === 'dois';
     const listas = jogo.modo === 'treino' ? [L.treino(jogo.semente, jogo.erradas)] : L.sorteia(jogo.semente, jogo.fases, jogo.total, dois ? 2 : 1);
-    mesas = listas.map((l, i) => new Mesa(l, dois ? ['azul', 'laranja'][i] : ''));
+    mesas = listas.map((l, i) => new Mesa(l, dois ? ['azul', 'vermelho'][i] : ''));
     $('#mesas').replaceChildren(...mesas.map(m => m.el)); vai('jogo'); document.body.classList.toggle('dois', dois);
-    pausado = false; antes = performance.now(); for (const m of mesas) m.proxima();
+    pausado = false; antes = performance.now(); for (const m of mesas) if (dois) m.conta321(); else m.proxima();
     mede('começou', { modo: jogo.modo, contas: listas[0].length });
   }
   // um tic-tac só, o de quem está com menos tempo; quieto entre uma conta e outra
@@ -154,8 +162,8 @@
     if (dois) {
       const b = rs[1], g = res.ganhou;
       const lado = (x, nome, ganhou) => `<div class="${nome.toLowerCase()} ${ganhou ? 'ganhou' : ''}">${nome}<strong>${x.pctAcertos}%<sub>(${x.acertos})</sub></strong>${x.pctErros}% (${x.erros}) ${x.erros === 1 ? 'erro' : 'erros'}<br>${D.tempo(Math.round(x.ms / 100), res.justo)}</div>`;
-      $('#f-placar').innerHTML = `<div class="lados">${lado(r, 'Azul', g > 0)}${lado(b, 'Laranja', g < 0)}</div>`;
-      $('#f-relatorio').innerHTML = relatorio(r, 'Azul') + relatorio(b, 'Laranja');
+      $('#f-placar').innerHTML = `<div class="lados">${lado(r, 'Azul', g > 0)}${lado(b, 'Vermelho', g < 0)}</div>`;
+      $('#f-relatorio').innerHTML = relatorio(r, 'Azul') + relatorio(b, 'Vermelho');
     } else {
       if (!parou && jogo.modo === 'tudo' && r.acertos > +guarda.le('recorde')) { guarda.poe('recorde', r.acertos); recado += '. Novo recorde!'; }
       $('#f-placar').innerHTML = placar(r); $('#f-relatorio').innerHTML = relatorio(r);
