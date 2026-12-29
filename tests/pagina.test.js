@@ -200,13 +200,19 @@ test('ordem das vitrines: em destaque (começam grátis), 100% grátis e, por ú
   assert.ok(jogosDe('comece').length > 0 && !jogosDe('comece').some(j => PERSONALIZADOS.includes(j)));
 });
 
-test('"Jogos em destaque": diz que começa grátis; o preço aparece uma vez, na frase da seção, e é o mesmo da loja de cada jogo; os cards não falam em número de fases grátis', () => {
+test('"Jogos em destaque": diz que começa grátis; o preço aparece uma vez, na frase da seção, e é o mesmo da loja de cada jogo; cada card mostra quanto é grátis, igual à loja do jogo', () => {
   const LOJAS = { 'ataque-dos-monstros': 'src/loja.js', 'batalha-das-torres': 'src/loja-site.js', 'barquinho-3d': 'src/loja-site.js' };
   assert.deepEqual(jogosDe('comece').sort(), Object.keys(LOJAS).sort());
   const precos = vitrine('comece').match(/R\$&nbsp;[\d,]+/g); assert.equal(precos.length, 1);
   for (const [j, f] of Object.entries(LOJAS)) assert.equal(ler(`${j}/${f}`).match(/\bPRECO(?:_PADRAO)? = 'R\$(?:\\u00a0|\s)([\d,]+)'/)[1], precos[0].split(';')[1], j);
   assert.ok(vitrine('comece').includes('>Jogos em destaque</h2>') && vitrine('comece').includes('Comece grátis:'));
-  assert.ok(!/fases grátis/.test(html));
+  // cada card diz quanto é grátis, com o mesmo número da loja do jogo
+  for (const [j, f] of Object.entries(LOJAS)) {
+    const n = ler(`${j}/${f}`).match(/\bGRATIS = (\d+)/)[1];
+    const selo = vitrine('comece').match(new RegExp(`<a href="${j}/"[^>]*><b>[^<]+</b><span class="selo">([^<]+)</span>`))[1];
+    assert.ok(selo.startsWith(`${n} `) && selo.endsWith(' grátis'), `${j}: selo "${selo}" e loja ${n}`);
+  }
+  for (const j of jogosDe('gratis')) assert.match(vitrine('gratis'), new RegExp(`<a href="${j}/"[^>]*><b>[^<]+</b><span class="selo">100% grátis`), j);
 });
 
 test('"100% grátis": só jogo sem loja, que abre e joga, desafia um amigo e no fim convida para um pago e para o site', () => {
