@@ -112,3 +112,8 @@ R$ 79,90**, com 3 fases e um chefão garantidos; jogo maior, sob consulta (decis
 ## Licença
 
 © 2026 Helder Oliveira. Todos os direitos reservados — ver [LICENSE](LICENSE). O rodapé da página inicial diz o mesmo.
+
+## Ninja das Sombras (2026-12-29)
+
+`ninja-das-sombras/` é gerado por `ferramentas/site.mjs` do jogo (repositório privado); não edite aqui. Fases 1 a 5 grátis; as pagas (regras e
+textos) ficam no banco, na tabela `ninja_fases`, e só chegam a quem comprou. O `sw.js` não guarda os chefões, que são grandes.
