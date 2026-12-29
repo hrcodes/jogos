@@ -387,7 +387,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   </header>
   <p class="m"><b>Abriu, jogou.</b> Sem baixar nada e sem anúncios!</p>
   <button class="instalar" type="button" id="instalar" hidden data-umami-event="Instalar: HRO Games X">📲 Instalar no celular</button>
-  <a class="novidade" href="#comece" data-umami-event="Novidade: Ninja das Sombras"><b>NOVO</b>Ninja das Sombras</a>
+  <a class="novidade" href="#gratis" data-umami-event="Novidade: Conta Relâmpago"><b>NOVO</b>Conta Relâmpago</a>
   <section class="contato" aria-label="Recado do criador">
     <img src="img/helder.jpg" alt="Foto do Helder" width="76" height="76">
     <div class="quem"><span class="tag">👋 Recado do criador</span><b>Oi, eu sou o Helder!</b><p class="convite">Quer um jogo <i>desses </i>com a sua cara<i> ou com a cara de quem você ama</i>?</p><a class="ver-pers" href="#personalizados" data-umami-event="Ver personalizados (topo)">👀 Veja pessoas que viraram jogos</a></div>
@@ -433,6 +433,12 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
       <p class="sub">Jogue à vontade, sem cadastro e sem anúncios.</p>
       <div class="grid">
       <div class="card-video">
+        <div class="previa">
+          <span class="new">NEW</span>
+          <video src="conta-relampago/video/saida/previa.mp4" poster="conta-relampago/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
+        </div>
+        <a href="conta-relampago/" data-umami-event="Jogar: Conta Relâmpago"><b>Conta Relâmpago</b><span class="selo">100% grátis</span><span class="chamada">Certa ou errada? Responda antes do tempo acabar!</span><span class="jogar">Jogar agora</span></a>
+      </div>      <div class="card-video">
         <div class="previa">
           <span class="new">NEW</span>
           <video src="capivara-street/video/saida/previa.mp4" poster="capivara-street/video/saida/previa.jpg" muted autoplay loop playsinline preload="metadata" aria-hidden="true"></video>
@@ -551,6 +557,7 @@ dialog.video .fechar{position:absolute;top:6px;right:6px;z-index:1;width:40px;he
   enc.addEventListener('close', () => { if (!dlg.open) for (const x of visivel) tocar(x); });
   // "Quero o meu" da vitrine de personalizados faz o mesmo que o botão do recado (e conta no mesmo evento)
   for (const b of document.querySelectorAll('[data-abre-encomenda]')) b.addEventListener('click', () => document.getElementById('abre-encomenda').click());
+  if (location.hash === '#encomenda') addEventListener('load', () => document.getElementById('abre-encomenda').click());   // quem vem de um jogo querendo a versão personalizada
 })();
 </script>
 <script src="comum/compartilhar.js?v=1"></script>

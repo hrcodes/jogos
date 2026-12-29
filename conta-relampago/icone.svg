@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!-- arte do ícone: refaça os icone-*.png se mudar -->
+<defs><linearGradient id="f" x2="0" y2="1"><stop stop-color="#7048e8"/><stop offset="1" stop-color="#3b1d8f"/></linearGradient></defs>
+<rect width="512" height="512" fill="url(#f)"/>
+<g stroke="#fff" stroke-width="26" stroke-linecap="round"><path d="M136 96v80M96 136h80"/><path d="M348 108l56 56M404 108l-56 56"/><path d="M96 376h80"/><path d="M336 376h80"/></g><circle cx="376" cy="338" r="16" fill="#fff"/><circle cx="376" cy="414" r="16" fill="#fff"/>
+<path d="M292 66 150 284h88l-30 166 154-232h-94z" fill="#241a4e" transform="translate(0 14)" stroke="#241a4e" stroke-width="26" stroke-linejoin="round"/>
+<path d="M292 66 150 284h88l-30 166 154-232h-94z" fill="#ffd43b" stroke="#ffd43b" stroke-width="26" stroke-linejoin="round"/></svg>
