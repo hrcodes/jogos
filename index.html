@@ -138,7 +138,7 @@ footer a{display:grid;place-items:center;width:44px;height:44px;border-radius:50
   <div class="pontos" id="pontos" aria-hidden="true"></div>
 </section>
 <section class="lista" id="lista" aria-label="Lista de jogos"><div class="lista-topo"><h2>Todos os jogos</h2><button type="button" id="verCarrossel">Ver carrossel ↑</button></div><div id="grupos"></div></section>
-<div class="seu"><img src="img/helder.jpg" alt=""><div><b>Jogo com a sua cara</b><span>Você vira personagem · R$&nbsp;79,90</span></div><button type="button" data-encomenda>Quero</button></div>
+<div class="seu"><img src="img/helder.jpg" alt=""><div><b>Jogo com a sua cara</b><span>Você vira personagem · R$&nbsp;79,90</span></div><button type="button" data-encomenda data-umami-event="Abriu encomenda">Quero</button></div>
 <div class="segue"><h3>Siga a HRO Games X</h3><p>E fique sabendo dos nossos lançamentos.</p><nav class="redes" id="redes"></nav></div>
 <footer><button class="vidro instalar" id="instalar" type="button" hidden data-umami-event="Instalar no celular">📲 Instalar no celular</button>© 2026 HRO Games X · Abriu, jogou.</footer>
 <script src="site/base.js?v=1"></script>
@@ -147,7 +147,7 @@ footer a{display:grid;place-items:center;width:44px;height:44px;border-radius:50
   const SECOES = [
     { tipo: 'pago', nome: 'Comece grátis', sub: 'Jogo completo por <b>preço acessível.</b>', cor: '#b79cff' },
     { tipo: 'gratis', nome: '100% grátis', sub: 'Grátis de verdade. <b>Compras não mudam o jogo.</b>', cor: '#3be27a' },
-    { tipo: 'pers', nome: 'Personalizados', sub: 'Gente de verdade que virou jogo. <button class="pede" type="button" data-encomenda>Pedir um jogo</button>', cor: '#4fd1ff' },
+    { tipo: 'pers', nome: 'Personalizados', sub: 'Gente de verdade que virou jogo. <button class="pede" type="button" data-encomenda data-umami-event="Abriu encomenda">Pedir um jogo</button>', cor: '#4fd1ff' },
   ];
   const lista = SECOES.flatMap(s => JOGOS.filter(j => j.tipo === s.tipo));
   const secDe = j => SECOES.findIndex(s => s.tipo === j.tipo);
