@@ -62,14 +62,15 @@ header button.ico{background:none;color:var(--ink);border:1.5px solid rgba(238,2
 .sub .pede{min-height:32px;padding:0 14px;margin-left:6px;font-size:13.5px;border-radius:99px;vertical-align:middle;border-color:rgba(79,209,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 0 16px rgba(79,209,255,.35)}
 .lista .sub .pede,.grupo .pede{margin-left:6px}
 /* carrossel */
-.roda{flex:1;min-height:0;display:flex;align-items:center;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px calc(50% - var(--cw,200px)/2);scrollbar-width:none;perspective:900px}
+.roda{flex:1;min-height:0;position:relative;overflow:hidden;touch-action:pan-y;perspective:900px;user-select:none;-webkit-user-select:none}
 .roda::-webkit-scrollbar{display:none}
-.carta{flex:none;width:var(--cw,200px);height:var(--ch,356px);scroll-snap-align:center;border-radius:22px;overflow:hidden;background:#000 center/cover;position:relative;cursor:pointer;will-change:transform;box-shadow:0 18px 36px rgba(0,0,0,.5)}
+.carta{position:absolute;left:50%;top:50%;margin:calc(var(--ch,356px)/-2) 0 0 calc(var(--cw,200px)/-2);width:var(--cw,200px);height:var(--ch,356px);transition:transform .42s cubic-bezier(.2,.85,.25,1),opacity .42s;-webkit-tap-highlight-color:transparent;border-radius:22px;overflow:hidden;background:#000 center/cover;cursor:pointer;will-change:transform;box-shadow:0 18px 36px rgba(0,0,0,.5)}
 .carta video{width:100%;height:100%;object-fit:cover;display:block}
-.roda.largo{perspective:2200px;gap:18px}
+.roda.largo{perspective:2200px}
+.roda.arrastando .carta{transition:none}.carta video{pointer-events:none}
+@media(prefers-reduced-motion:reduce){.carta{transition:opacity .2s}}
 @media(min-width:1600px) and (min-height:900px){.info-c h1{font-size:54px}.info-c p{font-size:19px}.abas button{font-size:17px}.sub{font-size:16px}header img{width:42px;height:42px}.marca b{font-size:22px}.marca small{font-size:13px}}.roda.largo .carta{border-radius:26px}
 .carta .tag{position:absolute;top:10px;left:10px;font-size:12px;font-weight:700;padding:6px 10px;border-radius:99px;background:var(--cor);color:#041a2b}
-.carta.divisa{margin-left:26px}
 /* nome e botões */
 .info-c{flex:none;text-align:center;padding:4px 14px 0}
 .info-c h1{font-size:clamp(26px,7.4vw,40px);line-height:1.05;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -154,8 +155,8 @@ footer a{display:grid;place-items:center;width:44px;height:44px;border-radius:50
   const roda = document.getElementById('roda'), infoC = document.getElementById('infoC'), fundo = document.getElementById('fundo');
   const abas = document.getElementById('abas'), pill = abas.querySelector('i'), sub = document.getElementById('sub'), pontos = document.getElementById('pontos');
   abas.insertAdjacentHTML('beforeend', SECOES.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="false">${s.nome}</button>`).join(''));
-  const N = lista.length, giro = [...lista, ...lista, ...lista];   // três cópias: o carrossel dá a volta sem fim
-  roda.innerHTML = giro.map((j, i) => `<div class="carta${i && giro[i - 1].tipo !== j.tipo ? ' divisa' : ''}" data-k="${i}"${i < N || i >= 2 * N ? ' aria-hidden="true"' : ''} style="--cor:${SECOES[secDe(j)].cor};background-image:url(${m(j.id, '-g.jpg')})"><video muted loop playsinline preload="none" data-src="${m(j.id, '-g.mp4')}"></video></div>`).join('');
+  const N = lista.length;
+  roda.innerHTML = lista.map((j, i) => `<div class="carta" data-k="${i}" style="--cor:${SECOES[secDe(j)].cor};background-image:url(${m(j.id, '-g.jpg')})"><video muted loop playsinline preload="none" data-src="${m(j.id, '-g.mp4')}"></video></div>`).join('');
   pontos.innerHTML = lista.map((j, i) => `<i class="${i && lista[i - 1].tipo !== j.tipo ? 'sep' : ''}"></i>`).join('');
   document.getElementById('redes').innerHTML = redes(); document.getElementById('redesTopo').innerHTML = redes().replace(/<a /g, '<a class="vidro" ');
   document.getElementById('grupos').innerHTML = SECOES.map(s => `<div class="grupo" style="--sec:${s.cor}"><h3>${s.nome}</h3><p>${s.sub}</p><div class="quads">${JOGOS.filter(j => j.tipo === s.tipo).map(j => `<div class="quad"><a href="${url(j)}" aria-label="Jogar ${j.nome}" data-umami-event="Jogar: ${j.nome}"><span class="img" style="background-image:url(img/icones/${j.id}-192.png)"><span class="play">${ICO.play}</span></span><b>${j.nome}</b></a></div>`).join('')}</div></div>`).join('');
@@ -166,23 +167,21 @@ footer a{display:grid;place-items:center;width:44px;height:44px;border-radius:50
 
   // tamanho da carta: ocupa a altura que sobra, mas deixa as cartas dos lados aparecendo
   // tela larga (PC, TV, ultrawide): carta deitada com o vídeo horizontal; celular e telas estreitas: gameplay em pé
-  let largo = null;
+  let largo = null, atual = 0, secAtual = -1, passo = 200, arrasto = 0;
   const formato = l => {
     if (l === largo) return; largo = l; roda.classList.toggle('largo', l);
-    cartas.forEach((c, i) => { const j = giro[i], v = c.querySelector('video');
+    cartas.forEach((c, i) => { const j = lista[i], v = c.querySelector('video');
       c.style.backgroundImage = `url(${m(j.id, l ? '.jpg' : '-g.jpg')})`; v.dataset.src = m(j.id, l ? '.mp4' : '-g.mp4');
       if (v.getAttribute('src')) { v.pause(); v.removeAttribute('src'); v.load(); } });
-    atual = -1;
   };
   const mede = () => {
-    const h = roda.clientHeight - 20, l = innerWidth >= 760 && innerWidth / innerHeight > 1.1, alvo = atual >= 0 ? atual : N;
+    const h = roda.clientHeight - 20, l = innerWidth >= 760 && innerWidth / innerHeight > 1.1;
     formato(l);
     const w = l ? Math.min(h * 16 / 9, innerWidth * (innerWidth > 1600 ? .52 : .62), 1600) : Math.min(h * 9 / 16, innerWidth * .8, 380);
     roda.style.setProperty('--cw', w + 'px'); roda.style.setProperty('--ch', (l ? w * 9 / 16 : w * 16 / 9) + 'px');
-    roda.scrollLeft = cartas[alvo].offsetLeft - cartas[0].offsetLeft;   // mudou o tamanho: continua na mesma carta
-    desenha();
+    passo = w * (l ? .8 : .74);
+    desenha(); escolhe(atual);
   };
-  let atual = -1, secAtual = -1;
   const marcaSecao = s => {
     if (s === secAtual) return; secAtual = s;
     bts.forEach((b, i) => b.setAttribute('aria-selected', i === s));
@@ -191,40 +190,64 @@ footer a{display:grid;place-items:center;width:44px;height:44px;border-radius:50
     abas.style.setProperty('--sec', SECOES[s].cor); sub.style.setProperty('--sec', SECOES[s].cor);
     sub.innerHTML = SECOES[s].sub;
   };
+  let mostrado = -1;
   const escolhe = k => {
-    atual = k; const j = giro[k];
-    cartas.forEach((c, i) => { const v = c.querySelector('video'); if (i === k) { if (!v.src) v.src = v.dataset.src; if (!calmo) v.play().catch(() => {}); } else v.pause(); });
-    ps.forEach((p, i) => p.classList.toggle('on', i === k % N));
+    const j = lista[k];
+    cartas.forEach((c, i) => { const v = c.querySelector('video'); if (i === k) { if (!v.getAttribute('src')) v.src = v.dataset.src; if (!calmo) v.play().catch(() => {}); } else v.pause(); });
+    if (k === mostrado) return; mostrado = k;
+    ps.forEach((p, i) => p.classList.toggle('on', i === k));
     fundo.style.setProperty('--cor', j.cor);
     marcaSecao(secDe(j));
     infoC.innerHTML = `<div class="troca"><h1>${j.nome}</h1><p>${j.frase}</p>
       <div class="acoes"><button class="seta" type="button" data-p="-1" aria-label="Jogo anterior">←</button>${jogar(j, j.tipo === 'pago' ? 'Jogar grátis' : 'Jogar')}${info(j)}<button class="seta" type="button" data-p="1" aria-label="Próximo jogo">→</button></div></div>`;
   };
+  // cada carta fica numa posição relativa à do meio; o carrossel dá a volta (depois da última vem a primeira)
+  const rel = i => { let d = ((i - atual) % N + N) % N; if (d > N / 2) d -= N; return d; };
   function desenha() {
-    const meio = roda.scrollLeft + roda.clientWidth / 2;
-    let melhor = 0, dist = 1e9;
     cartas.forEach((c, i) => {
-      const cx = c.offsetLeft + c.offsetWidth / 2, d = (cx - meio) / c.offsetWidth;
-      if (Math.abs(d) < dist) { dist = Math.abs(d); melhor = i; }
-      const a = Math.max(-1.6, Math.min(1.6, d));
-      c.style.transform = calmo ? '' : largo ? `translateX(${-a * c.offsetWidth * .1}px) rotateY(${-a * 18}deg) scale(${1 - Math.min(Math.abs(a), 1) * .16}) translateZ(${-Math.abs(a) * 60}px)` : `translateX(${-a * c.offsetWidth * .16}px) rotateY(${-a * 30}deg) scale(${1 - Math.min(Math.abs(a), 1) * .18}) translateZ(${-Math.abs(a) * 50}px)`;
-      c.style.zIndex = 10 - Math.round(Math.abs(d) * 2);
-      c.style.opacity = 1 - Math.min(Math.abs(a), 1.4) * .3;
+      const d = rel(i) + arrasto, a = Math.max(-2, Math.min(2, d)), x = Math.abs(a);
+      c.style.transform = calmo ? `translateX(${d * passo}px)` : largo
+        ? `translateX(${d * passo}px) rotateY(${-a * 16}deg) scale(${1 - Math.min(x, 1) * .16 - Math.max(0, x - 1) * .06}) translateZ(${-x * 60}px)`
+        : `translateX(${d * passo}px) rotateY(${-a * 28}deg) scale(${1 - Math.min(x, 1) * .18 - Math.max(0, x - 1) * .06}) translateZ(${-x * 50}px)`;
+      c.style.zIndex = 10 - Math.round(x * 2);
+      c.style.opacity = x > 2.3 ? 0 : 1 - Math.min(x, 1.6) * .28;
+      c.style.pointerEvents = x > 2.3 ? 'none' : '';
+      c.setAttribute('aria-hidden', rel(i) !== 0);
     });
-    if (melhor !== atual) escolhe(melhor);
   }
-  let pedido = 0;
-  // parou de rolar numa cópia da ponta: pula, sem animar, para a mesma carta na cópia do meio
-  let parado = 0;
-  const centraliza = () => { if (atual >= 0 && (atual < N || atual >= 2 * N)) { const s = atual < N ? 1 : -1; roda.scrollLeft += s * (cartas[N].offsetLeft - cartas[0].offsetLeft); } };
-  const temFim = 'onscrollend' in window; if (temFim) roda.addEventListener('scrollend', () => { roda.style.scrollSnapType = ''; desenha(); centraliza(); });
-  roda.addEventListener('scroll', () => { cancelAnimationFrame(pedido); pedido = requestAnimationFrame(desenha); if (!temFim) { clearTimeout(parado); parado = setTimeout(() => { roda.style.scrollSnapType = ''; centraliza(); }, 400); } }, { passive: true });
+  // um passo por vez: o jogo de agora muda na hora e as cartas deslizam até o lugar
+  const vai = k => { atual = ((k % N) + N) % N; arrasto = 0; roda.classList.remove('arrastando'); desenha(); escolhe(atual); };
+  // dedo ou mouse: a carta acompanha o arraste; ao soltar, ou passa para o vizinho ou volta. Nunca para no meio
+  let ini = null;
+  roda.addEventListener('pointerdown', e => { if (e.button) return; ini = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, arrastou: false }; });
+  roda.addEventListener('pointermove', e => {
+    if (!ini || e.pointerId !== ini.id) return;
+    const dx = e.clientX - ini.x, dy = e.clientY - ini.y;
+    if (!ini.arrastou) { if (Math.abs(dx) < 8) return; if (Math.abs(dy) > Math.abs(dx)) { ini = null; return; } ini.arrastou = true; roda.classList.add('arrastando'); try { roda.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } }
+    arrasto = Math.max(-1, Math.min(1, dx / passo)); desenha();
+  });
+  const solta = e => {
+    if (!ini || e.pointerId !== ini.id) return;
+    const dx = e.clientX - ini.x, v = dx / Math.max(1, performance.now() - ini.t), foi = ini.arrastou; ini = null;
+    if (!foi) return;
+    const lado = dx < -passo * .18 || v < -.35 ? 1 : dx > passo * .18 || v > .35 ? -1 : 0;
+    vai(atual + lado); roda.dataset.solto = Date.now();
+  };
+  roda.addEventListener('pointerup', solta); roda.addEventListener('pointercancel', e => { if (ini && e.pointerId === ini.id) { ini = null; vai(atual); } });
+  // rodinha ou trackpad de lado: um jogo por gesto
+  let trava = 0, soma = 0;
+  roda.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault();
+    if (Date.now() < trava) return; soma += e.deltaX;
+    if (Math.abs(soma) > 30) { vai(atual + Math.sign(soma)); soma = 0; trava = Date.now() + 550; }
+  }, { passive: false });
   new ResizeObserver(mede).observe(roda);
-  const perto = i => [i, i + N, i + 2 * N].reduce((a, b) => Math.abs(b - atual) < Math.abs(a - atual) ? b : a);   // a cópia mais perto da carta de agora
-  const vai = k => { k = Math.max(0, Math.min(cartas.length - 1, k)); roda.style.scrollSnapType = 'none'; roda.scrollTo({ left: cartas[k].offsetLeft - cartas[0].offsetLeft, behavior: calmo ? 'auto' : 'smooth' }); };
-  roda.addEventListener('click', e => { const c = e.target.closest('.carta'); if (!c) return; const k = +c.dataset.k; k === atual ? abrir(giro[k].id) : vai(k); });
+  roda.addEventListener('click', e => {
+    if (Date.now() - (+roda.dataset.solto || 0) < 300) return;      // foi o fim de um arraste, não um toque
+    const c = e.target.closest('.carta'); if (!c) return; const k = +c.dataset.k; k === atual ? abrir(lista[k].id) : vai(atual + rel(k));
+  });
   infoC.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) vai(atual + +b.dataset.p); });
-  abas.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) vai(perto(lista.findIndex(j => j.tipo === SECOES[+b.dataset.s].tipo))); });
+  abas.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) vai(lista.findIndex(j => j.tipo === SECOES[+b.dataset.s].tipo)); });
   addEventListener('keydown', e => { if (document.querySelector('dialog[open]')) return; if (e.key === 'ArrowRight') vai(atual + 1); if (e.key === 'ArrowLeft') vai(atual - 1); });
   mede();
 }
