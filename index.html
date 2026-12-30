@@ -129,6 +129,7 @@ footer .instalar{display:inline-flex;align-items:center;gap:8px;margin:0 auto 16
 footer{text-align:center;color:var(--muted);font-size:13px;padding:24px 16px calc(24px + env(safe-area-inset-bottom))}
 footer nav{display:flex;gap:10px;justify-content:center;margin-bottom:10px}
 footer a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.07);color:var(--ink)}footer svg{width:20px;height:20px}
+footer a.priv{display:inline;width:auto;height:auto;border-radius:0;background:none;color:var(--muted);text-decoration:underline}
 .janela{--j-font:Fredoka,sans-serif}
 @media(prefers-reduced-motion:reduce){.abas i,.troca{transition:none;animation:none}}
 </style>
@@ -146,7 +147,7 @@ footer a{display:grid;place-items:center;width:44px;height:44px;border-radius:50
 <section class="lista" id="lista" aria-label="Lista de jogos"><div class="lista-topo"><h2>Todos os jogos</h2><button type="button" id="verCarrossel">Ver carrossel ↑</button></div><div id="grupos"></div></section>
 <div class="seu"><img src="img/helder.jpg" alt=""><div><b>Jogo com a sua cara</b><span>Você vira personagem · R$&nbsp;79,90</span></div><button type="button" data-encomenda data-umami-event="Abriu encomenda">Quero</button></div>
 <div class="segue"><h3>Siga a HRO Games X</h3><p>E fique sabendo dos nossos lançamentos.</p><nav class="redes" id="redes"></nav></div>
-<footer><button class="vidro instalar" id="instalar" hidden type="button" data-umami-event="Instalar no celular">📲 Instalar no celular</button>© 2026 HRO Games X · Helder Oliveira. Todos os direitos reservados. <a href="privacidade.html">Privacidade</a></footer>
+<footer><button class="vidro instalar" id="instalar" hidden type="button" data-umami-event="Instalar no celular">📲 Instalar no celular</button>© 2026 HRO Games X · Helder Oliveira. Todos os direitos reservados. <a class="priv" href="privacidade.html">Privacidade</a></footer>
 <script src="site/base.js?v=1"></script>
 <script>
 {
