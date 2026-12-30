@@ -32,7 +32,7 @@ function roda({ dataset = {}, pode = true, app = false, vizinhos = {}, largura =
 const caixa = (left, top, t = 44) => ({ left, top, right: left + t, bottom: top + t, width: t, height: t });
 
 test('todo jogo da vitrine carrega o botão', () => {
-  const jogos = [...new Set([...ler('index.html').matchAll(/<a href="([\w-]+)\/"/g)].map(m => m[1]))];
+  const jogos = [...ler('site/base.js').matchAll(/\{ id: '([\w-]+)'/g)].map(m => m[1]);   // os jogos da página inicial
   assert.ok(jogos.length >= 8);
   for (const j of jogos) assert.match(ler(j + '/index.html'), /<script src="\.\.\/comum\/tela-cheia\.js\?v=\d+"/, `${j} sem o botão de tela cheia`);
 });

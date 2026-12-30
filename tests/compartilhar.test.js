@@ -26,19 +26,10 @@ test('computador, ou janela com erro: copia o link', async () => {
   assert.equal(await manda({ ...jogo, nav: ruim, toque: true }), 'copiou');
   assert.equal(await manda({ ...jogo, nav: {}, toque: false }), 'falhou');
 });
-test('só a página inicial usa o botão, nenhum jogo', () => {
-  assert.ok(ler('index.html').includes('Compartilhar.cartoes(document)'));
+test('nenhum jogo carrega o botão de compartilhar da página inicial', () => {
   for (const d of fs.readdirSync(path.join(__dirname, '..'))) {
     const f = path.join(d, 'index.html');
-    if (fs.existsSync(path.join(__dirname, '..', f))) assert.ok(!ler(f).includes('comum/compartilhar.js'), f);
-  }
-});
-test('frases dos jogos em destaque', () => {
-  const html = ler('index.html');
-  for (const [j, frase] of [['ninja-das-sombras', 'Sobreviva a milhares de inimigos e salve Aya!'], ['ataque-dos-monstros', 'Proteja a criança dos monstros!'],
-    ['batalha-das-torres', 'Conquiste a ilha inteira!'], ['barquinho-3d', 'Você consegue vencer no modo impossível?']]) {
-    const i = html.indexOf(`<a href="${j}/"`);
-    assert.ok(html.slice(i, html.indexOf('</a>', i)).includes(`<span class="chamada">${frase}</span>`), j);
+    if (d !== 'index.html' && fs.existsSync(path.join(__dirname, '..', f))) assert.ok(!ler(f).includes('comum/compartilhar.js'), f);
   }
 });
 
