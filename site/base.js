@@ -2,7 +2,7 @@
 const WPP = 'https://wa.me/5515991641573?text=Oi%20Helder!%20Tenho%20interesse%20no%20meu%20jogo%20personalizado';
 
 const JOGOS = [
-  { id: 'ninja-das-sombras', nome: 'Ninja das Sombras', tipo: 'pago', cor: '#ff6b57',
+  { id: 'ninja-das-sombras', nome: 'Ninja das Sombras', tipo: 'pago', novo: true, cor: '#ff6b57',
     frase: 'Um contra milhares. Salve Aya!',
     sobre: 'Sobreviva a milhares de inimigos e salve Aya, a irmã de Ren.',
     fatos: ['Um contra milhares', 'Ação sem parar', 'Comece grátis'] },
@@ -18,7 +18,7 @@ const JOGOS = [
     frase: 'Atravesse 7 mares e derrote o Kraken.',
     sobre: 'Ajude o capitão pato a driblar os piratas. No último mar, o Kraken espera.',
     fatos: ['7 mares', 'Chefão Kraken', 'Comece grátis'] },
-  { id: 'conta-relampago', nome: 'Conta Relâmpago', tipo: 'gratis', cor: '#3be27a',
+  { id: 'conta-relampago', nome: 'Conta Relâmpago', tipo: 'gratis', novo: true, cor: '#3be27a',
     frase: 'Certa ou errada? Responda antes do tempo acabar.',
     sobre: 'Um jogo rápido de contas: bata o olho, decida se está certa e corra contra o relógio.',
     fatos: ['Tabuada e contas', 'Contra o tempo', '100% grátis'] },
@@ -90,12 +90,13 @@ function abrir(id) {
   janela.style.setProperty('--cor', j.cor);
   janela.dataset.tipo = j.tipo;
   jv.src = m(j.id, '-g.mp4'); jv.poster = m(j.id, '-p.jpg'); jv.muted = true;
-  som.textContent = 'Ligar o som'; som.hidden = false;
+  som.hidden = true;                    // as gameplays do site não têm áudio
   janela.querySelector('.j-tag').textContent = TIPO[j.tipo];
   janela.querySelector('.j-nome').textContent = j.nome;
   janela.querySelector('.j-sobre').textContent = j.sobre;
   janela.querySelector('.j-fatos').innerHTML = j.fatos.slice(0, 2).map(f => `<li>${f}</li>`).join('');
-  janela.querySelector('.j-fotos').innerHTML = [1, 2, 3].map(n => `<img src="${m(j.id, `-s${n}.jpg`)}" alt="Tela do ${j.nome}" loading="lazy">`).join('');
+  janela.querySelector('.j-fotos').innerHTML = [1, 2, 3].map(n => `<button type="button" data-foto="${n - 1}" aria-label="Ver a tela ${n} do ${j.nome} em tela cheia"><img src="${m(j.id, `-s${n}.jpg`)}" alt="Tela do ${j.nome}" loading="lazy"></button>`).join('');
+  janela.dataset.id = j.id;
   janela.querySelector('.j-preco').textContent = PRECO[j.tipo];
   janela.querySelector('.j-jogar').href = url(j);
   janela.showModal();
@@ -105,6 +106,21 @@ function abrir(id) {
 function fechar() { janela.close(); }
 janela.addEventListener('close', () => { jv.pause(); jv.removeAttribute('src'); jv.load(); history.replaceState(null, '', location.pathname); });
 janela.addEventListener('click', e => { if (e.target === janela || e.target.closest('.j-fechar')) fechar(); });
+// foto em tela cheia: toque abre, deslize ou setas passam, toque fora, ✕ ou Esc fecham
+const visor = document.createElement('dialog');
+visor.className = 'visor'; visor.setAttribute('aria-label', 'Tela do jogo');
+visor.innerHTML = `<img alt=""><button class="v-fechar" type="button" aria-label="Fechar">✕</button><button class="v-seta" data-v="-1" type="button" aria-label="Tela anterior">‹</button><button class="v-seta" data-v="1" type="button" aria-label="Próxima tela">›</button><div class="v-pontos"><i></i><i></i><i></i></div>`;
+document.body.append(visor);
+let vk = 0;
+const vimg = visor.querySelector('img'), mostraFoto = k => { vk = (k + 3) % 3; vimg.src = m(janela.dataset.id, `-s${vk + 1}.jpg`); visor.querySelectorAll('.v-pontos i').forEach((p, i) => p.classList.toggle('on', i === vk)); };
+janela.querySelector('.j-fotos').addEventListener('click', e => { const b = e.target.closest('[data-foto]'); if (!b) return; mostraFoto(+b.dataset.foto); visor.showModal(); });
+visor.addEventListener('click', e => { const s = e.target.closest('[data-v]'); if (s) return mostraFoto(vk + +s.dataset.v); if (e.target === visor || e.target.closest('.v-fechar')) visor.close(); });
+visor.addEventListener('keydown', e => { if (e.key === 'ArrowRight') mostraFoto(vk + 1); if (e.key === 'ArrowLeft') mostraFoto(vk - 1); });
+let vx = null;
+visor.addEventListener('pointerdown', e => { vx = e.clientX; });
+visor.addEventListener('pointerup', e => { if (vx === null) return; const d = e.clientX - vx; vx = null; if (Math.abs(d) > 40) { mostraFoto(vk + (d < 0 ? 1 : -1)); visor.dataset.solto = Date.now(); } });
+visor.addEventListener('click', e => { if (Date.now() - (+visor.dataset.solto || 0) < 300) e.stopImmediatePropagation(); }, true);
+
 som.addEventListener('click', () => { jv.muted = !jv.muted; som.textContent = jv.muted ? 'Ligar o som' : 'Desligar o som'; jv.play().catch(() => {}); });
 
 // janela do jogo personalizado

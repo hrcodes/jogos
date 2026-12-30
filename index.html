@@ -107,6 +107,9 @@ header button{white-space:nowrap}
 .grupo > p b,.grupo > p a{color:var(--sec);font-weight:600}
 .quads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .quad{position:relative}
+.novo{position:absolute;top:12px;left:12px;z-index:2;padding:6px 11px 5px;border-radius:99px;background:linear-gradient(135deg,#ff4d6d,#ff8a3d);color:#fff;font:700 13px/1 Fredoka,sans-serif;letter-spacing:.06em;box-shadow:0 4px 12px rgba(255,77,109,.45),0 0 0 2px rgba(255,255,255,.85);pointer-events:none}
+.quad .novo{top:5px;left:5px;padding:4px 7px 3px;font-size:10px}
+.roda.largo .novo{top:18px;left:18px;font-size:16px;padding:8px 14px 7px}
 .quad a{display:block;color:var(--ink);text-decoration:none}
 .quad .img{position:relative;display:block;aspect-ratio:1;border-radius:23%;overflow:hidden;background:#000 center/cover;box-shadow:0 0 0 2px var(--sec),0 6px 14px rgba(0,0,0,.35);transition:transform .2s}
 .quad:active .img{transform:scale(.95)}
@@ -156,10 +159,10 @@ footer a{display:grid;place-items:center;width:44px;height:44px;border-radius:50
   const abas = document.getElementById('abas'), pill = abas.querySelector('i'), sub = document.getElementById('sub'), pontos = document.getElementById('pontos');
   abas.insertAdjacentHTML('beforeend', SECOES.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="false">${s.nome}</button>`).join(''));
   const N = lista.length;
-  roda.innerHTML = lista.map((j, i) => `<div class="carta" data-k="${i}" style="--cor:${SECOES[secDe(j)].cor};background-image:url(${m(j.id, '-g.jpg')})"><video muted loop playsinline preload="none" data-src="${m(j.id, '-g.mp4')}"></video></div>`).join('');
+  roda.innerHTML = lista.map((j, i) => `<div class="carta" data-k="${i}" style="--cor:${SECOES[secDe(j)].cor};background-image:url(${m(j.id, '-g.jpg')})"><video muted loop playsinline preload="none" data-src="${m(j.id, '-g.mp4')}"></video>${j.novo ? '<span class="novo">NOVO</span>' : ''}</div>`).join('');
   pontos.innerHTML = lista.map((j, i) => `<i class="${i && lista[i - 1].tipo !== j.tipo ? 'sep' : ''}"></i>`).join('');
   document.getElementById('redes').innerHTML = redes(); document.getElementById('redesTopo').innerHTML = redes().replace(/<a /g, '<a class="vidro" ');
-  document.getElementById('grupos').innerHTML = SECOES.map(s => `<div class="grupo" style="--sec:${s.cor}"><h3>${s.nome}</h3><p>${s.sub}</p><div class="quads">${JOGOS.filter(j => j.tipo === s.tipo).map(j => `<div class="quad"><a href="${url(j)}" aria-label="Jogar ${j.nome}" data-umami-event="Jogar: ${j.nome}"><span class="img" style="background-image:url(img/icones/${j.id}-192.png)"><span class="play">${ICO.play}</span></span><b>${j.nome}</b></a></div>`).join('')}</div></div>`).join('');
+  document.getElementById('grupos').innerHTML = SECOES.map(s => `<div class="grupo" style="--sec:${s.cor}"><h3>${s.nome}</h3><p>${s.sub}</p><div class="quads">${JOGOS.filter(j => j.tipo === s.tipo).map(j => `<div class="quad"><a href="${url(j)}" aria-label="Jogar ${j.nome}" data-umami-event="Jogar: ${j.nome}"><span class="img" style="background-image:url(img/icones/${j.id}-192.png)">${j.novo ? '<span class="novo">NOVO</span>' : ''}<span class="play">${ICO.play}</span></span><b>${j.nome}</b></a></div>`).join('')}</div></div>`).join('');
   const lis = document.getElementById('lista');
   document.getElementById('verLista').addEventListener('click', () => lis.scrollIntoView({ behavior: calmo ? 'auto' : 'smooth' }));
   document.getElementById('verCarrossel').addEventListener('click', () => scrollTo({ top: 0, behavior: calmo ? 'auto' : 'smooth' }));
