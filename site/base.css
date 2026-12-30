@@ -1,0 +1,57 @@
+/* janela do jogo: cada versão muda só as variáveis --j-* */
+.janela{--j-bg:#071c2c;--j-ink:#eef8ff;--j-muted:#a9c3d6;--j-btn:#ffd166;--j-btn-ink:#041a2b;--j-r:24px;--j-font:inherit;
+  border:0;padding:0;margin:auto auto 0;width:100%;max-width:560px;max-height:94dvh;background:transparent;color:var(--j-ink);overflow:visible}
+.janela::backdrop{background:rgba(2,8,14,.72);backdrop-filter:blur(6px)}
+.janela[open] .j-caixa{animation:sobe .38s cubic-bezier(.2,.9,.25,1.1)}
+@keyframes sobe{from{transform:translateY(60%);opacity:0}}
+@media(min-width:700px){.janela{margin:auto}}
+.j-caixa{position:relative;background:var(--j-bg);border-radius:var(--j-r) var(--j-r) 0 0;max-height:94dvh;overflow:auto;overscroll-behavior:contain}
+@media(min-width:700px){.j-caixa{border-radius:var(--j-r)}}
+.j-fechar{position:absolute;z-index:3;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:18px;cursor:pointer}
+.j-video{position:relative;background:#000;display:grid;place-items:center;border-radius:var(--j-r) var(--j-r) 0 0;overflow:hidden}
+.j-video video{display:block;height:min(58dvh,560px);aspect-ratio:9/16;max-width:100%;object-fit:cover}
+.j-som{position:absolute;left:12px;bottom:12px;min-height:40px;padding:0 14px;border-radius:99px;border:0;background:rgba(0,0,0,.55);color:#fff;font:600 14px/1 system-ui,sans-serif;cursor:pointer}
+.j-texto{padding:20px 20px 8px}
+.j-tag{display:inline-block;font:700 12px/1 system-ui,sans-serif;padding:7px 10px;border-radius:99px;background:var(--cor);color:#041a2b}
+.j-nome{font:700 clamp(28px,7vw,38px)/1.05 var(--j-font);margin:12px 0 8px}
+.j-sobre{color:var(--j-muted);font-size:16px;line-height:1.5;margin:0}
+.j-fatos{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:14px 0 0}
+.j-fatos li{font:600 13px/1 system-ui,sans-serif;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--cor) 18%,transparent);border:1px solid color-mix(in srgb,var(--cor) 45%,transparent)}
+.j-fotos{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:18px -20px 0;padding:0 20px;scrollbar-width:none}
+.j-fotos img{flex:none;width:78%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;scroll-snap-align:center}
+.j-preco{color:var(--j-muted);font-size:14px;margin:14px 0 0}
+.j-acao{position:sticky;bottom:0;margin-top:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--j-bg) 30%)}
+.j-jogar{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:99px;background:var(--j-btn);color:var(--j-btn-ink);font:700 19px/1 var(--j-font);text-decoration:none;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .15s}
+.j-jogar:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.j-jogar.wpp{background:#25d366;color:#05250f}
+/* personalizado */
+.enc .j-caixa{padding:24px 20px 0}
+.enc .j-caixa{padding-bottom:20px}
+.e-topo{display:flex;gap:14px;align-items:center;padding-right:48px}
+.e-topo img{border-radius:50%;border:3px solid var(--j-btn)}
+.e-topo b{display:block;font:700 20px/1.2 var(--j-font)}
+.e-topo span{color:var(--j-muted);font-size:14px}
+.e-passos{margin:0;padding-left:22px;display:grid;gap:8px}
+@media(prefers-reduced-motion:reduce){.janela[open] .j-caixa{animation:none}}
+
+/* botões de cada jogo */
+.bt-jogar{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px 0 14px;border-radius:99px;background:var(--bt-bg,#ffd166);color:var(--bt-ink,#041a2b);font:700 16px/1 var(--bt-font,inherit);text-decoration:none;box-shadow:0 4px 0 rgba(0,0,0,.3);transition:transform .15s}
+.bt-jogar svg{width:20px;height:20px;flex:none}
+.bt-jogar:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.bt-info{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;border:0;background:var(--bi-bg,rgba(255,255,255,.16));color:var(--bi-ink,#fff);cursor:pointer;backdrop-filter:blur(8px)}
+.bt-info svg{width:22px;height:22px}
+.j-fotos img{width:44%;aspect-ratio:9/16}
+
+.e-texto{margin:16px 0 0;font-size:16px;line-height:1.5}
+.e-oferta{display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;margin:16px 0;padding:14px 18px;border-radius:18px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.e-preco small{display:block;color:var(--j-muted);font-size:13px;font-weight:600}
+.e-preco span{font:700 46px/1 var(--j-font);color:var(--j-btn)}.e-preco i{font-style:normal;font-size:18px;margin-right:4px;color:var(--j-muted)}
+.e-oferta p{margin:0;color:var(--j-muted);font-size:14.5px;line-height:1.5}
+.e-passos{list-style:none;counter-reset:p;padding:0!important;grid-template-columns:repeat(3,1fr);gap:8px!important}
+.e-passos li{counter-increment:p;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);font-size:13.5px;line-height:1.35}
+.e-passos li::before{content:counter(p);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#4fd1ff;color:#041a2b;font-weight:700;font-size:13px}
+.e-ocasioes{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.12)}
+.e-ocasioes span{padding:6px 12px;border-radius:99px;background:rgba(79,209,255,.1);border:1px solid rgba(79,209,255,.3);font-size:13px}
+.e-acao{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:16px}
+.e-quero{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:99px;background:#25d366;color:#04210f;font:700 17px var(--j-font);text-decoration:none;box-shadow:0 6px 18px rgba(37,211,102,.35)}.e-quero svg{width:22px;height:22px}
+.e-links{display:flex;gap:8px;flex-wrap:wrap}.e-links a{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.22);color:#fff}.e-links svg{width:18px;height:18px}
