@@ -3,7 +3,7 @@
    lenta, usa o que já foi guardado. Cada arquivo do site que o navegador pede fica guardado (menos vídeos, APKs as Lendárias da Cobra e os chefões do Ninja, que
    são grandes). Endereços de fora (fontes do Google, Umami) passam direto, sem guardar.
    Mudou a lista do INSTALA? Aumente a VERSAO. */
-const VERSAO = 'hro-v19-compartilhar';
+const VERSAO = 'hro-v20-site-novo';
 const LIMITE = 4000;                       // ms esperando a rede numa página antes de usar a cópia guardada
 const INSTALA = [                          // guardados ao instalar, para o Batalha das Torres abrir sem internet
   './', 'manifest.webmanifest', 'img/app/hro-192.png', 'comum/instalar.js', 'comum/compartilhar.js', 'comum/convite.js', 'comum/marca.js', 'comum/tela-cheia.js', 'comum/devolucao.js', 'comum/nuvem.js',
