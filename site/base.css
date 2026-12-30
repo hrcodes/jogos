@@ -18,7 +18,7 @@
 .j-fatos{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:14px 0 0}
 .j-fatos li{font:600 13px/1 system-ui,sans-serif;padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--cor) 18%,transparent);border:1px solid color-mix(in srgb,var(--cor) 45%,transparent)}
 .j-fotos{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:18px -20px 0;padding:0 20px;scrollbar-width:none}
-.j-fotos button{flex:none;width:44%;padding:0;border:0;background:none;border-radius:14px;overflow:hidden;cursor:zoom-in;scroll-snap-align:center}
+.j-fotos button{flex:none;width:40%;padding:0;border:0;background:none;border-radius:14px;overflow:hidden;cursor:zoom-in;scroll-snap-align:center}
 .j-fotos img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}
 .visor{max-width:none;max-height:none;width:100vw;height:100dvh;margin:0;padding:0;border:0;background:rgba(0,0,0,.94);color:#fff;touch-action:pan-y}
 .visor::backdrop{background:rgba(0,0,0,.6)}
@@ -27,7 +27,7 @@
 .v-fechar{top:calc(12px + env(safe-area-inset-top));right:12px}
 .v-seta{top:50%;margin-top:-23px;font-size:34px}.v-seta[data-v="-1"]{left:10px}.v-seta[data-v="1"]{right:10px}
 @media(hover:none){.v-seta{display:none}}
-.v-pontos{position:absolute;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:7px}.v-pontos i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.35)}.v-pontos i.on{background:#fff;width:20px;border-radius:9px}
+.v-conta{position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));text-align:center;font:600 14px/1 system-ui,sans-serif;color:rgba(255,255,255,.8)}
 .j-preco{color:var(--j-muted);font-size:14px;margin:14px 0 0}
 .j-acao{position:sticky;bottom:0;margin-top:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--j-bg) 30%)}
 .j-jogar{display:flex;align-items:center;justify-content:center;min-height:56px;border-radius:99px;background:var(--j-btn);color:var(--j-btn-ink);font:700 19px/1 var(--j-font);text-decoration:none;box-shadow:0 6px 0 rgba(0,0,0,.35);transition:transform .15s}

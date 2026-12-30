@@ -107,6 +107,9 @@ header button{white-space:nowrap}
 .grupo > p b,.grupo > p a{color:var(--sec);font-weight:600}
 .quads{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .quad{position:relative}
+.som-c{position:absolute;z-index:20;top:calc(50% - var(--ch,356px)/2 + 10px);left:calc(50% + var(--cw,200px)/2 - 54px);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(4,26,43,.55);color:#fff;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.som-c svg{width:22px;height:22px}.som-c[aria-pressed=true]{background:rgba(255,209,102,.95);color:#041a2b;border-color:transparent}
+.roda.largo .som-c{top:calc(50% - var(--ch,356px)/2 + 16px);left:calc(50% + var(--cw,200px)/2 - 62px);width:50px;height:50px}
 .novo{position:absolute;top:12px;left:12px;z-index:2;padding:6px 11px 5px;border-radius:99px;background:linear-gradient(135deg,#ff4d6d,#ff8a3d);color:#fff;font:700 13px/1 Fredoka,sans-serif;letter-spacing:.06em;box-shadow:0 4px 12px rgba(255,77,109,.45),0 0 0 2px rgba(255,255,255,.85);pointer-events:none}
 .quad .novo{top:5px;left:5px;padding:4px 7px 3px;font-size:10px}
 .roda.largo .novo{top:18px;left:18px;font-size:16px;padding:8px 14px 7px}
@@ -160,13 +163,19 @@ footer a{display:grid;place-items:center;width:44px;height:44px;border-radius:50
   abas.insertAdjacentHTML('beforeend', SECOES.map((s, i) => `<button type="button" role="tab" data-s="${i}" aria-selected="false">${s.nome}</button>`).join(''));
   const N = lista.length;
   roda.innerHTML = lista.map((j, i) => `<div class="carta" data-k="${i}" style="--cor:${SECOES[secDe(j)].cor};background-image:url(${m(j.id, '-g.jpg')})"><video muted loop playsinline preload="none" data-src="${m(j.id, '-g.mp4')}"></video>${j.novo ? '<span class="novo">NOVO</span>' : ''}</div>`).join('');
+  // som: o vídeo começa mudo (o navegador só toca sozinho assim); um toque liga e fica ligado ao passar de jogo
+  const ICO_SOM = { on: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>', off: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/></svg>' };
+  let comSom = false;
+  const somC = document.createElement('button'); somC.type = 'button'; somC.className = 'som-c'; somC.dataset.umamiEvent = 'Ligou o som do carrossel';
+  const pintaSom = () => { somC.innerHTML = comSom ? ICO_SOM.on : ICO_SOM.off; somC.setAttribute('aria-label', comSom ? 'Desligar o som' : 'Ligar o som'); somC.setAttribute('aria-pressed', comSom); };
+  pintaSom(); roda.append(somC);
   pontos.innerHTML = lista.map((j, i) => `<i class="${i && lista[i - 1].tipo !== j.tipo ? 'sep' : ''}"></i>`).join('');
   document.getElementById('redes').innerHTML = redes(); document.getElementById('redesTopo').innerHTML = redes().replace(/<a /g, '<a class="vidro" ');
   document.getElementById('grupos').innerHTML = SECOES.map(s => `<div class="grupo" style="--sec:${s.cor}"><h3>${s.nome}</h3><p>${s.sub}</p><div class="quads">${JOGOS.filter(j => j.tipo === s.tipo).map(j => `<div class="quad"><a href="${url(j)}" aria-label="Jogar ${j.nome}" data-umami-event="Jogar: ${j.nome}"><span class="img" style="background-image:url(img/icones/${j.id}-192.png)">${j.novo ? '<span class="novo">NOVO</span>' : ''}<span class="play">${ICO.play}</span></span><b>${j.nome}</b></a></div>`).join('')}</div></div>`).join('');
   const lis = document.getElementById('lista');
   document.getElementById('verLista').addEventListener('click', () => lis.scrollIntoView({ behavior: calmo ? 'auto' : 'smooth' }));
   document.getElementById('verCarrossel').addEventListener('click', () => scrollTo({ top: 0, behavior: calmo ? 'auto' : 'smooth' }));
-  const cartas = [...roda.children], ps = [...pontos.children], bts = [...abas.querySelectorAll('button')];
+  const cartas = [...roda.querySelectorAll(".carta")], ps = [...pontos.children], bts = [...abas.querySelectorAll('button')];
 
   // tamanho da carta: ocupa a altura que sobra, mas deixa as cartas dos lados aparecendo
   // tela larga (PC, TV, ultrawide): carta deitada com o vídeo horizontal; celular e telas estreitas: gameplay em pé
@@ -196,7 +205,7 @@ footer a{display:grid;place-items:center;width:44px;height:44px;border-radius:50
   let mostrado = -1;
   const escolhe = k => {
     const j = lista[k];
-    cartas.forEach((c, i) => { const v = c.querySelector('video'); if (i === k) { if (!v.getAttribute('src')) v.src = v.dataset.src; if (!calmo) v.play().catch(() => {}); } else v.pause(); });
+    cartas.forEach((c, i) => { const v = c.querySelector('video'); if (i === k) { if (!v.getAttribute('src')) v.src = v.dataset.src; v.muted = !comSom; if (!calmo || comSom) v.play().catch(() => {}); } else { v.pause(); v.muted = true; } });
     if (k === mostrado) return; mostrado = k;
     ps.forEach((p, i) => p.classList.toggle('on', i === k));
     fundo.style.setProperty('--cor', j.cor);
@@ -245,6 +254,10 @@ footer a{display:grid;place-items:center;width:44px;height:44px;border-radius:50
     if (Math.abs(soma) > 30) { vai(atual + Math.sign(soma)); soma = 0; trava = Date.now() + 550; }
   }, { passive: false });
   new ResizeObserver(mede).observe(roda);
+  somC.addEventListener('pointerdown', e => e.stopPropagation());
+  somC.addEventListener('click', e => { e.stopPropagation(); comSom = !comSom; pintaSom(); const v = cartas[atual].querySelector('video'); v.muted = !comSom; v.play().catch(() => {}); });
+  // janela do jogo ou do pedido aberta: o carrossel fica quieto; ao fechar, volta
+  new MutationObserver(() => { const aberta = !!document.querySelector('dialog[open]'), v = cartas[atual].querySelector('video'); if (aberta) v.pause(); else if (!calmo || comSom) v.play().catch(() => {}); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
   roda.addEventListener('click', e => {
     if (Date.now() - (+roda.dataset.solto || 0) < 300) return;      // foi o fim de um arraste, não um toque
     const c = e.target.closest('.carta'); if (!c) return; const k = +c.dataset.k; k === atual ? abrir(lista[k].id) : vai(atual + rel(k));

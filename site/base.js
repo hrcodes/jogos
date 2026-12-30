@@ -47,9 +47,12 @@ const JOGOS = [
 const TIPO = { pago: 'Comece grátis', gratis: '100% grátis', pers: 'Com a sua cara' };
 const PRECO = { pago: 'Primeiras fases grátis. Jogo completo por R$ 4,90.', gratis: 'Grátis, sem cadastro e sem anúncios.', pers: 'Quer o seu? A partir de R$ 79,90.' };
 
-// vídeos e fotos do site: img/site/; o vídeo deitado de quem não ganhou um novo é a prévia do próprio jogo
-const NOVO_DEITADO = ['ninja-das-sombras', 'cobra'];
-const m = (id, s = '') => (s === '.mp4' || s === '.jpg') && !NOVO_DEITADO.includes(id) ? `${id}/video/saida/previa${s}` : `img/site/${id}${s}`;
+// vídeos do site, todos com som: img/site/<jogo>-g.mp4 (em pé) e <jogo>.mp4 (deitado), com as capas .jpg
+
+// prints de cada jogo, em HD: img/site/fotos/<jogo>/01.jpg em diante
+const FOTOS = { 'ninja-das-sombras': 11, 'ataque-dos-monstros': 11, 'batalha-das-torres': 11, 'barquinho-3d': 11, 'conta-relampago': 11, 'capivara-street': 10, cobra: 10, torre: 10, 'julia-naruta': 11, 'piscina-do-douglinhas': 11 };
+const foto = (id, k) => `img/site/fotos/${id}/${String(k + 1).padStart(2, '0')}.jpg`;
+const m = (id, s = '') => `img/site/${id}${s}`;
 const url = j => j.id + '/';
 const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -90,12 +93,13 @@ function abrir(id) {
   janela.style.setProperty('--cor', j.cor);
   janela.dataset.tipo = j.tipo;
   jv.src = m(j.id, '-g.mp4'); jv.poster = m(j.id, '-p.jpg'); jv.muted = true;
-  som.hidden = true;                    // as gameplays do site não têm áudio
+  som.textContent = 'Ligar o som'; som.hidden = false;
   janela.querySelector('.j-tag').textContent = TIPO[j.tipo];
   janela.querySelector('.j-nome').textContent = j.nome;
   janela.querySelector('.j-sobre').textContent = j.sobre;
   janela.querySelector('.j-fatos').innerHTML = j.fatos.slice(0, 2).map(f => `<li>${f}</li>`).join('');
-  janela.querySelector('.j-fotos').innerHTML = [1, 2, 3].map(n => `<button type="button" data-foto="${n - 1}" aria-label="Ver a tela ${n} do ${j.nome} em tela cheia"><img src="${m(j.id, `-s${n}.jpg`)}" alt="Tela do ${j.nome}" loading="lazy"></button>`).join('');
+  janela.querySelector('.j-fotos').innerHTML = Array.from({ length: FOTOS[j.id] || 0 }, (_, k) => `<button type="button" data-foto="${k}" aria-label="Ver a tela ${k + 1} do ${j.nome} em tela cheia"><img src="${foto(j.id, k)}" alt="Tela do ${j.nome}" loading="lazy"></button>`).join('');
+  janela.querySelector('.j-fotos').scrollLeft = 0;
   janela.dataset.id = j.id;
   janela.querySelector('.j-preco').textContent = PRECO[j.tipo];
   janela.querySelector('.j-jogar').href = url(j);
@@ -109,10 +113,10 @@ janela.addEventListener('click', e => { if (e.target === janela || e.target.clos
 // foto em tela cheia: toque abre, deslize ou setas passam, toque fora, ✕ ou Esc fecham
 const visor = document.createElement('dialog');
 visor.className = 'visor'; visor.setAttribute('aria-label', 'Tela do jogo');
-visor.innerHTML = `<img alt=""><button class="v-fechar" type="button" aria-label="Fechar">✕</button><button class="v-seta" data-v="-1" type="button" aria-label="Tela anterior">‹</button><button class="v-seta" data-v="1" type="button" aria-label="Próxima tela">›</button><div class="v-pontos"><i></i><i></i><i></i></div>`;
+visor.innerHTML = `<img alt=""><button class="v-fechar" type="button" aria-label="Fechar">✕</button><button class="v-seta" data-v="-1" type="button" aria-label="Tela anterior">‹</button><button class="v-seta" data-v="1" type="button" aria-label="Próxima tela">›</button><div class="v-conta"></div>`;
 document.body.append(visor);
 let vk = 0;
-const vimg = visor.querySelector('img'), mostraFoto = k => { vk = (k + 3) % 3; vimg.src = m(janela.dataset.id, `-s${vk + 1}.jpg`); visor.querySelectorAll('.v-pontos i').forEach((p, i) => p.classList.toggle('on', i === vk)); };
+const vimg = visor.querySelector('img'), mostraFoto = k => { const id = janela.dataset.id, n = FOTOS[id] || 1; vk = (k + n) % n; vimg.src = foto(id, vk); visor.querySelector('.v-conta').textContent = `${vk + 1} de ${n}`; new Image().src = foto(id, (vk + 1) % n); };
 janela.querySelector('.j-fotos').addEventListener('click', e => { const b = e.target.closest('[data-foto]'); if (!b) return; mostraFoto(+b.dataset.foto); visor.showModal(); });
 visor.addEventListener('click', e => { const s = e.target.closest('[data-v]'); if (s) return mostraFoto(vk + +s.dataset.v); if (e.target === visor || e.target.closest('.v-fechar')) visor.close(); });
 visor.addEventListener('keydown', e => { if (e.key === 'ArrowRight') mostraFoto(vk + 1); if (e.key === 'ArrowLeft') mostraFoto(vk - 1); });
