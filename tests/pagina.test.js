@@ -116,6 +116,8 @@ test('100% grátis: só jogo sem loja, que desafia um amigo e no fim convida par
   const cap = ler('capivara-street/index.html'), nomes = cap.match(/NOMES = \{([^}]+)\}/)[1];
   assert.ok(!/supabase|loja/i.test(cap), 'capivara-street: tem loja');
   assert.ok(cap.includes("'Desafiar um amigo'") && cap.includes('wa.me/?text='), 'capivara-street: desafiar');
+  // o link do desafio não abre fase: só vale para quem já chegou nela pelo jogo
+  assert.ok(cap.includes('duelo = () => chamado() && alcancou() &&') && cap.includes('joga(chamado() && alcancou() ? amigo.n : aberta())'), 'capivara-street: desafio abre fase que a pessoa não alcançou');
   assert.ok(cap.includes("SITE = 'https://hrogamesx.com.br/'") && cap.includes('>Conheça nossos outros jogos</a>'), 'capivara-street: convite para o site');
   for (const p of pagos) assert.ok(nomes.includes(p), `capivara-street: falta o convite para ${p}`);
   for (const j of GRATIS.filter(j => !SO_SKINS.includes(j) && j !== 'capivara-street')) {

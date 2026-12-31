@@ -649,14 +649,15 @@ button:focus-visible,a:focus-visible{outline:4px solid #16324a;outline-offset:3p
 
   const D = window.Desenho.cria($('#c')), telas = ['inicio', 'fases', 'pausa', 'fim', 'perdeu']; let S, V, ui = 'inicio', visto = 0, dicaLado = false, ultima = false;
   let amigo = Duelo.le(location.search), fotos = {}, vezFoto = 0, mandando = false;   // amigo: { n: fase, t: tempo a bater, ou 0 se o amigo não passou }; veio no link
-  const chamado = () => !!amigo && !amigo.venceu, duelo = () => chamado() && S.f.n === amigo.n;   // chamado: desafio do link ainda de pé; venceu, acabou
+  const chamado = () => !!amigo && !amigo.venceu, alcancou = () => !!amigo && amigo.n <= livre(), duelo = () => chamado() && alcancou() && S.f.n === amigo.n;   // chamado: desafio do link ainda de pé; venceu, acabou. alcancou: o desafio só vale para quem chegou na fase pelo jogo; o link não abre fase
+  const faltam = () => { const k = amigo.n - aberta(); return k === 1 ? 'Falta 1 fase' : `Faltam ${k} fases`; };
   const mostra = q => { ui = q; for (const t of telas) $('#' + t).hidden = t !== q; $('#hud').hidden = q !== 'jogo' && q !== 'pausa'; const b = q !== 'jogo' && $('#' + q + ' .ir'); if (b) b.focus({ preventScroll: true }); };
   function abre(n) {
     vezFoto++; fechaFoto();
     S = L.novo(n); V = { relogio: 0, dt: 0, cx: 0, cy: 3, lagoX: 0, pousou: -9, topou: -9, tocou: 0, pena: 9, susto: 0, fim: 0, buzina: null, trem: {} };
     $('#n').textContent = 'Fase ' + n; $('#n').classList.toggle('dura', n % 10 === 0); $('#barra i').style.width = '0'; dicaLado = ultima = false; dica(); relogio();
   }
-  const joga = n => { if (!mediu) { mediu = true; mede(chamado() ? 'começou pelo desafio' : 'começou'); } Som.acorda(); abre(n); mostra('jogo'); };
+  const joga = n => { if (!mediu) { mediu = true; mede(chamado() ? alcancou() ? 'começou pelo desafio' : 'começou pelo desafio, antes da fase' : 'começou'); } Som.acorda(); abre(n); mostra('jogo'); };
   // a primeira fase de cada novidade diz numa frase o que fazer, até ela passar pela primeira
   const NOVO = { 101: ['Luz piscando? Lá vem o trem!', l => l.trem], 201: ['Pule nos troncos!', l => l.tipo === 'rio'], 301: ['Farol? Lá vem a moto!', l => l.exp === 'moto'], 401: ['Sinal verde? Pode ir!', l => l.faixa], 501: ['Poça escorrega!', l => l.poca !== undefined], 601: ['Olhe os faróis!', l => l.tipo === 'via'], 701: ['Jacaré acordou? Saia!', l => l.tipo === 'rio'], 801: ['Sirene? Espere passar!', l => l.exp === 'amb'], 901: ['Agora vem tudo junto!', l => l.tipo === 'via'], 1000: ['A festa é logo ali!', l => l.tipo === 'via'] };
   const novidade = n => NOVO[n] && S.lin <= S.f.linhas.findIndex(NOVO[n][1]) ? NOVO[n][0] : '';
@@ -685,7 +686,7 @@ button:focus-visible,a:focus-visible{outline:4px solid #16324a;outline-offset:3p
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pausa(); Som.dorme(); } });
 
   // ---------- telas
-  function inicio() { const c = chamado(), n = c ? amigo.n : aberta(); if (ui !== 'inicio' || !S) abre(n); $('#chega').hidden = !c; if (c) { $('#chega b').textContent = amigo.t ? `Faça em menos de ${Duelo.tempo(amigo.t)}!` : 'Você consegue passar?'; $('#chega span').textContent = `Seu amigo ${amigo.t ? 'passou a' : 'parou na'} fase ${n}`; } $('#joga').textContent = c ? 'Aceitar o desafio' : n === 1 && !G.est[1] ? 'Jogar' : 'Jogar fase ' + n; $('#ver').hidden = !G.est[1] && !c && !window.LIVRES; mostra('inicio'); }
+  function inicio() { const c = chamado(), ok = c && alcancou(), n = ok ? amigo.n : aberta(); if (ui !== 'inicio' || !S) abre(n); $('#chega').hidden = !c; if (ok) { $('#chega b').textContent = amigo.t ? `Faça em menos de ${Duelo.tempo(amigo.t)}!` : 'Você consegue passar?'; $('#chega span').textContent = `Seu amigo ${amigo.t ? 'passou a' : 'parou na'} fase ${n}`; } else if (c) { $('#chega b').textContent = `Chegue na fase ${amigo.n} para aceitar!`; $('#chega span').textContent = `Seu amigo ${amigo.t ? `passou a fase ${amigo.n} em ${Duelo.tempo(amigo.t)}` : `parou na fase ${amigo.n}`}. Você está na fase ${n}: ${faltam().toLowerCase()}.`; } $('#joga').textContent = ok ? 'Aceitar o desafio' : n === 1 && !G.est[1] ? 'Jogar' : 'Jogar fase ' + n; $('#ver').hidden = !G.est[1] && !c && !window.LIVRES; mostra('inicio'); }
   function fases() {
     const a = aberta(); $('#soma').textContent = `★ ${soma()} de ${L.FASES * 3}`;
     $('#lista').innerHTML = window.Desenho.MUNDOS.map((m, i) => `<section class="${m.noite ? 'noite' : ''}" style="--g:${m.g[0]};--a:${m.arv[0]}"><h2>${m.nome}</h2><div>${Array.from({ length: 10 }, (_, k) => { const n = i * 10 + k + 1, e = G.est[n] || 0, ok = n <= livre(); return `<button type="button" data-n="${n}" ${ok ? '' : 'disabled'} class="${n === a ? 'vez' : ''}${n % 10 ? '' : ' dura'}" aria-label="Fase ${n}${ok ? e ? `, ${e} estrelas` : '' : ', fechada'}"><b>${n}</b><span>${ok ? '★'.repeat(e) + '<i>' + '★'.repeat(3 - e) + '</i>' : ''}</span></button>`; }).join('')}</div></section>`).join('');
@@ -710,8 +711,8 @@ button:focus-visible,a:focus-visible{outline:4px solid #16324a;outline-offset:3p
     const antesAberta = aberta(), n = S.f.n, e = L.estrelas(n, S.tempo, S.batidas), S0 = S, t = Duelo.decimos(S.tempo), antes = G.tempo[n], luta = duelo() ? Duelo.resultado(t, amigo.t) : null, novo = t < antes;
     if (n <= livre() && !G.est[n] && MARCOS.includes(n)) mede('passou da fase ' + n); if (n <= livre() && e > (G.est[n] || 0)) G.est[n] = e; if (!(t >= antes)) G.tempo[n] = t; guarda(); if (luta && luta.venceu) amigo.venceu = true; Som.chegou();   // fase fechada, aberta pelo link do amigo, não libera nada
     espera = [setTimeout(() => {
-      if (S !== S0) return; const ult = n === L.FASES, perdeuLuta = !!luta && !luta.venceu; depois = perdeuLuta ? () => joga(n) : ult ? fases : () => joga(G.est[n] ? n + 1 : aberta());
-      $('#fim-t').className = luta ? 'longo' : ''; $('#fim-d').textContent = luta ? luta.dica : novo ? 'Novo recorde!' : ''; $('#fim-t').textContent = luta ? luta.titulo : ult ? 'Você atravessou tudo!' : `Fase ${n} em ${Duelo.tempo(t)}`; $('#proxima').textContent = perdeuLuta ? 'Tentar de novo' : ult ? 'Ver as fases' : G.est[n] ? 'Próxima fase' : 'Jogar fase ' + aberta(); $('#denovo').hidden = perdeuLuta || e === 3 && !luta; vem('fim', aberta() > antesAberta && VEM[aberta()]); propaganda('fim'); preparaFotos('fim', n, t, novo, !!luta && luta.venceu);
+      if (S !== S0) return; const ult = n === L.FASES, perdeuLuta = !!luta && !luta.venceu, abriuDesafio = !luta && chamado() && antesAberta < amigo.n && amigo.n === aberta(); depois = perdeuLuta ? () => joga(n) : ult ? fases : () => joga(G.est[n] ? n + 1 : aberta());
+      $('#fim-t').className = luta ? 'longo' : ''; $('#fim-d').textContent = luta ? luta.dica : abriuDesafio ? 'Chegou na fase do desafio!' : novo ? 'Novo recorde!' : ''; $('#fim-t').textContent = luta ? luta.titulo : ult ? 'Você atravessou tudo!' : `Fase ${n} em ${Duelo.tempo(t)}`; $('#proxima').textContent = perdeuLuta ? 'Tentar de novo' : ult ? 'Ver as fases' : abriuDesafio ? 'Aceitar o desafio' : G.est[n] ? 'Próxima fase' : 'Jogar fase ' + aberta(); $('#denovo').hidden = perdeuLuta || e === 3 && !luta; vem('fim', aberta() > antesAberta && VEM[aberta()]); propaganda('fim'); preparaFotos('fim', n, t, novo, !!luta && luta.venceu);
       [...$('#estrelas').children].forEach((s, i) => { s.className = ''; if (i < e) espera.push(setTimeout(() => { s.className = 'on'; Som.estrela(i); }, 150 + i * 230)); }); $('#estrelas').setAttribute('aria-label', e + ' de 3 estrelas'); mostra('fim'); if (ult && !perdeuLuta && window.Convite) window.Convite.mostra(() => S === S0 && ui === 'fim' && $('#foto').hidden);
     }, 1300)];
   }
@@ -720,7 +721,7 @@ button:focus-visible,a:focus-visible{outline:4px solid #16324a;outline-offset:3p
     espera = [setTimeout(() => { if (S !== S0) return; $('#perdeu-t').textContent = duelo() ? 'Continue tentando!' : 'Game over'; $('#passou').textContent = `${passou} de ${S.f.vias} pistas`; propaganda('perdeu'); const n = S.f.n, t = G.tempo[n] || 0; preparaFotos('perdeu', n, t, t > 0, false); mostra('perdeu'); }, 700)];
   }
   const sai = f => () => { espera.forEach(clearTimeout); espera = []; Som.acorda(); f(); };
-  $('#joga').onclick = sai(() => joga(chamado() ? amigo.n : aberta())); $('#ver').onclick = sai(fases); $('#volta').onclick = sai(inicio);
+  $('#joga').onclick = sai(() => joga(chamado() && alcancou() ? amigo.n : aberta())); $('#ver').onclick = sai(fases); $('#volta').onclick = sai(inicio);
   $('#lista').onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) sai(() => joga(+b.dataset.n))(); };
   $('#pausar').onclick = $('#pausar').onpointerup = pausa;   // o navegador engole o clique logo depois de um deslize; o pointerup não
    $('#continua').onclick = () => { Som.acorda(); mostra('jogo'); }; $('#p-fases').onclick = sai(fases); $('#p-denovo').onclick = sai(() => joga(S.f.n));
