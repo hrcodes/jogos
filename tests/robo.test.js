@@ -63,3 +63,9 @@ test('robô: verificação do webhook e assinatura errada', async () => {
   const post = await r.atender(new Request('https://hrogamesx.com.br/robo/instagram', { method: 'POST', body: '{}', headers: { 'x-hub-signature-256': 'sha256=00' } }), { waitUntil() {} });
   assert.equal(post.status, 403);
 });
+
+test('robô: aceita os nomes do Supabase do painel antigo', async () => {
+  const { supabaseDe } = await robo();
+  assert.deepEqual(supabaseDe({ SUPABASE_HRO_URL: 'https://a', SUPABASE_HRO_KEY: 'k1', SUPABASE_KEY: 'k2' }), { url: 'https://a', chave: 'k1' });
+  assert.deepEqual(supabaseDe({ SUPABASE_URL: 'https://b', SUPABASE_KEY: 'k2' }), { url: 'https://b', chave: 'k2' });
+});

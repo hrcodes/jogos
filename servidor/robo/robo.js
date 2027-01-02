@@ -51,9 +51,13 @@ export async function assinaturaValida(corpo, cabecalho, segredo) {
 }
 
 /** Registro de quem já foi respondido, na tabela instagram_robo do Supabase. */
+/** Aceita os nomes do painel antigo (SUPABASE_HRO_URL e SUPABASE_HRO_KEY) e os novos. */
+export const supabaseDe = (env) => ({ url: env.SUPABASE_URL || env.SUPABASE_HRO_URL, chave: env.SUPABASE_HRO_KEY || env.SUPABASE_KEY });
+
 export function registroSupabase(env, buscar = fetch) {
-  const url = `${env.SUPABASE_URL}/rest/v1/instagram_robo`;
-  const h = { apikey: env.SUPABASE_KEY, Authorization: `Bearer ${env.SUPABASE_KEY}`, 'Content-Type': 'application/json' };
+  const sb = supabaseDe(env);
+  const url = `${sb.url}/rest/v1/instagram_robo`;
+  const h = { apikey: sb.chave, Authorization: `Bearer ${sb.chave}`, 'Content-Type': 'application/json' };
   return {
     /** true só na primeira vez: um evento que a Meta reenviar para aqui. */
     async primeiraVez(doc) {
@@ -68,7 +72,8 @@ export function registroSupabase(env, buscar = fetch) {
 }
 
 export function criarRobo(env, { buscar = fetch, registro = registroSupabase(env, buscar), agora = () => new Date() } = {}) {
-  const pronto = !!(env.IG_TOKEN && env.IG_APP_SECRET && env.IG_VERIFY_TOKEN && env.SUPABASE_URL && env.SUPABASE_KEY);
+  const sb = supabaseDe(env);
+  const pronto = !!(env.IG_TOKEN && env.IG_APP_SECRET && env.IG_VERIFY_TOKEN && sb.url && sb.chave);
   const ligado = pronto && env.IG_ROBO_LIGADO !== '0';
   const gerais = palavrasGerais(env.IG_PALAVRAS);
   const base = baseGraph(env.IG_CONTA_ID);
