@@ -9,8 +9,8 @@ const resposta = (corpo, status = 200) => new Response(typeof corpo === 'string'
 
 /** Supabase de mentira: guarda as linhas por tabela, pela chave primária. */
 function supabaseFalso(inicial = {}) {
-  const tabelas = { coleta_execucoes: [], umami_dias: [], marketing_dias: [], status_projetos: [], pagamentos: [], ...inicial };
-  const chave = (t) => (t === 'umami_dias' || t === 'marketing_dias' ? 'dia' : 'id');
+  const tabelas = { coleta_execucoes: [], umami_dias: [], marketing_dias: [], status_projetos: [], pagamentos: [], nutri_dias: [], ...inicial };
+  const chave = (t) => (['umami_dias', 'marketing_dias', 'nutri_dias'].includes(t) ? 'dia' : 'id');
   return {
     tabelas,
     async atender(url, op) {
@@ -110,4 +110,31 @@ test('status: Railway e Netlify pelas APIs, juntando com o ping', async () => {
   assert.equal(por['railway:s:e'], 'online');
   assert.equal(por['netlify:n'], 'parado');
   assert.equal(por['site:hrogamesx'], 'online');
+});
+
+test('nutrição: só metas, totais, refeições e itens; nada do perfil', async () => {
+  const { agregarDia } = await mod('nutri');
+  const d = agregarDia('2027-01-01', {
+    profile: { email: 'x@y.z', name: 'Fulano', weightKg: 80, targets: { kcal: 2000, proteinG: 150, carbsG: 200, fatG: 60 } },
+    totals: { kcalConsumed: 650, kcalBurned: 300, proteinG: 50, carbsG: 60, fatG: 20 },
+    foodLogs: [{ mealType: 'lunch', createdAt: '2027-01-01T15:30:00Z', totals: { kcal: 650 }, items: [{ name: 'Arroz', qty: 100, unit: 'g', kcal: 130, proteinG: 2.5 }] }],
+  });
+  assert.deepEqual(d.metas, { kcal: 2000, proteina: 150, carbo: 200, gordura: 60 });
+  assert.equal(d.consumido.kcal, 650);
+  assert.equal(d.gasto_kcal, 300);
+  assert.equal(d.lancamentos[0].hora, '12:30');
+  assert.equal(d.lancamentos[0].itens[0].nome, 'Arroz');
+  assert.ok(!JSON.stringify(d).includes('Fulano'));
+});
+
+test('agenda: nutrição de hora em hora, depois das outras coletas', async () => {
+  const { rodarColetas } = await mod('agenda');
+  const sb = supabaseFalso({ coleta_execucoes: [{ id: 'marketing', dia: '2027-01-01' }, { id: 'status', dia: '2027-01-01' }] });
+  const env = { SUPABASE_HRO_URL: ENV.SUPABASE_HRO_URL, SUPABASE_HRO_KEY: 'k', FOCONUTRI_BASE_URL: 'https://foco.exemplo', FOCONUTRI_TOKEN: 't' };
+  const buscar = (url, op) => (url.startsWith('https://x.supabase.co') ? sb.atender(url, op) : resposta({ foodLogs: [], totals: { kcalConsumed: 100 } }));
+  const agora = new Date('2027-01-02T02:00:00Z');
+  const r = await rodarColetas(env, agora, buscar);
+  assert.equal(r.feito, 'nutri');
+  assert.deepEqual(r.dias, ['2026-12-31', '2027-01-01']);
+  assert.equal((await rodarColetas(env, new Date(agora.getTime() + 20 * 60_000), buscar)).feito, null);
 });

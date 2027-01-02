@@ -2,11 +2,13 @@
 // porque o Worker grátis aceita 50 chamadas externas por vez.
 // - Umami: depois da 0h05 de SP, cada dia fechado dos últimos 14 que falta (até 4 por vez);
 // - marketing: depois da 0h10 de SP, uma vez por dia, a foto dos posts e as vendas de ontem;
-// - status: depois das 7h de SP, uma vez por dia.
+// - status: depois das 7h de SP, uma vez por dia;
+// - nutrição: de hora em hora, o dia de hoje (e ontem, para fechar o dia que virou).
 import { banco, diaSP, minutoSP, somarDia } from './banco.js';
 import { clienteUmami } from './umami.js';
 import { fontesMarketing } from './marketing.js';
 import { conferirProjetos } from './status.js';
+import { clienteNutri } from './nutri.js';
 
 export const DIAS_UMAMI = 14;
 const POR_VEZ = 4;
@@ -16,7 +18,9 @@ export async function rodarColetas(env, agora = new Date(), buscar = fetch) {
   if (!db.pronto) return { feito: null, motivo: 'sem Supabase' };
   const hoje = diaSP(agora);
   const minuto = minutoSP(agora);
-  const exec = Object.fromEntries((await db.ler('coleta_execucoes', 'select=id,dia')).map((e) => [e.id, e.dia]));
+  const linhasExec = await db.ler('coleta_execucoes', 'select=id,dia,em');
+  const exec = Object.fromEntries(linhasExec.map((e) => [e.id, e.dia]));
+  const emDe = Object.fromEntries(linhasExec.map((e) => [e.id, Date.parse(e.em)]));
   const marcar = (id, detalhes = {}) => db.gravar('coleta_execucoes', [{ id, dia: hoje, em: agora.toISOString(), detalhes }]);
 
   const umami = clienteUmami(env.UMAMI_SHARE_URL, buscar);
@@ -45,6 +49,16 @@ export async function rodarColetas(env, agora = new Date(), buscar = fetch) {
     const r = await conferirProjetos(env, db, agora, buscar);
     await marcar('status', r);
     return { feito: 'status', ...r };
+  }
+
+  const nutri = clienteNutri(env, buscar);
+  if (nutri.configurado && !(agora.getTime() - (emDe.nutri || 0) < 55 * 60_000)) {
+    const dias = [somarDia(hoje, -1), hoje];
+    const linhas = [];
+    for (const d of dias) linhas.push({ ...(await nutri.dia(d)), coletado_em: agora.toISOString() });
+    await db.gravar('nutri_dias', linhas);
+    await marcar('nutri', { dias });
+    return { feito: 'nutri', dias };
   }
   return { feito: null };
 }
