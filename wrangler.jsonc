@@ -1,4 +1,4 @@
-// Publicação na Cloudflare: Workers só com arquivos estáticos (grátis, sem código rodando).
+// Publicação na Cloudflare: os arquivos do site e um Worker pequeno (servidor/worker.js) só para o robô do Instagram (grátis).
 // O build monta .site/ a partir do git. Cada push na main publica sozinho (Workers Builds conectado ao repo).
 // Publicar à mão, se precisar:  npx wrangler deploy
 {
@@ -6,7 +6,10 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "build": { "command": "node ferramentas/monta-cloudflare.mjs" },
-  "assets": { "directory": ".site" },
+  "main": "servidor/worker.js",
+  "assets": { "directory": ".site", "binding": "ASSETS" },
+  // o robô do Instagram lê IG_TOKEN, IG_CONTA_ID, IG_APP_SECRET, IG_VERIFY_TOKEN, SUPABASE_URL e SUPABASE_KEY dos segredos do Worker
+  // (Cloudflare > Workers > hrogamesx > Settings > Variables and Secrets). Segredo não fica no git e sobrevive a cada publicação.
   // links de teste: cada ramo que não é a main vira um endereço próprio no workers.dev (npx wrangler preview)
   "previews": {}
 }
